@@ -1,5 +1,7 @@
 # Optional Web measurement pause
 
+The later, limited `/browser_play/` opt-in is documented in [X play traffic and GA4](x-browser-game-analytics.md). The 2026-10-26 record below describes the original scope.
+
 The 2026-10-26 change pauses optional Google Analytics on corporate pages,
 the three self-hosted game wrappers, the games catalog, and the separate
 pre-registration page. It removes the AdSense script from the home page and
