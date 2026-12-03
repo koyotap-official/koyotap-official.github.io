@@ -2,13 +2,13 @@
 <html lang="ja" data-lang="ja" data-play-page="true"
   data-title-ja="ゲームで遊ぶ — KoyoTap"
   data-title-en="Play KoyoTap games"
-  data-desc-ja="KoyoTapのゲーム一覧。Little Fish Triosなどブラウザで遊べる9タイトルと、Coin Tray Merge、雨やどり喫茶のスマートフォンアプリを紹介します。"
+  data-desc-ja="プリン積みやチーズ伸ばしの短編ゲーム、Little Fish Triosなどのブラウザゲーム、KoyoTapのスマートフォンアプリを紹介します。"
   data-desc-en="Explore Little Fish Trios and other KoyoTap browser games and mobile apps, including Coin Tray Merge and Rain Shelter Café.">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ゲームで遊ぶ — KoyoTap</title>
-    <meta name="description" content="KoyoTapのゲーム一覧。Little Fish Triosなどブラウザで遊べる9タイトルと、Coin Tray Merge、雨やどり喫茶のスマートフォンアプリを紹介します。">
+    <meta name="description" content="プリン積みやチーズ伸ばしの短編ゲーム、Little Fish Triosなどのブラウザゲーム、KoyoTapのスマートフォンアプリを紹介します。">
     <link rel="canonical" href="https://koyotap.com/play/">
     <meta name="theme-color" content="#2f7bff">
     <meta property="og:type" content="website">
@@ -98,12 +98,30 @@
         {
           "@type": "ListItem",
           "position": 10,
+          "name": "Stack pudding / プリンを積む",
+          "url": "https://koyotap.com/browser_play/pudding-stack/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "name": "Stretch cheese / チーズを伸ばす",
+          "url": "https://koyotap.com/browser_play/cheese-pull/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 12,
+          "name": "Toast a marshmallow / マシュマロを焼く",
+          "url": "https://koyotap.com/browser_play/marshmallow-roast/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 13,
           "name": "Coin Tray Merge",
           "url": "https://play.google.com/store/apps/details?id=com.koyotap.cointraymerge"
         },
         {
           "@type": "ListItem",
-          "position": 11,
+          "position": 14,
           "name": "雨やどり喫茶",
           "url": "https://play.google.com/store/apps/details?id=com.koyotap.rainsheltercafe"
         }
@@ -133,12 +151,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon-v2.png">
     <meta name="apple-mobile-web-app-title" content="KoyoTap">
     <link rel="stylesheet" href="../assets/site.css?v=catalog-20261031-1">
+    <link rel="stylesheet" href="../assets/short-game-catalog.css?v=1">
     <script src="../assets/store-links.js?v=catalog-20261031-1"></script>
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
-          var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var lang = requested === "ja" || requested === "en" ? requested :
+            localStorage.getItem("koyotap-lang") || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
         } catch (e) { /* keep Japanese as the first-paint default */ }
@@ -181,6 +201,7 @@
             <p class="lead" data-l="ja" lang="ja">ブラウザで遊べるゲームと、スマートフォン向けアプリを紹介しています。</p>
             <p class="lead" data-l="en" lang="en">Explore KoyoTap browser games and mobile apps.</p>
             <div class="actions">
+              <a class="button" href="#short-games"><span data-l="ja" lang="ja">ひと遊び</span><span data-l="en" lang="en">Quick games</span><span aria-hidden="true">↓</span></a>
               <a class="button" href="https://play.google.com/store/apps/developer?id=KoyoTap"><span data-l="ja" lang="ja">Google Playで見る</span><span data-l="en" lang="en">View on Google Play</span><span aria-hidden="true">↗</span></a>
             </div>
           </div>
@@ -288,6 +309,44 @@
 <article class="game-card"><a class="game-card-link" href="cake-lettering/" data-game-link data-game-id="cake-lettering" data-game-position="9" data-preserve-utm><div class="game-card-media"><img src="../assets/play/cake-lettering-poster-v4.jpg" alt="Cake Lettering actual gameplay" loading="lazy" style="object-fit:contain;background:#fff6ed"><span class="game-card-play"><span data-l="ja">ケーキに書く</span><span data-l="en">Write on a cake</span></span></div><div class="game-card-body"><h2><span data-l="ja">ケーキの文字入れ</span><span data-l="en">Cake Lettering</span></h2><p data-l="ja">伝えたかった言葉を、ケーキに。クリームを絞って自由に書き、いちごやホイップで飾ろう。</p><p data-l="en">Pipe the message you meant to say. Write freely and decorate with strawberries and whipped cream.</p></div></a></article>
           </div>
 
+          <section class="short-games-section" id="short-games" aria-labelledby="short-games-title">
+            <h2 id="short-games-title"><span data-l="ja" lang="ja">ひと遊び</span><span data-l="en" lang="en">Quick games</span></h2>
+            <p data-l="ja" lang="ja">プリンを積んで、チーズを伸ばして、マシュマロを焼こう。</p>
+            <p data-l="en" lang="en">Three short games about stacking, stretching, and toasting.</p>
+            <div class="play-games-grid">
+              <article class="game-card short-game-card">
+                <a class="game-card-link" href="../browser_play/pudding-stack/" data-follow-site-language>
+                  <div class="game-card-media"><img src="../assets/catalog/short-pudding.jpg" width="512" height="288" alt="" loading="lazy" decoding="async"></div>
+                  <div class="game-card-body">
+                    <h3><span data-l="ja" lang="ja">プリンを積む</span><span data-l="en" lang="en">Stack pudding</span><span aria-hidden="true">→</span></h3>
+                    <p data-l="ja" lang="ja">流れてくる型から、60秒でプリンを何段積める？</p>
+                    <p data-l="en" lang="en">Grab molds from the conveyor. How high can you stack in 60 seconds?</p>
+                  </div>
+                </a>
+              </article>
+              <article class="game-card short-game-card">
+                <a class="game-card-link" href="../browser_play/cheese-pull/" data-follow-site-language>
+                  <div class="game-card-media"><img src="../assets/catalog/short-cheese.jpg" width="512" height="288" alt="" loading="lazy" decoding="async"></div>
+                  <div class="game-card-body">
+                    <h3><span data-l="ja" lang="ja">チーズを伸ばす</span><span data-l="en" lang="en">Stretch cheese</span><span aria-hidden="true">→</span></h3>
+                    <p data-l="ja" lang="ja">とろけたチーズを引っぱって、糸が切れるまでの長さに挑戦。</p>
+                    <p data-l="en" lang="en">Pull a strand of melted cheese and see how long it gets before it snaps.</p>
+                  </div>
+                </a>
+              </article>
+              <article class="game-card short-game-card">
+                <a class="game-card-link" href="../browser_play/marshmallow-roast/" data-follow-site-language>
+                  <div class="game-card-media"><img src="../assets/catalog/short-marshmallow.jpg" width="512" height="288" alt="" loading="lazy" decoding="async"></div>
+                  <div class="game-card-body">
+                    <h3><span data-l="ja" lang="ja">マシュマロを焼く</span><span data-l="en" lang="en">Toast a marshmallow</span><span aria-hidden="true">→</span></h3>
+                    <p data-l="ja" lang="ja">串を回してこんがり焼こう。最後に割って、中まで見てみよう。</p>
+                    <p data-l="en" lang="en">Turn the skewer to toast it golden, then split it open to see the middle.</p>
+                  </div>
+                </a>
+              </article>
+            </div>
+          </section>
+
           <section class="app-games-section" id="app-games" aria-labelledby="app-games-title">
             <h2 id="app-games-title"><span data-l="ja" lang="ja">アプリで遊ぶ</span><span data-l="en" lang="en">Mobile games</span></h2>
             <p class="app-games-intro"><span data-l="ja" lang="ja">Google Playで配信中</span><span data-l="en" lang="en">Available on Google Play</span></p>
@@ -367,7 +426,7 @@
       </div>
     </footer>
 
-    <script src="../assets/site.js?v=play-20260914-consent-1"></script>
+    <script src="../assets/site.js?v=short-games-20261204-1"></script>
     <script src="../assets/analytics.js?v=legal-20261026-1"></script>
     <script src="../assets/play.js?v=cake-lettering-20261108-v4-1"></script>
   </body>

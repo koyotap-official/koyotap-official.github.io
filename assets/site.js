@@ -26,6 +26,12 @@
         buttons[i].getAttribute("data-set-lang") === lang ? "true" : "false"
       );
     }
+
+    document.querySelectorAll("a[data-follow-site-language]").forEach(function (link) {
+      var destination = new URL(link.href);
+      destination.searchParams.set("lang", lang);
+      link.href = destination.href;
+    });
   }
 
   document.addEventListener("click", function (event) {
