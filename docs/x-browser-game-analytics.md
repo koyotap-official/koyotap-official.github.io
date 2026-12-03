@@ -1,6 +1,6 @@
 # X play traffic and GA4
 
-The ten game pages that load `assets/browser-game-measurement.js` can send a page view and the first accepted board gesture after consent to KoyoTap Official Site (`G-KT8SK6QRFJ`). Playback of X media belongs in X post analytics. In GA4, use Traffic acquisition and session source/medium `x / organic_social` for visits. Use `game_start` and its `game_id` to count the distinct measured players who actually interacted with the game board. A game opening and a play start are separate observations. The absence of an opted-in event does not establish the absence of a player.
+Game pages that load `assets/browser-game-measurement.js` can send a page view and the first accepted board gesture after consent to KoyoTap Official Site (`G-KT8SK6QRFJ`). Playback of X media belongs in X post analytics. In GA4, use Traffic acquisition and session source/medium `x / organic_social` for visits. Use `game_start` and its `game_id` to count the distinct measured players who actually interacted with the game board. A game opening and a play start are separate observations. The absence of an opted-in event does not establish the absence of a player.
 
 For newly generated X links keep `lang` and any build parameter and append the program's tracking fields. Example:
 
