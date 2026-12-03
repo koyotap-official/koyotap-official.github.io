@@ -3,7 +3,7 @@
 
   const games = ['pudding-stack', 'cheese-pull', 'marshmallow-roast'];
   const copy = {
-    ja: ['次に遊ぶ', 'ゲーム一覧', 'プリンを積む', 'チーズを伸ばす', 'マシュマロを焼く'],
+    ja: ['次に遊ぶ', 'ゲーム一覧', 'プリンを積む', 'チーズを伸ばす', 'マシュマロ、うまくやける？'],
     en: ['Play next', 'All games', 'Stack pudding', 'Stretch cheese', 'Toast a marshmallow'],
     fr: ['À jouer ensuite', 'Tous les jeux', 'Empiler les flans', 'Étirer le fromage', 'Griller une guimauve'],
     it: ['Gioca ancora', 'Tutti i giochi', 'Impila i budini', 'Allunga il formaggio', 'Tosta il marshmallow'],
