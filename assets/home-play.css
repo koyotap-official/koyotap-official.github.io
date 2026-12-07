@@ -1,0 +1,69 @@
+.home-page .home-play-hero {
+  padding-block: clamp(27px, 3vw, 34px);
+}
+
+.home-page .home-play-hero::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: linear-gradient(110deg, transparent 35%, rgba(47, 123, 255, .12));
+}
+
+.home-play-hero h1 {
+  margin-bottom: 14px;
+  font-size: clamp(32px, 5.1vw, 51px);
+  line-height: 1.15;
+}
+
+.home-play-hero .hero-art {
+  width: min(100%, 176px);
+}
+
+.home-play-hero .hero-actions {
+  margin-top: 20px;
+}
+
+.home-play-hero .hero-actions .button {
+  min-height: 46px;
+  min-width: 142px;
+  border-radius: 10px;
+}
+
+.home-play-hero .hero-actions .button--primary {
+  background: #1759d1;
+}
+
+.home-play-hero .hero-actions .button--primary:hover {
+  background: #1248ac;
+}
+
+.home-quick-games .short-games-section {
+  margin-block: clamp(23px, 3vw, 34px);
+}
+
+.home-quick-games .short-games-section > h2 {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 940px) {
+  .home-play-hero .hero-art { display: none; }
+}
+
+@media (max-width: 720px) {
+  .home-page .home-play-hero {
+    padding-block: 23px 20px;
+  }
+
+  .home-page .home-play-hero h1 {
+    font-size: clamp(25px, 7.6vw, 33px);
+    line-height: 1.24;
+  }
+
+  .home-page .home-play-hero .lead {
+    font-size: 15px;
+  }
+
+  .home-page .home-play-hero .hero-actions .button {
+    flex-basis: 100%;
+  }
+}
