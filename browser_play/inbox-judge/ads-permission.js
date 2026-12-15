@@ -13,7 +13,7 @@
   dialog.style.cssText = 'width:min(360px,calc(100% - 24px));font:14px/1.5 system-ui';
   dialog.innerHTML = `<h2 id="inbox-ad-title">広告設定</h2>
     <p>18歳以上で同意した場合、再挑戦の前に広告が表示されることがあります。Playgamaと広告パートナーは、配信と計測にIPアドレス、端末情報、Cookieなどを使用する場合があります。この設定はこのページを閉じるまで有効です。</p>
-    <p><a href="https://playgama.com/privacy-policy" target="_blank" rel="noopener noreferrer">Playgamaのプライバシーポリシー</a></p>
+    <p><a href="https://playgama.com/confidential" target="_blank" rel="noopener noreferrer">Playgamaのプライバシーポリシー</a></p>
     <button type="button" data-allow>18歳以上で広告に同意する</button>
     <button type="button" data-deny autofocus></button>`;
   const deny = dialog.querySelector('[data-deny]');
