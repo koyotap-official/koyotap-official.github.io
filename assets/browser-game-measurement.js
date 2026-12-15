@@ -238,3 +238,17 @@
     ageBlocked: () => storageFailed || choice === 'minor' || readChoice() === 'minor'
   });
 })();
+
+// Load first-party placement controls independently of the Google consent decision.
+(() => {
+  if (typeof location === 'undefined' || location.origin !== 'https://koyotap.com' ||
+      window !== window.top || !/^\/(browser_play|play)\/[a-z0-9-]+\/(index\.html)?$/.test(location.pathname)) return;
+  const mount = () => {
+    if (document.querySelector('script[src*="/assets/game-placements.js"],script[src*="niko-playgama-1215.js"]')) return;
+    const tag = document.createElement('script');
+    tag.src = '/assets/game-placements.js?v=20261216-1';
+    document.head.appendChild(tag);
+  };
+  if (document.readyState === 'complete') mount();
+  else window.addEventListener('DOMContentLoaded',mount,{once:true});
+})();
