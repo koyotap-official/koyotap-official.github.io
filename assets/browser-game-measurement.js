@@ -8,13 +8,17 @@
   const cookiePath = '/browser_play/';
   const lifetimeSeconds = 60 * 60 * 24 * 180;
   const production = location.origin === 'https://koyotap.com';
-  const game = document.currentScript.dataset.game;
+  const { game, input } = document.currentScript.dataset;
   if (!game || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(game) ||
     ![`${cookiePath}${game}/`, `${cookiePath}${game}/index.html`].includes(location.pathname)) return;
 
+  const explicitInput = input === 'explicit';
+  const attribution = explicitInput && window.KoyoTapChannels?.read(location.href, game, document.referrer);
+  if (explicitInput && !attribution) return;
   const source = new URL(location.href);
   const languages = new Set(['ja', 'en', 'fr', 'it', 'de', 'es', 'tr', 'zh-CN', 'ko', 'pt-BR', 'ru']);
-  const lang = languages.has(source.searchParams.get('lang')) ? source.searchParams.get('lang') : 'ja';
+  const requestedLanguage = source.searchParams.get('lang');
+  const lang = attribution?.lang ?? (languages.has(requestedLanguage) ? requestedLanguage : 'ja');
   const reportedPage = new URL(`${cookiePath}${game}/`, 'https://koyotap.com');
   reportedPage.searchParams.set('lang', lang);
   const referrerHosts = new Set(['x.com', 'www.x.com', 't.co', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com']);
@@ -31,6 +35,11 @@
     reportedPage.searchParams.set('utm_medium', 'organic_social');
     reportedPage.searchParams.set('utm_campaign', fromCampaign ? 'niko_browser_games' : 'niko_browser_games_unattributed');
     if (fromCampaign && contentFormat.test(content)) reportedPage.searchParams.set('utm_content', content);
+  }
+  const labels = { game_id: game, send_to: measurementId };
+  if (attribution) {
+    labels.x_account = attribution.account;
+    labels.post_key = attribution.post || 'unknown';
   }
 
   const en = {
@@ -90,14 +99,18 @@
     }
   }
 
+  function trackEvent(name, fields) {
+    if (!eventsEnabled || readChoice() !== 'allow') return false;
+    tag('event', name, { ...fields, ...labels });
+    return true;
+  }
+
   function trackPlay() {
-    if (!eventsEnabled || startSent || readChoice() !== 'allow') return;
-    startSent = true;
-    tag('event', 'game_start', { game_id: game, send_to: measurementId });
+    if (!startSent) startSent = trackEvent('game_start');
   }
 
   function startCollection() {
-    if (!production || eventsEnabled || readChoice() !== 'allow') return;
+    if (!production || attribution?.qa || eventsEnabled || readChoice() !== 'allow') return;
     eventsEnabled = true;
     window[disableKey] = false;
     if (!initialized) {
@@ -111,7 +124,7 @@
         send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
         cookie_domain: 'none', cookie_prefix: cookiePrefix, cookie_path: cookiePath,
         cookie_expires: lifetimeSeconds, cookie_update: false, cookie_flags: 'SameSite=Lax;Secure',
-        page_title: `KoyoTap Play – ${game}`, page_location: reportedPage.href,
+        page_title: `KoyoTap Play – ${game}`, page_location: attribution?.page ?? reportedPage.href,
         page_referrer: fromX ? 'https://x.com/' : '', language: lang
       });
       const googleTag = document.createElement('script');
@@ -122,7 +135,7 @@
     }
     if (!pageSent) {
       pageSent = true;
-      tag('event', 'page_view', { game_id: game, send_to: measurementId });
+      trackEvent('page_view');
     }
   }
 
@@ -186,6 +199,7 @@
       storageFailed = !saved;
       if (choice === 'allow') startCollection();
       else stopCollection();
+      if (explicitInput) window.KoyoTapGameAds?.refresh();
       if (storageFailed) show('off', true);
       else close(true);
     }
@@ -201,6 +215,7 @@
       if (event.key !== choiceKey && event.key !== null) return;
       choice = readChoice();
       if (choice !== 'allow') stopCollection();
+      if (explicitInput) window.KoyoTapGameAds?.refresh();
       close(false);
     });
     // Dismiss an unattended prompt on the first game gesture. Play stays responsive.
@@ -211,7 +226,15 @@
 
   if (choice === 'allow') startCollection();
   else stopCollection();
-  document.addEventListener('pointerdown', handlePlay);
-  document.addEventListener('keydown', handlePlay);
+  if (explicitInput) document.addEventListener('koyotap:game-start', trackPlay);
+  else {
+    document.addEventListener('pointerdown', handlePlay);
+    document.addEventListener('keydown', handlePlay);
+  }
   mountSettings();
+  if (explicitInput) window.KoyoTapGameAds?.mount({
+    attribution,
+    onEvent: trackEvent,
+    ageBlocked: () => storageFailed || choice === 'minor' || readChoice() === 'minor'
+  });
 })();

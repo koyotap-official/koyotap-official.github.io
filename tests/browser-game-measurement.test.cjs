@@ -3,12 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const channels = require('../assets/browser-game-channels.js');
 
 const code = fs.readFileSync(path.join(__dirname, '../assets/browser-game-measurement.js'), 'utf8');
 const choiceKey = 'koyotap-browser-game-analytics-v1';
 const disableKey = 'ga-disable-G-KT8SK6QRFJ';
 
-function run({ host = 'https://koyotap.com', referrer = '', seed, query = '', blocked = false } = {}) {
+function run({ host = 'https://koyotap.com', referrer = '', seed, query = '', blocked = false, game = 'cheese-pull', explicit = false } = {}) {
   class Item {
     constructor() { this.children = new Map(); this.events = {}; }
     querySelector(selector) {
@@ -42,22 +43,28 @@ function run({ host = 'https://koyotap.com', referrer = '', seed, query = '', bl
   };
   const cookies = [];
   const document = Object.assign(new Item(), {
-    referrer, currentScript: { dataset: { game: 'cheese-pull' } },
+    referrer, currentScript: { dataset: { game, input: explicit ? 'explicit' : undefined } },
     head: new Item(), body: new Item(), createElement: () => new Item()
   });
   Object.defineProperty(document, 'cookie', { set: value => cookies.push(value) });
   const window = new Item();
-  const location = new URL(`/browser_play/cheese-pull/${query}`, host);
+  let placement;
+  if (explicit) {
+    window.KoyoTapChannels = channels;
+    window.KoyoTapGameAds = { mount: options => { placement = options; }, refresh() {} };
+  }
+  const location = new URL(`/browser_play/${game}/${query}`, host);
   vm.runInNewContext(code, { document, window, location, URL, localStorage, Element: Item });
   const section = document.body.child;
   const board = new Item();
   board.board = true;
   const panel = section.querySelector('#kt-ga-panel');
   return {
-    window, document, cookies,
-    commands: () => (window.dataLayer ?? []).map(entry => Array.from(entry)),
+    window, document, cookies, placement,
+    commands: () => Array.from(window.dataLayer ?? [], entry => Array.from(entry)),
     choose: index => panel.querySelector('.kt-ga-actions').items[index].click(),
     settings: () => section.querySelector('button').click(),
+    acceptedInput: () => document.events['koyotap:game-start'](),
     play: (extras = {}) => document.events.pointerdown({
       isTrusted: true, defaultPrevented: true, type: 'pointerdown', target: board, ...extras
     })
@@ -87,6 +94,46 @@ test('adult choice alone sends nothing, then grants and reports a clean campaign
   app.play();
   assert.equal(app.commands().length, 6);
   assert.equal(app.commands()[5][1], 'game_start');
+});
+
+test('inbox uses confirmed play actions and attributes consented events to Fuyuki and the post', () => {
+  const app = run({ game: 'inbox-judge', explicit: true,
+    query: '?lang=ko&utm_source=x&utm_medium=organic_social&utm_campaign=fuyuki_browser_games&utm_content=inbox-judge_ko_20261216_p01&email=private#secret' });
+  app.acceptedInput();
+  assert.equal(app.placement.onEvent('game_result'), false);
+  app.choose(1);
+  app.choose(0);
+  const reported = new URL(app.commands()[3][2].page_location);
+  assert.equal(reported.searchParams.get('utm_content'), 'inbox-judge_ko_20261216_p01');
+  assert.equal(reported.searchParams.has('email'), false);
+  assert.equal(reported.hash, '');
+  app.acceptedInput();
+  app.acceptedInput();
+  assert.equal(app.placement.onEvent('game_result'), true);
+  assert.equal(app.placement.onEvent('game_retry'), true);
+  const events = app.commands().filter(row => row[0] === 'event');
+  assert.deepEqual(events.map(row => row[1]), ['page_view', 'game_start', 'game_result', 'game_retry']);
+  for (const [, , fields] of events) {
+    assert.equal(fields.game_id, 'inbox-judge');
+    assert.equal(fields.x_account, 'fuyuki');
+    assert.equal(fields.post_key, 'inbox-judge_ko_20261216_p01');
+  }
+  app.settings();
+  app.choose(0);
+  assert.equal(app.placement.onEvent('game_result'), false);
+});
+
+test('explicit QA URLs and underage visitors send no game or ad events', () => {
+  const qa = run({ game: 'inbox-judge', explicit: true, seed: 'allow', query: '?qa=1' });
+  const minor = run({ game: 'inbox-judge', explicit: true, seed: 'minor' });
+  assert.equal(qa.placement.attribution.qa, true);
+  assert.equal(minor.placement.ageBlocked(), true);
+  for (const app of [qa, minor]) {
+    app.acceptedInput();
+    assert.equal(app.placement.onEvent('kt_ad_request'), false);
+    assert.equal(app.document.head.child, undefined);
+    assert.equal(app.commands().length, 0);
+  }
 });
 
 test('underage, skip, blocked storage and localhost never start the Google tag', () => {

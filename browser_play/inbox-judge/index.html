@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>受信トレイの審判</title>
+<meta name="claude:search" content="夜の部屋の机とモニターを3Dで描いたメール仕分けゲーム。上司、恋人、詐欺、迷惑メールなどを左右上にスワイプして削除・対応・迷惑報告し、仕事・恋人・お金・心の4つの指標で7日後のエンディングが分岐する。ブラックユーモアのマルチエンディング選択ゲームで、Reigns風のスワイプ操作。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/browser-game-measurement.css">
+<script defer src="../../assets/browser-game-channels.js"></script>
+<script defer src="./ads-config.js"></script>
+<script defer src="./ads-permission.js"></script>
+<script defer src="../../assets/browser-game-ads.js"></script>
+<script defer src="../../assets/browser-game-measurement.js?v=20261216-inbox" data-game="inbox-judge" data-input="explicit"></script>
+<style>
+:root{color-scheme:dark;--night:#0b1024;--ink:#1c1b22;--paper:#f6f2e9;--chrome:#151b31;--del:#e5484d;--ok:#2fbf71;--spam:#f5a524;--hi:#9fd3ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:#eef1ff;font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.dot{font-family:"DotGothic16",monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="game" data-game="inbox-judge" data-phase="title">
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<style>
+#hud{position:fixed;inset:0 0 auto;display:flex;justify-content:center;gap:clamp(10px,4vw,26px);padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s}
+#hud.on{opacity:1}
+.st{display:grid;justify-items:center;gap:3px;width:52px}
+.pv{height:8px;display:flex;align-items:center}
+.pv i{display:block;border-radius:50%;background:#fff;width:0;height:0;transition:.15s}
+.pv i.p1{width:6px;height:6px}.pv i.p2{width:10px;height:10px}
+.ic{position:relative;width:40px;height:40px;border-radius:12px;background:#ffffff14;overflow:hidden;box-shadow:inset 0 0 0 1.5px #ffffff30}
+.ic b{position:absolute;inset:auto 0 0;height:50%;background:#eef1ff;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.ic svg{position:absolute;inset:7px;width:26px;height:26px;mix-blend-mode:difference}
+.st small{font-size:12px;color:#c9cfee;letter-spacing:.05em}
+.ic.up{animation:up .7s}.ic.down{animation:down .7s}
+@keyframes up{30%{box-shadow:0 0 0 3px var(--ok)}}
+@keyframes down{30%{box-shadow:0 0 0 3px var(--del);transform:translateX(-3px)}60%{transform:translateX(3px)}}
+.ic.low b{background:var(--del)}
+</style>
+<div id="hud" aria-live="polite"></div>
+
+<style>
+#screen{position:fixed;left:0;top:0;width:300px;height:400px;z-index:4;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;border-radius:.3em;background:#0e1428;color:#eef1ff;opacity:0;transition:opacity .4s}
+#screen.on{opacity:1}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:.5em .8em;background:var(--chrome);font-size:.82em;border-bottom:1px solid #ffffff18}
+.bar b{font-weight:700}
+#stack{position:relative;margin:.7em .7em .2em}
+.card{position:absolute;inset:0;background:var(--paper);color:var(--ink);border-radius:.6em;padding:.9em 1em;display:flex;flex-direction:column;gap:.35em;box-shadow:0 .4em 1.2em #0008;touch-action:none;cursor:grab;will-change:transform}
+.card.back{transform:translateY(.45em) scale(.96);filter:brightness(.8);cursor:default}
+.card.back2{transform:translateY(.9em) scale(.92);filter:brightness(.6)}
+.from{display:flex;gap:.6em;align-items:center}
+.av{flex:none;width:2.4em;height:2.4em;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.95em}
+.from div{line-height:1.25}
+.from strong{display:block;font-size:1em}
+.from span{display:block;font-size:.72em;color:#6b6a78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subj{font-weight:900;font-size:1.12em;line-height:1.35;margin-top:.3em;border-top:1px dashed #0002;padding-top:.5em}
+.body{white-space:pre-line;font-size:.98em;line-height:1.65;color:#2d2c36}
+.stamp{position:absolute;top:44%;padding:.15em .5em;border:.18em solid;border-radius:.3em;font-weight:900;font-size:1.25em;opacity:0;transform:rotate(-10deg);pointer-events:none;background:#fffd}
+.stamp.r{left:1em;color:var(--ok)}.stamp.l{right:1em;color:var(--del);transform:rotate(10deg)}
+.stamp.u{left:50%;top:auto;bottom:1.2em;translate:-50%;color:#b86e00;transform:none}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em;padding:.55em .7em .75em}
+.acts button{min-height:44px;border-radius:.55em;padding:.45em .2em;font-weight:700;font-size:.85em;display:grid;justify-items:center;line-height:1.15;background:#ffffff12;box-shadow:inset 0 0 0 1.5px var(--c)}
+.acts button span{font-size:.75em;color:#aab1d8;font-weight:500}
+.acts button:active{background:var(--c);color:#111}
+#toast{position:absolute;left:.7em;right:.7em;bottom:4.6em;padding:.7em .9em;border-radius:.6em;background:#060914ee;border-left:.3em solid var(--c,#fff);font-size:.9em;line-height:1.5;opacity:0;transform:translateY(.5em);transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+#toast em{font-style:normal;font-weight:900;color:var(--c);margin-right:.4em}
+#dayc{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0e1428;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
+#dayc.on{opacity:1;pointer-events:auto}
+#dayc h2{margin:0;font:400 2.3em/1.1 "DotGothic16",monospace;letter-spacing:.06em}
+#dayc p{margin:.5em 0 0;color:var(--hi);font-size:.95em}
+#dayc small{display:block;margin-top:1.4em;color:#8f97c4;font-size:.75em}
+</style>
+<div id="screen">
+  <div class="bar"><b id="inbox">受信トレイ</b><span id="dayl" class="dot"></span></div>
+  <div id="stack"><div id="toast"></div></div>
+  <div class="acts">
+    <button id="bl" style="--c:var(--del)">← 削除<span>無視する</span></button>
+    <button id="bu" style="--c:var(--spam)">↑ 迷惑<span>報告する</span></button>
+    <button id="br" style="--c:var(--ok)">対応 →<span>返信する</span></button>
+  </div>
+  <div id="dayc"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow:auto;scrollbar-width:none;background:linear-gradient(#0b1024f0,#0b1024c0 45%,#0b1024f5);transition:opacity .5s}
+.ov.hide{opacity:0;pointer-events:none}
+.panel{width:min(100%,460px);text-align:center}
+.panel h1{word-break:auto-phrase;text-wrap:balance;margin:0;font:400 clamp(38px,11vw,54px)/1.05 "DotGothic16",monospace;letter-spacing:.04em;text-shadow:0 0 24px #9fd3ff66}
+.lead{word-break:auto-phrase;margin:.7em 0 1.4em;color:#c9cfee;font-size:16px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 1.6em}
+.how div{padding:12px 6px;border-radius:12px;background:#ffffff0d;box-shadow:inset 0 0 0 1.5px var(--c);font-size:14px;line-height:1.35}
+.how b{display:block;font-size:22px;color:var(--c)}
+.go{min-height:52px;padding:0 2.2em;border-radius:999px;background:#eef1ff;color:#0b1024;font-weight:900;font-size:18px;box-shadow:0 0 0 4px #9fd3ff40}
+.sub{margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.sub button{min-height:44px;padding:0 16px;border-radius:999px;background:#ffffff12;font-size:14px}
+.note{margin-top:18px;font-size:13px;color:#8f97c4}
+.kind{display:inline-block;padding:3px 12px;border-radius:999px;font:400 14px "DotGothic16",monospace;letter-spacing:.1em;margin-bottom:12px}
+.etext{white-space:pre-line;word-break:auto-phrase;font-size:17px;line-height:1.8;color:#e1e5ff;margin:1em 0 1.2em}
+.fin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:1.4em}
+.fin div{font-size:13px;color:#aab1d8}
+.fin b{display:block;font-size:22px;color:#fff}
+.col{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:0 0 1.4em;text-align:left}
+.col span{font-size:12.5px;padding:6px 8px;border-radius:8px;background:#ffffff0d;color:#6f77a3}
+.col span.got{color:#eef1ff;background:#ffffff1c}
+.col span.now{box-shadow:inset 0 0 0 1.5px var(--hi)}
+</style>
+<div id="title" class="ov">
+  <div class="panel">
+    <h1>受信トレイの<br>審判</h1>
+    <p class="lead">7日間、届くメールを仕分けるだけ。<br>何を大事にするかで、結末が変わる。</p>
+    <div class="how">
+      <div style="--c:var(--del)"><b>←</b>削除</div>
+      <div style="--c:var(--spam)"><b>↑</b>迷惑報告</div>
+      <div style="--c:var(--ok)"><b>→</b>対応</div>
+    </div>
+    <button class="go" id="start">受信トレイを開く</button>
+    <div class="sub"><button id="mute1">音：オン</button><button id="gal1">エンド図鑑</button></div>
+    <p class="note">PCは ← ↑ → キーでも操作できます</p>
+  </div>
+</div>
+<div id="end" class="ov hide result"><div class="panel" id="endp"></div></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>// メールと分岐データ。 r=対応(右) / l=削除(左) / u=迷惑報告(上)
+// 効果: w=仕事 l=恋人 m=お金 s=心 / c=カウンタ加算 / f=フラグ付与
+// 出現条件 cond: f=必要フラグ nf=無いフラグ c=カウンタ以上 cmax=カウンタ以下 min/max=指標
+(function (g) {
+const BOSS = ['鬼塚 部長', 'onizuka@kaisha.co.jp'];
+const MINA = ['ミナ', 'mina.p@mail.jp'];
+const PRINCE = ['アルベルト王子', 'royal.albert@polka-kingdom.biz'];
+const FUTURE = ['未来のあなた', 'you@7days.later'];
+const TANAKA = ['田中（同僚）', 'tanaka@kaisha.co.jp'];
+const MOM = ['母', 'mama1962@mail.jp'];
+const HR = ['人事部', 'jinji@kaisha.co.jp'];
+const KAIUN = ['開運堂', 'info@kaiun-do.shop'];
+
+const M = (day, who, subject, body, fx, extra) =>
+  Object.assign({ day, from: who[0], addr: who[1], subject, body, fx }, extra || {});
+
+const MAILS = [
+// ── 1日目 月曜 ──
+M(1, BOSS, '【至急】昨日の件', '昨日の件、至急で。\nどの件かは察してください。', {
+  r: { w: 6, s: -6, msg: 'とりあえず「承知しました」と返した。何を承知したのかは不明。' },
+  l: { w: -10, msg: '削除した。察しの悪さが記録された。' },
+  u: { w: -15, s: 4, msg: '上司を迷惑メールに。スッキリしたが、情シスに通知が行った。' } }, { id: 'boss1' }),
+M(1, MINA, '今日の夜ごはん', 'カレーとシチュー、どっちがいい？\nちなみにもう両方作り始めてる', {
+  r: { l: 8, s: 4, msg: '「両方」と返した。正解だった。' },
+  l: { l: -10, msg: '既読もつかないまま、カレーとシチューは混ざった。' },
+  u: { l: -20, s: -4, msg: '恋人を迷惑メール報告。彼女のメールは今後、迷惑フォルダに直行する。' } }, { id: 'mina1' }),
+M(1, PRINCE, '親愛なる友へ（極秘）', '私はポルカ公国の王子です。\n遺産3億円を国外に移すため、あなたの口座が必要です。\n手数料5万円だけ先に振り込んでください。', {
+  r: { m: -12, c: { prince: 1 }, msg: '5万円振り込んだ。王子から「感謝」と一言だけ届いた。' },
+  l: { msg: '削除。王子は今日も誰かの口座を探している。' },
+  u: { s: 3, msg: '報告した。社会に少しだけ貢献した気がする。' } }, { id: 'prince1', tag: 'scam' }),
+M(1, ['メガマート', 'support@megamart-secure-login.xyz'], '【重要】お支払い方法に問題があります', '24時間以内にカード情報を再登録しないと、アカウントが停止されます。\n▶ megamart-secure-login.xyz', {
+  r: { m: -15, s: -5, msg: '入力した。翌朝、知らない国でゲーム機が10台買われていた。' },
+  l: { msg: '削除。そもそもメガマートの会員じゃなかった。' },
+  u: { s: 4, msg: '通報完了。「.xyz」には気をつけろ。' } }, { id: 'phish1', tag: 'scam' }),
+M(1, KAIUN, 'あなたの運気、下がっています', 'このブレスレットを付けた人は全員、宝くじが当たりました。\n（※個人の感想です）', {
+  r: { m: -5, s: 4, f: 'bracelet', msg: '買った。運気は分からないが、手首は少し重くなった。' },
+  l: { msg: '削除。運気がさらに下がった気がしないでもない。' },
+  u: { s: 2, msg: '報告した。運気は自分で上げる。' } }, { id: 'kaiun1', tag: 'spam' }),
+M(1, TANAKA, '飲み行かん？', '今日金曜…じゃなかった、月曜だった。\nでも行かん？', {
+  r: { s: 6, m: -4, w: -2, msg: '行った。月曜から飲む背徳感は最高だった。' },
+  l: { s: -2, msg: 'スルーした。田中は一人で行った。' },
+  u: { s: -3, msg: '同僚を報告した。田中のメールが届かなくなった。' } }, { id: 'tanaka1' }),
+
+// ── 2日目 火曜 ──
+M(2, BOSS, '資料の件', '資料、明日の朝までに100ページで。\n内容は君に任せる。', {
+  r: { w: 10, s: -10, f: 'doc100', msg: '徹夜で100ページ書いた。うち60ページは目次。' },
+  l: { w: -10, msg: '削除した。資料は誰の手にも渡らなかった。' },
+  u: { w: -15, s: 4, msg: '迷惑報告。正直な気持ちだが、正直すぎた。' } }, { id: 'boss2' }),
+M(2, MINA, '週末どうする？', '水族館か、家でゴロゴロか。\nどっちでもいいよ（どっちでもよくない）', {
+  r: { l: 8, m: -3, f: 'aquarium', msg: '水族館に決まった。ペンギンの予習を頼まれた。' },
+  l: { l: -8, msg: '既読スルー。「どっちでもよくない」が宙に浮いた。' },
+  u: { l: -20, msg: 'デートの誘いを迷惑報告。フィルタは有能だった。' } }, { id: 'mina2' }),
+M(2, HR, 'ストレスチェックのお願い', 'Q1. 最近、眠れていますか？\n□はい　□いいえ　□眠るとは？', {
+  r: { s: 6, w: -2, msg: '正直に答えた。産業医面談が予約された。' },
+  l: { s: -4, msg: '削除した。チェックしなくても答えは分かっている。' },
+  u: { s: -2, w: -4, msg: 'ストレスチェックを報告。ストレスの元を断った…つもり。' } }, { id: 'hr2' }),
+M(2, MOM, '元気？', '元気？ ちゃんと食べてる？\n近所の佐藤さんの息子さん、結婚したって', {
+  r: { s: 3, msg: '「元気」と返した。3秒で「そう」と返ってきた。' },
+  l: { s: -3, msg: '削除した。ちょっとだけ胸が痛む。' },
+  u: { s: -6, msg: '母を迷惑報告。罪悪感が受信箱に残った。' } }, { id: 'mom2' }),
+M(2, FUTURE, '7日後のあなたより', 'これは7日後のあなたからです。\n部長に全部「はい」と言うな。\nあと、ミナを大事にしろ。', {
+  r: { s: 2, c: { future: 1 }, msg: '「誰？」と返した。「お前だ」と返ってきた。' },
+  l: { msg: '削除した。未来の自分は少し寂しそうだった（気がする）。' },
+  u: { msg: '報告した。未来の自分を迷惑扱いした。' } }, { id: 'future2', tag: 'mystery' }),
+M(2, PRINCE, '友よ、ありがとう', '送金ありがとう。\nあと手数料10万円で遺産が届きます。本当です。', {
+  r: { m: -16, c: { prince: 1 }, msg: '振り込んだ。王子は「あと少し」と言った。' },
+  l: { msg: '削除した。王子のことは忘れよう。' },
+  u: { s: 3, msg: '報告した。目が覚めた。' } }, { id: 'prince2', tag: 'scam', cond: { c: { prince: 1 } } }),
+M(2, ['当選事務局', 'win@lucky-1oku.net'], '【当選】あなたが1億人目の訪問者です', 'おめでとうございます！\n今すぐ下のボタンを押して賞品を受け取ってください。', {
+  r: { m: -5, s: -3, msg: '押した。ブラウザが108個のタブで埋まった。' },
+  l: { msg: '削除。1億人目は昨日も一昨日も自分だった。' },
+  u: { s: 3, msg: '報告した。1億人目の権利を放棄した。' } }, { id: 'lucky2', tag: 'spam', cond: { cmax: { prince: 0 } } }),
+
+// ── 3日目 水曜 ──
+M(3, BOSS, '今週末', '今週末、取引先とゴルフ。君も来るように。\nクラブは自前で。', {
+  r: { w: 10, m: -10, s: -6, f: 'golf', msg: 'ゴルフクラブを買った。使い方は知らない。' },
+  l: { w: -8, msg: '削除した。週末は自分のものだ。' },
+  u: { w: -14, s: 4, msg: 'ゴルフの誘いを迷惑報告。わりと迷惑だったので。' } }, { id: 'boss3a', cond: { nf: ['aquarium'] } }),
+M(3, BOSS, '今週末', '今週末、取引先とゴルフ。君も来るように。\nクラブは自前で。', {
+  r: { w: 10, m: -10, l: -15, f: 'golf', msg: '水族館をキャンセルした。ミナの返信は「ふーん」だった。' },
+  l: { w: -8, l: 3, msg: '削除した。週末はペンギンのものだ。' },
+  u: { w: -14, s: 4, msg: 'ゴルフの誘いを迷惑報告。ペンギンを守った。' } }, { id: 'boss3b', cond: { f: ['aquarium'] } }),
+M(3, MINA, 'ペンギン', 'ペンギンって、一生同じ相手と添い遂げるらしいよ。\nふーん。', {
+  r: { l: 10, s: 3, msg: '「僕もペンギンになる」と返した。スタンプが20個届いた。' },
+  l: { l: -10, msg: '削除した。ペンギンの話は宙に浮いた。' },
+  u: { l: -20, msg: 'ペンギン情報を迷惑報告。ミナは真顔になった。' } }, { id: 'mina3a', cond: { f: ['aquarium'] } }),
+M(3, MINA, '最近', '最近忙しそうだね。\n無理しないでね。', {
+  r: { l: 6, s: 4, msg: '「ありがとう」と返した。それだけで少し軽くなった。' },
+  l: { l: -8, msg: '既読スルー。「無理しないでね」が無理をさせた。' },
+  u: { l: -18, msg: '気づかいを迷惑報告。もう気づかわれない。' } }, { id: 'mina3b', cond: { nf: ['aquarium'] } }),
+M(3, ['システム部', 'it-admin@kaisha.co.jp'], 'パスワード変更のお願い', '社内ルールにより、今週中にパスワードを変更してください。\n（本物です。本当に）', {
+  r: { w: 4, msg: '変更した。新しいパスワードは3分で忘れた。' },
+  l: { w: -6, msg: '無視した。来週、アカウントがロックされる予感。' },
+  u: { w: -8, s: -2, msg: '本物を通報した。情シスから冷たい電話が来た。' } }, { id: 'it3' }),
+M(3, BOSS, 'Re: Re: Re: Fw: Re: 例の件', '例の件、例の通りで。\n例のやつも頼む。', {
+  r: { w: 5, s: -5, msg: '例の通りに対応した。誰も何も分かっていないが、回った。' },
+  l: { w: -8, msg: '削除した。例の件は例のまま闇に消えた。' },
+  u: { w: -12, s: 3, msg: '「例」の多さを迷惑報告。' } }, { id: 'boss3c' }),
+M(3, KAIUN, 'ブレスレットの効果が出ない方へ', 'もう1本付けると、効果は2倍です。', {
+  r: { m: -6, s: 2, msg: '2本目を付けた。手首が重い。運気は不明。' },
+  l: { msg: '削除した。1本で十分重い。' },
+  u: { s: 3, msg: '報告した。ブレスレットは外さないけど。' } }, { id: 'kaiun3', tag: 'spam', cond: { f: ['bracelet'] } }),
+M(3, ['AI年収診断', 'shindan@ai-nenshu.app'], '【無料】AIがあなたの年収を3秒で診断', 'メールアドレスを入力するだけ！\n今なら転職サイト30社に自動登録', {
+  r: { s: -5, msg: '診断された。「伸びしろ」と言われた。転職サイトから30通届いた。' },
+  l: { msg: '削除。年収は知っている。悲しいので知りたくない。' },
+  u: { s: 3, msg: '報告した。AIに年収を言われる筋合いはない。' } }, { id: 'ai3', tag: 'spam', cond: { nf: ['bracelet'] } }),
+M(3, TANAKA, '助けて', '部長に書類の誤字を見つかった。\nお前の名前で出してたことにしていい？', {
+  r: { w: -8, c: { tanaka: 1 }, f: 'tanakaDebt', msg: '「いいよ」と返した。田中は泣いて喜んだ。部長は怒った。' },
+  l: { s: -3, msg: '見なかったことにした。田中は自力で怒られた。' },
+  u: { s: -5, msg: '報告した。友情が少し欠けた。' } }, { id: 'tanaka3' }),
+
+// ── 4日目 木曜 ──
+M(4, ['経理部', 'keiri@kaisha.co.jp'], '給与振込のお知らせ', '今月の給与を振り込みました。\n明細は添付をご確認ください。', {
+  r: { m: 20, msg: '確認した。入ってきた瞬間、出ていく先が見えた。' },
+  l: { m: 20, msg: '削除しても給料は振り込まれた。' },
+  u: { m: 20, w: -3, msg: '給与明細を迷惑報告。経理が首をかしげた。' } }, { id: 'pay4' }),
+M(4, BOSS, '今夜', '今夜の会議、22時から。\n議題：残業を減らすには', {
+  r: { w: 8, s: -10, msg: '22時から残業削減を話し合い、0時に終わった。' },
+  l: { w: -10, msg: '削除した。残業は減った。自分の分だけ。' },
+  u: { w: -14, s: 5, msg: '深夜会議を迷惑報告。ぐっすり眠れた。' } }, { id: 'boss4' }),
+M(4, MINA, '話がある', 'ちょっと話したいことがある。\n今夜、電話できる？', {
+  r: { l: 14, s: -4, msg: '電話した。3時間話した。ギリギリ持ち直した。' },
+  l: { l: -18, msg: 'スルーした。その夜、彼女のSNSの写真が1枚減った。' },
+  u: { l: -30, msg: '「話がある」を迷惑報告。話は永遠に聞けなくなった。' } }, { id: 'mina4a', cond: { max: { l: 44 } } }),
+M(4, MINA, 'おつかれ', '差し入れ、ポストに入れといた。\nプリン。', {
+  r: { l: 6, s: 6, msg: '「好き」と返した。プリンに向けてかミナに向けてかは曖昧にした。' },
+  l: { l: -8, s: 2, msg: 'お礼を言わずにプリンだけ食べた。' },
+  u: { l: -20, msg: 'プリンの知らせを迷惑報告。プリンは美味しかった。' } }, { id: 'mina4b', cond: { min: { l: 45 } } }),
+M(4, PRINCE, '友よ！あと1回', '最後の手数料20万円です。\n王冠の写真を添付します。（添付なし）', {
+  r: { m: -22, c: { prince: 1 }, msg: '振り込んだ。王冠の写真は来なかった。' },
+  l: { msg: '削除した。ここまで来て。' },
+  u: { s: 3, msg: '報告した。サンクコストは忘れる。' } }, { id: 'prince4a', tag: 'scam', cond: { c: { prince: 2 } } }),
+M(4, PRINCE, '親愛なる友へ（極秘・再送）', 'お返事がないので再送します。\n手数料、5万円でいいです。値下げしました。', {
+  r: { m: -10, c: { prince: 1 }, msg: '値下げに負けて振り込んだ。' },
+  l: { msg: '削除。王子は値下げを覚えた。' },
+  u: { s: 3, msg: '報告した。王子の営業努力は報われない。' } }, { id: 'prince4b', tag: 'scam', cond: { cmax: { prince: 1 } } }),
+M(4, FUTURE, 'ヒント', '返信ありがとう。\nヒント：金曜のメールで全てが決まる。\n…と言っておけば緊張感が出るだろ？', {
+  r: { s: 3, c: { future: 1 }, msg: '「自分にだまされた」と返した。「だろ」と返ってきた。' },
+  l: { msg: '削除した。自分のノリにはついていけない。' },
+  u: { msg: '報告した。未来の自分はしつこい。' } }, { id: 'future4a', tag: 'mystery', cond: { c: { future: 1 } } }),
+M(4, FUTURE, '既読つけて', 'まだ信じてないな。\nちなみに明日、部長がキレる。', {
+  r: { s: 1, c: { future: 1 }, msg: '「本当に？」と返した。「たぶん」と返ってきた。' },
+  l: { msg: '削除した。未来は自分で確かめる。' },
+  u: { msg: '報告した。未来の自分、ブロック2回目。' } }, { id: 'future4b', tag: 'mystery', cond: { cmax: { future: 0 } } }),
+M(4, ['セキュリティ警告', 'alert@pc-anzen-center.top'], '【緊急】PCがウイルスに感染しています', 'ただちに下記の番号へお電話ください。\n音声ガイダンスが流れます。🔊', {
+  r: { m: -12, s: -6, msg: '表示された番号に電話した。片言のサポートに3万円払った。' },
+  l: { msg: '削除した。PCは元気だ。' },
+  u: { s: 4, msg: '報告した。本物の警告はこんなに必死じゃない。' } }, { id: 'virus4', tag: 'scam' }),
+
+// ── 5日目 金曜 ──
+M(5, BOSS, '誰だ', '誰だ、資料の目次を60ページにしたのは。', {
+  r: { w: -6, s: -4, msg: '謝った。部長は「でも目次は見やすかった」と付け加えた。' },
+  l: { w: -12, msg: '削除した。犯人は見つからない（自分だけど）。' },
+  u: { w: -16, s: 3, msg: '怒りのメールを迷惑報告。火に油。' } }, { id: 'boss5a', cond: { f: ['doc100'] } }),
+M(5, BOSS, '金曜だな', '金曜だな。\n……それだけだ。', {
+  r: { w: 4, s: 2, msg: '「金曜ですね」と返した。妙な連帯感が生まれた。' },
+  l: { w: -4, msg: '削除した。部長の金曜はひとりぼっち。' },
+  u: { w: -10, s: 2, msg: '「それだけ」を迷惑報告。' } }, { id: 'boss5b', cond: { nf: ['doc100'] } }),
+M(5, MINA, '明日', '明日ゴルフなんだよね。\n……うん、わかってる。', {
+  r: { l: 5, msg: '日曜に埋め合わせると約束した。' },
+  l: { l: -15, msg: '返事をしなかった。「わかってる」は分かってない時の言葉だ。' },
+  u: { l: -30, msg: '寂しさを迷惑報告。最悪の手だった。' } }, { id: 'mina5a', cond: { f: ['golf'] } }),
+M(5, MINA, '明日楽しみ', '明日楽しみ！\n遅刻したらペンギンの餌にするから', {
+  r: { l: 8, s: 5, msg: '「魚になって行く」と返した。意味は不明だが笑ってくれた。' },
+  l: { l: -10, msg: '返事をしなかった。ペンギンの餌になる覚悟はある。' },
+  u: { l: -25, msg: 'デート前日に迷惑報告。ペンギンも引いた。' } }, { id: 'mina5b', cond: { f: ['aquarium'], nf: ['golf'] } }),
+M(5, MINA, 'ねえ', 'ねえ、最近なに考えてる？', {
+  r: { l: 8, s: 3, msg: '「ミナのこと」と返した。半分本当で、半分は月曜のこと。' },
+  l: { l: -10, msg: '答えられなかった。答えがないのが答えだった。' },
+  u: { l: -25, msg: '質問を迷惑報告。返事の代わりに。' } }, { id: 'mina5c', cond: { nf: ['aquarium', 'golf'] } }),
+M(5, HR, '辞令（内示）', '来月から課長補佐に任命します。\nなお、残業代は出なくなります。', {
+  r: { w: 12, s: -8, m: -5, f: 'promoted', msg: '受けた。肩書きが増え、手取りが減った。' },
+  l: { w: -10, msg: '削除した。辞令は削除できないと後で知った。' },
+  u: { w: -15, s: 3, msg: '昇進を迷惑報告。前例のない行為として社内で話題に。' } }, { id: 'hr5a', cond: { min: { w: 65 } } }),
+M(5, HR, '面談のお知らせ', '最近の業務について、少しお話を…', {
+  r: { w: 6, s: -5, msg: '面談に行った。「期待している」と3回言われた。' },
+  l: { w: -12, msg: '削除した。面談は欠席扱いになった。' },
+  u: { w: -16, msg: '人事を迷惑報告。人事は迷惑していた。' } }, { id: 'hr5b', cond: { max: { w: 64 } } }),
+M(5, TANAKA, 'この前のお礼', 'この前は助かった！\nお礼に部長の弱点を教える。猫の動画に弱い。', {
+  r: { w: 4, s: 5, f: 'catTrick', msg: 'メモした。使う日が楽しみだ。' },
+  l: { msg: '削除した。弱点は知らないほうが平和だ。' },
+  u: { s: -4, msg: '恩返しを迷惑報告。田中はもう何も教えてくれない。' } }, { id: 'tanaka5a', cond: { f: ['tanakaDebt'] } }),
+M(5, TANAKA, '今週末', '釣り行かん？\n何も釣れんけど', {
+  r: { s: 6, m: -3, msg: '行くことにした。何も釣れない予定が楽しみだ。' },
+  l: { s: -2, msg: '削除した。田中はまた一人で行く。' },
+  u: { s: -4, msg: '釣りの誘いを迷惑報告。' } }, { id: 'tanaka5b', cond: { nf: ['tanakaDebt'] } }),
+M(5, ['料金センター', 'seikyu@mibarai-center.info'], '【最終通告】サービス料金が未納です', '本日中にご連絡がない場合、法的措置に移ります。\n☎ 0120-XXX-XXX', {
+  r: { m: -15, s: -4, msg: '電話した。何のサービスか最後まで分からないまま払った。' },
+  l: { msg: '削除した。何も起きなかった。' },
+  u: { s: 4, msg: '報告した。「最終通告」は今月4回目だ。' } }, { id: 'mibarai5', tag: 'scam' }),
+M(5, MOM, '荷物送った', '米と野菜と、あと手紙。\n読まなくていいけど、読んで。', {
+  r: { s: 8, f: 'momLetter', msg: '手紙を読んだ。字が少し小さくなっていた。' },
+  l: { s: -5, msg: '削除した。米は届いた。手紙は開けなかった。' },
+  u: { s: -8, msg: '母の荷物を迷惑報告。米は重かった。' } }, { id: 'mom5' }),
+
+// ── 6日目 土曜 ──
+M(6, BOSS, '休日だが', '休日だが、ちょっとだけ。\nほんの3時間ほど。', {
+  r: { w: 8, s: -8, l: -6, msg: 'ちょっとだけ働いた。休日が3時間溶けた。' },
+  l: { w: -6, s: 4, msg: '休日なので休んだ。正しい。たぶん。' },
+  u: { w: -10, s: 6, msg: '休日の上司を迷惑報告。完全に正しいが、月曜が怖い。' } }, { id: 'boss6a', cond: { nf: ['catTrick'] } }),
+M(6, BOSS, '休日だが', '休日だが、ちょっとだけ。\nほんの3時間ほど。', {
+  r: { w: 6, s: 2, msg: '猫の動画を添付して返した。部長は「今日はいい」と言った。' },
+  l: { w: -6, s: 4, msg: '休日なので休んだ。猫の動画は温存した。' },
+  u: { w: -10, s: 6, msg: '休日の上司を迷惑報告。猫も呆れている。' } }, { id: 'boss6b', cond: { f: ['catTrick'] } }),
+M(6, MINA, 'ペンギン見た！', 'ペンギン見た！\n一生添い遂げるって、本当かな', {
+  r: { l: 12, s: 8, msg: '「本当だよ」と返した。根拠はないが、言い切った。' },
+  l: { l: -12, msg: '隣にいるのにスマホで削除した。器用な最低。' },
+  u: { l: -30, msg: 'デート中に迷惑報告。目の前で。' } }, { id: 'mina6a', cond: { f: ['aquarium'], nf: ['golf'] } }),
+M(6, MINA, 'ひとりで水族館', 'ひとりで来た。\nペンギンはペアで泳いでた。', {
+  r: { l: 4, msg: '謝った。写真が1枚だけ届いた。ペンギンが2羽。' },
+  l: { l: -15, msg: 'ゴルフ場で削除した。ボールは池に落ちた。' },
+  u: { l: -30, msg: 'ゴルフの合間に迷惑報告。ナイスショット。' } }, { id: 'mina6b', cond: { f: ['golf'] } }),
+M(6, MINA, 'ひま', 'ひま。\n……ひまだなあ。', {
+  r: { l: 10, s: 5, msg: '会いに行った。何もしない土曜は最高だった。' },
+  l: { l: -10, msg: '自分もひまだったのに、返さなかった。' },
+  u: { l: -25, msg: '「ひま」を迷惑報告。もう、ひまじゃなくなるかもしれない。' } }, { id: 'mina6c', cond: { nf: ['aquarium', 'golf'] } }),
+M(6, PRINCE, '最後に一つだけ', 'あなたは、本当に私を信じてくれた唯一の人です。', {
+  r: { m: -5, c: { prince: 1 }, msg: '「信じてる」と返した。なぜか少し泣けた。' },
+  l: { msg: '削除した。唯一の人は、いなくなった。' },
+  u: { s: 3, msg: '報告した。友情（？）が終わった。' } }, { id: 'prince6a', tag: 'scam', cond: { c: { prince: 3 } } }),
+M(6, KAIUN, '【限定】99%OFF', '今だけ！ 開運ブレスレットが99%OFF\n（元値：時価）', {
+  r: { m: -4, s: 2, msg: '買った。99%OFFでも高かった。' },
+  l: { msg: '削除した。時価の1%は計算できない。' },
+  u: { s: 3, msg: '報告した。運は自分でつかむ。' } }, { id: 'kaiun6', tag: 'spam', cond: { cmax: { prince: 2 } } }),
+M(6, FUTURE, '最後のヒント', '明日のメールは、全部大事だ。\n大事にしたいものだけ、大事にしろ。', {
+  r: { s: 5, c: { future: 1 }, msg: '「わかった」と返した。返事はもう来なかった。' },
+  l: { msg: '削除した。未来の自分とは、ここでお別れだ。' },
+  u: { msg: '報告した。未来の自分は最後まで迷惑だった。' } }, { id: 'future6a', tag: 'mystery', cond: { c: { future: 2 } } }),
+M(6, ['銀河連邦', 'contact@ginga-renpo.space'], '地球の皆さまへ', 'こちら銀河連邦です。\n地球の代表者を探しています。お返事ください。', {
+  r: { s: 3, msg: '返信した。宇宙人とは意外と話が合った。' },
+  l: { msg: '削除した。地球代表の座を逃した。' },
+  u: { s: 2, msg: '報告した。銀河規模の迷惑メール。' } }, { id: 'ginga6', tag: 'spam', cond: { cmax: { future: 1 } } }),
+M(6, ['システム通知', 'noreply@mailer.local'], '受信箱がいっぱいです', '受信箱の容量が上限に達しました。\n不要なメールを削除してください。', {
+  r: { s: -3, msg: '整理しようとして、やめた。' },
+  l: { s: 4, msg: '通知を削除した。皮肉にも、受信箱が1通ぶん空いた。' },
+  u: { s: 2, msg: 'システム通知を報告。受信箱が少し静かになった。' } }, { id: 'full6' }),
+
+// ── 7日目 日曜 ──
+M(7, BOSS, '月曜からの件', '月曜から新プロジェクト。君がリーダーだ。\n断ってもいいが、断れないと思う。', {
+  r: { w: 15, s: -10, l: -8, msg: '引き受けた。日曜の夜に月曜が始まった。' },
+  l: { w: -15, s: 8, msg: '削除した。断れないものを、断った。' },
+  u: { w: -20, s: 10, msg: '迷惑報告した。日曜の夜、ひさしぶりに笑った。' } }, { id: 'boss7' }),
+M(7, MINA, '大事な話', '来年、一緒に住まない？\n返事は今日じゃなくてもいいけど、今日だとうれしい。', {
+  r: { l: 20, s: 5, m: -5, f: 'together', msg: '「住もう」と返した。すぐに物件サイトのURLが10件届いた。' },
+  l: { l: -25, msg: '返事を先延ばしにした。「今日だとうれしい」が刺さったまま日が暮れた。' },
+  u: { l: -45, msg: '一番大事なメールを迷惑報告した。' } }, { id: 'mina7' }),
+M(7, MOM, '電話', '今夜、電話していい？\n用事はないけど。', {
+  r: { s: 8, msg: '電話した。用事のない電話が、いちばん長かった。' },
+  l: { s: -4, msg: '削除した。用事がないなら、と思ってしまった。' },
+  u: { s: -8, msg: '母を報告。今週2回目の罪悪感。' } }, { id: 'mom7' }),
+M(7, PRINCE, '友よ', '遺産が届きます。\n本当に。', {
+  r: { m: 80, c: { prince: 1 }, msg: '口座に何かが振り込まれた。……本物だった？' },
+  l: { msg: '削除した。最後まで信じきれなかった。' },
+  u: { s: 2, msg: '報告した。物語の結末は、知らないままでいい。' } }, { id: 'prince7a', tag: 'scam', cond: { c: { prince: 4 } } }),
+M(7, ['当選事務局', 'win@lucky-1oku.net'], '【当選】3億円が当たりました', '受け取りには、手数料3万円が必要です。', {
+  r: { m: -12, msg: '払った。3億円は、まだ届かない。' },
+  l: { msg: '削除した。3億円より3万円。' },
+  u: { s: 3, msg: '報告した。週の締めくくりに、正しい行い。' } }, { id: 'lucky7', tag: 'scam', cond: { cmax: { prince: 3 } } }),
+M(7, TANAKA, '月曜', '明日月曜か……。\nお前がいてよかったわ。', {
+  r: { s: 6, msg: '「こちらこそ」と返した。照れくさい。' },
+  l: { s: -2, msg: '削除した。照れくさいので。' },
+  u: { s: -5, msg: '感謝を迷惑報告。田中は月曜、目を合わせてくれなかった。' } }, { id: 'tanaka7' }),
+];
+
+const ENDINGS = {
+  burnout: { title: '燃え尽きエンド', kind: 'bad', text: 'PCの電源を切って、三日三晩眠った。\n起きたら受信箱は999+件。\nなぜか、もうどうでもよかった。' },
+  broke: { title: '破産エンド', kind: 'bad', text: '口座の残高が、ついに0円になった。\n王子からも、開運堂からも、もうメールは来ない。\nお金がない人には、迷惑メールすら来ないのだ。' },
+  fired: { title: '解雇エンド', kind: 'bad', text: '人事部から最後のメールが届いた。\n件名は「お疲れさまでした」。\n削除しようとしたが、アカウントはもう消えていた。' },
+  dumped: { title: '既読の向こう側エンド', kind: 'bad', text: 'ミナからの最後のメール。\n「さよなら。カレーとシチューは冷凍してある」\nその日の夜、両方をいっぺんに食べた。' },
+  prince: { title: 'ポルカ公国エンド', kind: 'secret', text: '王子は本物だった。\nポルカ公国の名誉国民として迎えられた。\n国土は畳六畳。国民は王子と自分の二人。' },
+  spamfriend: { title: '迷惑メールの友エンド', kind: 'secret', text: '誕生日、届いたメールは37通。\nすべて迷惑メールだった。\nでも、全部に返信した。みんな友達だ。' },
+  hermit: { title: '受信箱ゼロ仙人エンド', kind: 'secret', text: 'すべてを削除し続けた結果、\n受信箱は完全な無になった。\n心も無になった。来週から山に住む。' },
+  workaholic: { title: '社畜の鑑エンド', kind: 'normal', text: '新プロジェクトのリーダーになった。\n部長は「君しかいない」と言った。\n家に帰ると、本当に誰もいなかった。' },
+  married: { title: 'ペンギンの誓いエンド', kind: 'good', text: '来年の春、ふたりで暮らしはじめた。\n仕事も、お金も、まあまあ。\n玄関にはペンギンの置き物がふたつ。' },
+  eloped: { title: '駆け落ち民宿エンド', kind: 'good', text: '会社を辞めて、ミナと離島で民宿をはじめた。\nメールは一日一通。予約の問い合わせだけ。\nたまに王子から予約が入る。' },
+  miser: { title: '残高だけが友エンド', kind: 'normal', text: '一円も無駄にしなかった一週間。\n貯金は増えた。\n使い道は、まだ見つからない。' },
+  zen: { title: '通知オフの悟りエンド', kind: 'good', text: '日曜の夜、すべての通知を切った。\n世界は何も変わらなかった。\nそれが、とても良かった。' },
+  normal: { title: 'また月曜が来るエンド', kind: 'normal', text: '良くも悪くもない一週間が終わった。\n明日の朝、受信箱にはまた新しいメールが届く。\nたぶん、それでいい。' },
+};
+
+const STATS = [
+  { k: 'w', name: '仕事' },
+  { k: 'l', name: '恋人' },
+  { k: 'm', name: 'お金' },
+  { k: 's', name: '心' },
+];
+const DAYS = ['', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'];
+
+g.MAILDATA = { MAILS, ENDINGS, STATS, DAYS };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>// ゲームのルール（表示から独立）
+(function (g) {
+const { MAILS, ENDINGS } = g.MAILDATA;
+const LAST_DAY = 7;
+const clamp = v => Math.max(0, Math.min(100, v));
+
+function newState() {
+  return { day: 1, stats: { w: 50, l: 50, m: 50, s: 50 }, c: {}, f: {}, queue: [], idx: 0, ending: null, history: [] };
+}
+
+function condOk(st, cond) {
+  if (!cond) return true;
+  for (const x of cond.f || []) if (!st.f[x]) return false;
+  for (const x of cond.nf || []) if (st.f[x]) return false;
+  for (const k in cond.c || {}) if ((st.c[k] || 0) < cond.c[k]) return false;
+  for (const k in cond.cmax || {}) if ((st.c[k] || 0) > cond.cmax[k]) return false;
+  for (const k in cond.min || {}) if (st.stats[k] < cond.min[k]) return false;
+  for (const k in cond.max || {}) if (st.stats[k] > cond.max[k]) return false;
+  return true;
+}
+
+function startDay(st) {
+  st.queue = MAILS.filter(m => m.day === st.day && condOk(st, m.cond));
+  st.idx = 0;
+  return st.queue;
+}
+
+function current(st) { return st.queue[st.idx] || null; }
+
+// 指標がどれだけ動くか（大きさのみ。スワイプ中のヒント用）
+function preview(mail, dir) {
+  const e = mail.fx[dir] || {};
+  const out = {};
+  for (const k of ['w', 'l', 'm', 's']) if (e[k]) out[k] = Math.abs(e[k]) >= 12 ? 2 : 1;
+  return out;
+}
+
+function apply(st, dir) {
+  const mail = current(st);
+  if (!mail || st.ending) return null;
+  const e = mail.fx[dir] || {};
+  const delta = {};
+  for (const k of ['w', 'l', 'm', 's']) if (e[k]) {
+    const before = st.stats[k];
+    st.stats[k] = clamp(before + e[k]);
+    delta[k] = st.stats[k] - before;
+  }
+  for (const k in e.c || {}) st.c[k] = (st.c[k] || 0) + e.c[k];
+  if (e.f) st.f[e.f] = true;
+  if (dir === 'l') st.c.del = (st.c.del || 0) + 1;
+  if (dir === 'r' && (mail.tag === 'spam' || mail.tag === 'scam')) st.c.spam = (st.c.spam || 0) + 1;
+  st.history.push({ id: mail.id, dir });
+  st.idx++;
+
+  const over = gameOver(st);
+  let dayEnd = false;
+  if (over) st.ending = over;
+  else if (st.idx >= st.queue.length) {
+    dayEnd = true;
+    if (st.day >= LAST_DAY) st.ending = finalEnding(st);
+    else { st.day++; startDay(st); }
+  }
+  return { mail, dir, msg: e.msg || '削除した。', delta, ending: st.ending, dayEnd };
+}
+
+function gameOver(st) {
+  const s = st.stats;
+  if (s.s <= 0) return 'burnout';
+  if (s.m <= 0) return 'broke';
+  if (s.w <= 0) return 'fired';
+  if (s.l <= 0) return 'dumped';
+  return null;
+}
+
+function finalEnding(st) {
+  const s = st.stats, c = st.c;
+  if ((c.prince || 0) >= 5) return 'prince';
+  if ((c.spam || 0) >= 6) return 'spamfriend';
+  if ((c.del || 0) >= 20) return 'hermit';
+  if (s.l >= 75 && st.f.together && s.w < 45) return 'eloped';
+  if (s.l >= 75 && st.f.together) return 'married';
+  if (s.w >= 80 && s.l < 50) return 'workaholic';
+  if (s.m >= 68) return 'miser';
+  if (s.s >= 80) return 'zen';
+  return 'normal';
+}
+
+g.RULES = { newState, startDay, current, preview, apply, condOk, finalEnding, gameOver, LAST_DAY, ENDINGS };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>{
+const { STATS, DAYS, ENDINGS } = MAILDATA;
+const R = RULES;
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const params = new URLSearchParams(location.search);
+const QA = params.has('qa') && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const STILL = QA && params.has('still');
+const gameRoot = $('game');
+
+// ───────── 3D：夜の部屋 ─────────
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: STILL });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b1c);
+scene.fog = new THREE.Fog(0x070b1c, 5, 11);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
+
+const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: 0 }, o || {}));
+const box = (w, h, d, m) => { const x = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); x.castShadow = x.receiveShadow = true; return x; };
+const cyl = (r1, r2, h, m, s) => { const x = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, s || 24), m); x.castShadow = x.receiveShadow = true; return x; };
+const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+
+// 壁と窓
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), mat(0x1a2142));
+wall.position.set(0, 1.5, -1.2); wall.receiveShadow = true; scene.add(wall);
+const cityTex = tex(512, 340, (g, w, h) => {
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#0a1440'); sky.addColorStop(1, '#2a2f6b');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(400, 70, 30, 0, 7); g.fill();
+  g.fillStyle = '#0a1440'; g.beginPath(); g.arc(388, 62, 27, 0, 7); g.fill();
+  let x = 0;
+  while (x < w) { const bw = 30 + Math.random() * 50, bh = 80 + Math.random() * 170;
+    g.fillStyle = '#0b0f26'; g.fillRect(x, h - bh, bw, bh);
+    for (let yy = h - bh + 8; yy < h - 6; yy += 13) for (let xx = x + 5; xx < x + bw - 6; xx += 10)
+      if (Math.random() < .28) { g.fillStyle = Math.random() < .8 ? '#ffd27a' : '#9fd3ff'; g.fillRect(xx, yy, 5, 6); }
+    x += bw + 3; }
+});
+const win = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.26), new THREE.MeshBasicMaterial({ map: cityTex }));
+win.position.set(-1.75, 1.55, -1.18); scene.add(win);
+const frameM = mat(0x2b3360);
+[[0, .66, 2, .06], [0, -.66, 2, .06], [-.98, 0, .06, 1.38], [.98, 0, .06, 1.38], [0, 0, .04, 1.3]].forEach(([x, y, w, h]) => {
+  const f = box(w, h, .06, frameM); f.position.set(-1.75 + x, 1.55 + y, -1.16); scene.add(f); });
+
+// 机
+const wood = mat(0x5a3b28, { roughness: .65 });
+const desk = box(4.2, .08, 1.7, wood); desk.position.set(0, -.04, .1); scene.add(desk);
+const deskFront = box(4.2, .9, .05, mat(0x3e281b)); deskFront.position.set(0, -.5, .95); scene.add(deskFront);
+
+// モニター（縦置き）
+const SW = .9, SH = 1.2, SY = .84;
+const dark = mat(0x16181f, { roughness: .4, metalness: .3 });
+const bezel = box(SW + .07, SH + .07, .06, dark); bezel.position.set(0, SY, -.03); scene.add(bezel);
+const back = box(.5, .5, .12, dark); back.position.set(0, SY, -.1); scene.add(back);
+const neck = box(.08, .3, .05, dark); neck.position.set(0, .2, -.14); scene.add(neck);
+const foot = box(.42, .025, .28, dark); foot.position.set(0, .013, -.1); scene.add(foot);
+const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ color: 0x0e1428 }));
+screenMesh.position.set(0, SY, .001); scene.add(screenMesh);
+const led = new THREE.Mesh(new THREE.CircleGeometry(.008, 10), new THREE.MeshBasicMaterial({ color: 0x5cff9d }));
+led.position.set(SW / 2 - .02, SY - SH / 2 - .02, .002); scene.add(led);
+
+// 付箋
+const note = (txt, col, x, y, r) => {
+  const t = tex(256, 256, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#0001'; g.fillRect(0, 0, w, 34);
+    g.fillStyle = '#2a2433'; g.font = 'bold 40px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'center';
+    txt.split('\n').forEach((s, i, a) => g.fillText(s, w / 2, h / 2 + 14 + (i - (a.length - 1) / 2) * 50)); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshStandardMaterial({ map: t, roughness: .9 }));
+  m.position.set(x, y, .006); m.rotation.z = r; scene.add(m); return m; };
+note('月曜を\n許すな', '#ffe066', SW / 2 + .05, SY + .38, -.12);
+note('PW:\n****', '#ffb3c7', -SW / 2 - .06, SY + .2, .1);
+note('定時\n＝幻', '#b3f0ff', SW / 2 + .07, SY - .05, .08);
+
+// 日めくりカレンダーと壁掛け時計
+const calC = document.createElement('canvas'); calC.width = 256; calC.height = 320;
+const calTex = new THREE.CanvasTexture(calC);
+function drawCal(day) {
+  const g = calC.getContext('2d');
+  g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 256, 320);
+  g.fillStyle = day >= 6 ? '#d23c3c' : '#2a2f4a'; g.fillRect(0, 0, 256, 70);
+  g.fillStyle = '#fff'; g.font = 'bold 36px "Zen Kaku Gothic New",sans-serif'; g.textAlign = 'center'; g.fillText('DAY', 128, 50);
+  g.fillStyle = day >= 6 ? '#d23c3c' : '#22253a'; g.font = 'bold 170px sans-serif'; g.fillText(String(day), 128, 240);
+  g.font = 'bold 40px "Zen Kaku Gothic New",sans-serif'; g.fillText(DAYS[day] || '', 128, 300);
+  calTex.needsUpdate = true;
+}
+drawCal(1);
+const cal = new THREE.Mesh(new THREE.PlaneGeometry(.26, .325), new THREE.MeshStandardMaterial({ map: calTex, roughness: .9 }));
+cal.position.set(-.28, 1.78, -1.17); cal.rotation.z = .03; scene.add(cal);
+const clockFace = new THREE.Mesh(new THREE.CircleGeometry(.15, 40), mat(0xf4efe4, { roughness: .6 }));
+clockFace.position.set(.3, 1.78, -1.17); scene.add(clockFace);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(.15, .015, 8, 40), dark); rim.position.copy(clockFace.position); scene.add(rim);
+const handM = new THREE.MeshBasicMaterial({ color: 0x22253a });
+const mkHand = (len, w) => { const gr = new THREE.PlaneGeometry(w, len); gr.translate(0, len / 2, 0); const h = new THREE.Mesh(gr, handM); h.position.set(.3, 1.78, -1.165); scene.add(h); return h; };
+const hourH = mkHand(.08, .016), minH = mkHand(.12, .01);
+let clockT = 9, clockTarget = 9;
+for (let i = 0; i < 12; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.008, .022), handM); const a = i / 12 * Math.PI * 2; t.position.set(.3 + Math.sin(a) * .125, 1.78 + Math.cos(a) * .125, -1.166); t.rotation.z = -a; scene.add(t); }
+
+// キーボード
+const kb = box(.95, .03, .32, mat(0x23262f)); kb.position.set(0, .015, .55); scene.add(kb);
+const keyG = new THREE.BoxGeometry(.055, .018, .055), keyM = mat(0x3a3e4b);
+const keys = new THREE.InstancedMesh(keyG, keyM, 60); let ki = 0; const o = new THREE.Object3D();
+for (let r = 0; r < 4; r++) for (let c = 0; c < 15; c++) { o.position.set(-.42 + c * .06, .038, .43 + r * .068); o.updateMatrix(); keys.setMatrixAt(ki++, o.matrix); }
+keys.castShadow = true; scene.add(keys);
+
+// マグカップ
+const mugM = mat(0xe8e2d6, { roughness: .5 });
+const mug = cyl(.07, .065, .16, mugM); mug.position.set(.85, .08, .45); scene.add(mug);
+const coffee = new THREE.Mesh(new THREE.CircleGeometry(.062, 24), mat(0x2b1a10, { roughness: .2 }));
+coffee.rotation.x = -Math.PI / 2; coffee.position.set(.85, .15, .45); scene.add(coffee);
+const handle = new THREE.Mesh(new THREE.TorusGeometry(.045, .012, 8, 18), mugM); handle.position.set(.93, .08, .45); handle.castShadow = true; scene.add(handle);
+
+// スマホ（恋人のメールで光る）
+const phone = box(.14, .012, .27, mat(0x101218, { roughness: .3 })); phone.position.set(-.82, .006, .5); phone.rotation.y = .3; scene.add(phone);
+const phoneScr = new THREE.Mesh(new THREE.PlaneGeometry(.12, .24), new THREE.MeshBasicMaterial({ color: 0x111522 }));
+phoneScr.rotation.x = -Math.PI / 2; phoneScr.position.set(0, .007, 0); phone.add(phoneScr);
+
+// 書類の山
+const paperM = mat(0xf0ece2);
+for (let i = 0; i < 7; i++) { const p = box(.3, .012, .4, paperM); p.position.set(-1.25 + Math.sin(i) * .02, .006 + i * .013, -.05); p.rotation.y = .15 + Math.cos(i * 2) * .08; scene.add(p); }
+
+// デスクライト
+const lampM = mat(0x262a3a, { roughness: .4, metalness: .5 });
+const lampBase = cyl(.12, .14, .04, lampM); lampBase.position.set(1.3, .02, -.2); scene.add(lampBase);
+const arm1 = cyl(.015, .015, .7, lampM, 8); arm1.position.set(1.22, .36, -.2); arm1.rotation.z = .25; scene.add(arm1);
+const arm2 = cyl(.015, .015, .5, lampM, 8); arm2.position.set(1.0, .78, -.2); arm2.rotation.z = 1.2; scene.add(arm2);
+const shade = new THREE.Mesh(new THREE.ConeGeometry(.15, .2, 24, 1, true), mat(0x262a3a, { side: THREE.DoubleSide, metalness: .5, roughness: .4 }));
+shade.position.set(.78, .74, -.2); shade.rotation.z = .5; scene.add(shade);
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+bulb.position.set(.75, .69, -.2); scene.add(bulb);
+
+// 光
+const amb = new THREE.HemisphereLight(0x5b6bb8, 0x1a1020, .55); scene.add(amb);
+const lamp = new THREE.PointLight(0xffb866, 1.6, 4.5, 1.6);
+lamp.position.set(.72, .6, -.15); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.002; scene.add(lamp);
+const glow = new THREE.PointLight(0x9fc6ff, .9, 3, 2); glow.position.set(0, SY, .5); scene.add(glow);
+const moon = new THREE.DirectionalLight(0x6f86ff, .35); moon.position.set(-3, 3, 2); scene.add(moon);
+const phoneLight = new THREE.PointLight(0xff7aa8, 0, .8, 2); phoneLight.position.set(-.82, .12, .5); scene.add(phoneLight);
+
+// ───────── カメラ合わせ・画面のDOM重ね ─────────
+let W = 1, H = 1, camD = 3;
+const sway = { x: 0, y: 0, tx: 0, ty: 0 };
+function fit() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  camera.aspect = W / H;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  camD = Math.max(SH / (2 * t * .6), SW / (2 * t * camera.aspect * .9));
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit); fit();
+
+const scr = $('screen');
+const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector3(x * SW / 2, y * SH / 2, 0));
+const v = new THREE.Vector3();
+let lastRect = '';
+function placeScreen() {
+  screenMesh.updateMatrixWorld();
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const c of corners) {
+    v.copy(c).applyMatrix4(screenMesh.matrixWorld).project(camera);
+    const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  const key = [x0, y0, x1, y1].map(n => n.toFixed(1)).join();
+  if (key === lastRect) return; lastRect = key;
+  Object.assign(scr.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px', fontSize: ((x1 - x0) / 23) + 'px' });
+}
+
+addEventListener('pointermove', e => { if (!drag) { sway.tx = (e.clientX / W - .5); sway.ty = (e.clientY / H - .5); } });
+
+let flash = 0, flashCol = new THREE.Color(0x9fc6ff), phoneBlink = 0, intro = 1;
+const baseGlow = new THREE.Color(0x9fc6ff);
+function frame(t) {
+  if (!reduce) { sway.x += (sway.tx - sway.x) * .04; sway.y += (sway.ty - sway.y) * .04; }
+  intro += (0 - intro) * (playing ? .05 : .01);
+  const ix = intro * Math.sin(t / 4000) * .6;
+  camera.position.set(sway.x * .18 + ix, SY + .28 - sway.y * .08 + intro * .4, camD + intro * 1.6);
+  camera.lookAt(0, SY + .05 + intro * .1, 0);
+  placeScreen();
+  flash *= .9;
+  glow.color.copy(baseGlow).lerp(flashCol, Math.min(1, flash));
+  glow.intensity = .9 + flash * 1.6;
+  const mind = state ? state.stats.s / 100 : .6;
+  lamp.intensity = .5 + mind * 1.6 + (mind < .25 && Math.random() < .06 ? -.6 : 0);
+  bulb.material.color.setHSL(.09, 1, .55 + mind * .3);
+  clockT += (clockTarget - clockT) * (reduce ? 1 : .05);
+  hourH.rotation.z = -(clockT % 12) / 12 * Math.PI * 2; minH.rotation.z = -(clockT % 1) * Math.PI * 2;
+  phoneBlink = Math.max(0, phoneBlink - .012);
+  const pb = phoneBlink > 0 ? (Math.sin(t / 120) > 0 ? 1 : .2) * phoneBlink : 0;
+  phoneLight.intensity = pb * 1.2; phoneScr.material.color.setRGB(.07 + pb * .9, .08 + pb * .4, .13 + pb * .6);
+  renderer.render(scene, camera);
+  if (!STILL) requestAnimationFrame(frame);
+}
+
+// ───────── 音（Lumina SFX） ─────────
+let ac = null, muted = false, master = null, ambSrc = null;
+try { muted = localStorage.getItem('mailgame_mute') === '1'; } catch (e) {}
+const SFX = { 'swipe-r': .9, send: 1, 'swipe-l': .9, 'swipe-u': .9, report: 1.2, grab: .7, mail: .9, vibe: 1, page: 1, 'coin-up': .7, 'coin-down': .7, good: 1, secret: .9, bad: .9, normal: 1, start: .55, amb: .55 };
+const buf = {};
+let loaded = Promise.resolve();
+function audioInit() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return loaded; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+    loaded = Promise.all(Object.keys(SFX).map(k => fetch('sfx/' + k + (k === 'amb' ? '.wav' : '.mp3')).then(r => r.arrayBuffer())
+      .then(a => new Promise((ok, ng) => ac.decodeAudioData(a, ok, ng))).then(b => { buf[k] = b; if (k === 'amb' && playing) ambStart(); }).catch(() => {})));
+  } catch (e) { ac = null; }
+  return loaded;
+}
+addEventListener('pointerdown', audioInit, { once: true });
+function snd(k, delay, vol) {
+  if (window.__sndLog) window.__sndLog.push([k, performance.now(), delay || 0, vol || 1]);
+  if (!ac || !buf[k]) return;
+  try {
+    const s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = buf[k]; s.playbackRate.value = 1 + (Math.random() - .5) * .06;
+    g.gain.value = SFX[k] * (vol || 1); s.connect(g); g.connect(master);
+    s.start(ac.currentTime + (delay || 0));
+  } catch (e) {}
+}
+function ambStart() {
+  if (!ac || !buf.amb || ambSrc) return;
+  ambSrc = ac.createBufferSource(); ambSrc.buffer = buf.amb; ambSrc.loop = true;
+  const g = ac.createGain(); g.gain.value = SFX.amb; ambSrc.connect(g); g.connect(master); ambSrc.start();
+}
+window.KoyoTapRoundHooks = {
+  pause() {
+    gameRoot.inert = true;
+    if (master) master.gain.value = 0;
+  },
+  resume() {
+    gameRoot.inert = false;
+    if (master) master.gain.value = muted ? 0 : 1;
+  }
+};
+const muteBtn = $('mute1');
+const setMuteLabel = () => muteBtn.textContent = muted ? '音：オフ' : '音：オン';
+setMuteLabel();
+muteBtn.onclick = () => { muted = !muted; setMuteLabel(); if (master) master.gain.value = muted ? 0 : 1; try { localStorage.setItem('mailgame_mute', muted ? '1' : '0'); } catch (e) {} };
+
+// ───────── HUD ─────────
+const ICONS = {
+  w: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></svg>',
+  l: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.3 3.6 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>',
+  m: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 7l4 5 4-5M12 12v6M8.5 13h7M8.5 16h7"/></svg>',
+  s: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="#fff"/><circle cx="15" cy="10" r="1" fill="#fff"/><path d="M8.5 15c1.8 1.6 5.2 1.6 7 0"/></svg>',
+};
+$('hud').innerHTML = STATS.map(s => `<div class="st" id="st-${s.k}"><div class="pv"><i></i></div><div class="ic">${'<b></b>'}${ICONS[s.k]}</div><small>${s.name}</small></div>`).join('');
+function drawHud(delta) {
+  for (const s of STATS) {
+    const el = $('st-' + s.k), ic = el.querySelector('.ic'), val = state.stats[s.k];
+    ic.querySelector('b').style.height = val + '%';
+    ic.classList.toggle('low', val <= 20);
+    if (delta && delta[s.k]) { ic.classList.remove('up', 'down'); void ic.offsetWidth; ic.classList.add(delta[s.k] > 0 ? 'up' : 'down'); }
+  }
+}
+function showPreview(p) { for (const s of STATS) $('st-' + s.k).querySelector('i').className = p && p[s.k] ? 'p' + p[s.k] : ''; }
+
+// ───────── メールカード ─────────
+const AV = { '鬼塚 部長': ['鬼', '#c0392b'], 'ミナ': ['ミ', '#e8689a'], 'アルベルト王子': ['王', '#b08d2e'], '未来のあなた': ['?', '#6c5ce7'], '田中（同僚）': ['田', '#2e86c1'], '母': ['母', '#d4884a'], '人事部': ['人', '#566573'], '開運堂': ['運', '#8e44ad'] };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stack = $('stack'), toast = $('toast');
+let state = null, playing = false, busy = false, drag = null, cardEl = null;
+
+function cardHTML(m, cls) {
+  const [ch, col] = AV[m.from] || [m.from[0], '#4a5578'];
+  return `<div class="card ${cls}"><div class="from"><div class="av" style="background:${col}">${esc(ch)}</div><div><strong>${esc(m.from)}</strong><span>${esc(m.addr)}</span></div></div>
+<div class="subj">${esc(m.subject)}</div><div class="body">${esc(m.body)}</div>
+<div class="stamp r">対応</div><div class="stamp l">削除</div><div class="stamp u">迷惑報告</div></div>`;
+}
+function renderCards() {
+  stack.querySelectorAll('.card').forEach(c => c.remove());
+  const q = state.queue, i = state.idx, left = q.length - i;
+  $('inbox').textContent = `受信トレイ（${left}）`;
+  $('dayl').textContent = `${state.day}/7 ${DAYS[state.day]}`;
+  let html = '';
+  if (q[i + 2]) html += cardHTML(q[i + 2], 'back back2');
+  if (q[i + 1]) html += cardHTML(q[i + 1], 'back');
+  if (q[i]) html += cardHTML(q[i], 'top');
+  stack.insertAdjacentHTML('afterbegin', html);
+  clockTarget = state.day * 24 + 9 + i * 2.5;
+  cardEl = stack.querySelector('.card.top');
+  if (cardEl) { cardEl.addEventListener('pointerdown', down); if (q[i].from === 'ミナ') { phoneBlink = 1; snd('vibe', .5); } }
+}
+
+function dirOf(dx, dy) {
+  const w = stack.clientWidth, h = stack.clientHeight;
+  if (dy < -h * .2 && -dy > Math.abs(dx)) return 'u';
+  if (dx > w * .28) return 'r';
+  if (dx < -w * .28) return 'l';
+  return null;
+}
+function hintDir(dx, dy) { if (-dy > Math.abs(dx) && dy < -10) return 'u'; if (dx > 10) return 'r'; if (dx < -10) return 'l'; return null; }
+function down(e) {
+  if (busy || !playing) return;
+  drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  snd('grab');
+  cardEl.setPointerCapture(e.pointerId); cardEl.style.transition = 'none'; cardEl.style.cursor = 'grabbing';
+  cardEl.addEventListener('pointermove', move); cardEl.addEventListener('pointerup', up); cardEl.addEventListener('pointercancel', up);
+}
+function move(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = Math.min(e.clientY - drag.y, 40);
+  cardEl.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 18}deg)`;
+  const h = hintDir(dx, dy), w = stack.clientWidth;
+  for (const d of ['r', 'l', 'u']) cardEl.querySelector('.stamp.' + d).style.opacity = d === h ? Math.min(1, (d === 'u' ? -dy : Math.abs(dx)) / (w * .28)) : 0;
+  showPreview(h ? R.preview(R.current(state), h) : null);
+}
+function up(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = Math.min(e.clientY - drag.y, 40);
+  drag = null;
+  cardEl.removeEventListener('pointermove', move); cardEl.removeEventListener('pointerup', up); cardEl.removeEventListener('pointercancel', up);
+  const d = dirOf(dx, dy);
+  if (d) commit(d, dx, dy);
+  else { cardEl.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1.3)'; cardEl.style.transform = ''; cardEl.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); showPreview(null); cardEl.style.cursor = ''; }
+}
+
+const DIRNAME = { r: ['対応', 'var(--ok)', 0x2fbf71], l: ['削除', 'var(--del)', 0xe5484d], u: ['迷惑報告', 'var(--spam)', 0xf5a524] };
+let toastTimer = 0;
+function commit(d, dx, dy) {
+  if (busy || !playing || !R.current(state)) return;
+  busy = true; showPreview(null);
+  document.dispatchEvent(new Event('koyotap:game-start'));
+  const el = cardEl, w = stack.clientWidth;
+  el.querySelector('.stamp.' + d).style.opacity = 1;
+  const to = d === 'u' ? `translate(${dx || 0}px,${-w * 2}px)` : `translate(${(d === 'r' ? 1 : -1) * w * 1.8}px,${(dy || 0) + 30}px) rotate(${d === 'r' ? 25 : -25}deg)`;
+  el.style.transition = reduce ? 'none' : 'transform .35s ease-in, opacity .35s';
+  el.style.transform = to; el.style.opacity = 0;
+  const res = R.apply(state, d);
+  if (d === 'r') { snd('swipe-r'); snd('send', .12); } else if (d === 'l') snd('swipe-l'); else { snd('swipe-u'); snd('report', .1); }
+  if (res.delta.m) snd(res.delta.m > 0 ? 'coin-up' : 'coin-down', .45);
+  flashCol.setHex(DIRNAME[d][2]); flash = 1;
+  drawHud(res.delta);
+  toast.style.setProperty('--c', DIRNAME[d][1]);
+  toast.innerHTML = `<em>${DIRNAME[d][0]}</em>${esc(res.msg)}`;
+  toast.classList.add('on'); clearTimeout(toastTimer);
+  setTimeout(() => {
+    if (res.ending) { toastTimer = setTimeout(() => toast.classList.remove('on'), 1800); return setTimeout(() => showEnding(res.ending), 2000); }
+    if (res.dayEnd) {
+      toastTimer = setTimeout(() => { toast.classList.remove('on'); dayCard(); }, 1900);
+      return;
+    }
+    renderCards(); busy = false;
+    toastTimer = setTimeout(() => toast.classList.remove('on'), 2600);
+  }, reduce ? 0 : 330);
+}
+$('bl').onclick = () => cardEl && commit('l', 0, 0);
+$('br').onclick = () => cardEl && commit('r', 0, 0);
+$('bu').onclick = () => cardEl && commit('u', 0, 0);
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.target.closest?.('.kt-game-measurement, dialog')) return;
+  const d = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u' }[e.key];
+  if (d && cardEl && playing) { e.preventDefault(); commit(d, 0, 0); }
+  if ((e.key === 'Enter' || e.key === ' ') && $('dayc').classList.contains('on')) closeDay();
+});
+
+// 日の区切り
+const dayc = $('dayc');
+let dayTimer = 0;
+function dayCard() {
+  busy = true;
+  stack.querySelectorAll('.card').forEach(c => c.remove());
+  const line = state.day === 1 ? '7日間、何を大事にする？' : ['', '', '週の始まりの余韻もなく。', '週の真ん中、心も真ん中。', '給料日。それだけが希望。', '金曜日。何かが決まる日。', '休日。のはずだった。', '最後の日。'][state.day];
+  dayc.innerHTML = `<h2>${DAYS[state.day]}</h2><p>新着メール ${state.queue.length}件</p><small>${esc(line)}<br><br>タップで開く</small>`;
+  dayc.classList.add('on');
+  drawCal(state.day);
+  snd('page'); snd('mail', .35);
+  clearTimeout(dayTimer); dayTimer = setTimeout(closeDay, 2400);
+}
+function closeDay() {
+  if (!dayc.classList.contains('on')) return;
+  clearTimeout(dayTimer);
+  dayc.classList.remove('on'); renderCards(); drawHud(); busy = false;
+}
+dayc.addEventListener('pointerdown', closeDay);
+
+// ───────── エンディングと図鑑 ─────────
+const KIND = { bad: ['BAD END', '#e5484d'], good: ['GOOD END', '#2fbf71'], normal: ['NORMAL END', '#9fd3ff'], secret: ['SECRET END', '#f5a524'] };
+const loadGot = () => { try { return JSON.parse(localStorage.getItem('mailgame_endings') || '[]'); } catch (e) { return []; } };
+function collection(now) {
+  const got = new Set(loadGot());
+  return `<div class="col">${Object.keys(ENDINGS).map(k => `<span class="${got.has(k) ? 'got' : ''} ${k === now ? 'now' : ''}">${got.has(k) ? esc(ENDINGS[k].title) : '？？？'}</span>`).join('')}</div>`;
+}
+function showEnding(id) {
+  playing = false; busy = true;
+  const e = ENDINGS[id], k = KIND[e.kind];
+  const got = loadGot(); if (!got.includes(id)) got.push(id);
+  try { localStorage.setItem('mailgame_endings', JSON.stringify(got)); } catch (er) {}
+  snd(e.kind === 'secret' ? 'secret' : e.kind);
+  $('endp').innerHTML = `<span class="kind" style="background:${k[1]}22;color:${k[1]};box-shadow:inset 0 0 0 1.5px ${k[1]}">${k[0]}</span>
+<h1 style="font-size:clamp(30px,9vw,46px)">${esc(e.title)}</h1><p class="etext">${esc(e.text)}</p>
+<div class="fin">${STATS.map(s => `<div>${s.name}<b>${state.stats[s.k]}</b></div>`).join('')}</div>
+<p class="note" style="margin:0 0 .6em">エンド図鑑 ${new Set(got).size} / ${Object.keys(ENDINGS).length}</p>${collection(id)}
+<button class="go" id="retry">もう一度、月曜日から</button>`;
+  window.KoyoTapAdPermission?.mountSettings($('endp'));
+  $('end').classList.remove('hide');
+  $('hud').classList.remove('on'); scr.classList.remove('on');
+  $('retry').onclick = () => { audioInit(); startGame(); };
+  gameRoot.dataset.phase = 'result';
+}
+$('gal1').onclick = () => {
+  $('endp').innerHTML = `<h1 style="font-size:34px">エンド図鑑</h1><p class="note" style="margin:.6em 0 1em">${new Set(loadGot()).size} / ${Object.keys(ENDINGS).length}</p>${collection()}<button class="go" id="back">もどる</button>`;
+  $('end').classList.remove('hide'); $('title').classList.add('hide');
+  $('back').onclick = () => { $('end').classList.add('hide'); $('title').classList.remove('hide'); };
+};
+
+// ───────── 開始 ─────────
+function startGame() {
+  state = R.newState(); R.startDay(state);
+  playing = true; busy = false;
+  gameRoot.dataset.phase = 'play';
+  $('title').classList.add('hide'); $('end').classList.add('hide');
+  $('hud').classList.add('on'); scr.classList.add('on');
+  toast.classList.remove('on');
+  drawHud(); dayCard(); ambStart();
+}
+$('start').onclick = async () => {
+  if ($('start').disabled) return; $('start').disabled = true;
+  await Promise.race([audioInit(), new Promise(r => setTimeout(r, 900))]);
+  snd('start'); startGame(); $('start').disabled = false;
+};
+$('mute1').addEventListener('click', audioInit);
+
+// テスト用フック
+if (QA) window.__game = { setQueue(ids) { state.queue = ids.map(id => MAILDATA.MAILS.find(m => m.id === id)); state.idx = 0; renderCards(); drawHud(); busy = false; }, get state() { return state; }, get sfx() { return Object.keys(buf); }, commit: d => commit(d, 0, 0), closeDay, frame, startGame, showEnding, setIntro: x => intro = x };
+
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
