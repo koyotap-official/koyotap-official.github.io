@@ -1,4 +1,4 @@
-// Self-hosted Niko Tako Turn only. Consent is local to this page view.
+// Self-hosted Niko Tako Turn only. Japan auto mode is separate from explicit opt-in.
 (() => {
   'use strict';
   const game = 'tako-turn';
@@ -20,9 +20,20 @@
       return !!(c && c.value === 'minor' && c.until > Date.now());
     } catch { return true; }
   };
-  let consent = false, asked = false, away = false, busy = false;
-  let sdk, slot, triedBanner = false, cancelPending;
-  const eligible = () => consent && !away && !document.hidden && !blocked();
+  // A Japan-only delivery rule is not a signal of user consent.
+  const offKey = 'kt-tako-ads-off-v1';
+  const optedOut = () => {
+    try { return localStorage.getItem(offKey) === '1'; } catch { return true; }
+  };
+  const restricted = () => blocked() || navigator.globalPrivacyControl === true ||
+    navigator.doNotTrack === '1' || window.doNotTrack === '1';
+  let mode = 'pending', asked = false, away = false, busy = false;
+  let sdk, slot, triedBanner = false, cancelPending, lookup;
+  let stopped = false;
+  const stoppedHere = () => stopped || optedOut() || restricted();
+  const active = () => mode === 'jp' || mode === 'opt-in';
+  const eligible = () => active() && !away && !document.hidden && !stoppedHere();
+  const agePanelOpen = () => !!document.querySelector('#kt-ga-panel:not([hidden])');
   const onResult = () => root.dataset.game === game && root.dataset.phase === 'result' &&
     !!root.querySelector('.result:not([hidden])');
 
@@ -38,13 +49,28 @@
   dialog.innerHTML = '<h2 id="kt-pg-title" style="font-size:19px;margin:0 0 10px"></h2><p id="kt-pg-copy"></p><a href="https://playgama.com/confidential" target="_blank" rel="noopener noreferrer" style="color:#154a77"></a><div style="display:grid;gap:8px;margin-top:14px"><button type="button"></button><button type="button"></button></div>';
   const [yes,no] = dialog.querySelectorAll('button');
   for (const b of [yes,no]) b.style.cssText = 'border:1px solid #78573c;border-radius:10px;padding:10px;background:#fff;color:#3a2718;font:600 14px system-ui';
-  dialog.querySelector('h2').textContent = copy('広告の表示について','Optional ads','광고 표시 안내');
-  dialog.querySelector('p').textContent = copy(
-    '18歳以上で同意した方には、画面下部にバナー広告が表示されることがあります。「もう一度」を押すと、初回から全画面広告が出る場合があります。配信・計測のため、Playgamaと広告パートナーがIPアドレスや端末情報を受け取り、Cookieなどを使う場合があります。同意はこのページ限りで、広告設定から撤回できます。同意しなくても遊べます。',
-    'If you are 18+ and agree, you may see a bottom banner and a full-screen ad when you tap Retry, starting with the first retry. Playgama and its ad partners may receive your IP and device details and use cookies for delivery and measurement. Consent lasts for this page only. You can withdraw in Ad settings or play without ads.',
-    '만 18세 이상이며 동의하면 화면 하단에 배너 광고가 표시될 수 있습니다. 첫 번째 다시 하기부터 전면 광고가 표시될 수 있습니다. 광고 전송 및 측정을 위해 Playgama와 광고 파트너가 IP 주소와 기기 정보를 받고 쿠키 등을 사용할 수 있습니다. 동의는 이 페이지에서만 유효하며 광고 설정에서 철회할 수 있습니다. 동의하지 않아도 게임을 할 수 있습니다.');
-  dialog.querySelector('a').textContent = copy('Playgamaのプライバシーポリシー','Playgama privacy policy','Playgama 개인정보 처리방침');
-  yes.textContent = copy('18歳以上で広告に同意する','I am 18+ and agree to ads','만 18세 이상이며 광고에 동의합니다');
+  dialog.querySelector('h2').textContent = copy('広告設定と外部送信','Ad settings and data sharing','광고 설정 및 외부 전송');
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = copy('送信先・送信する情報・利用目的','Recipients, data and purposes','전송 대상, 정보 및 목적');
+  summary.style.cssText = 'cursor:pointer;text-decoration:underline;padding:6px 0';
+  const geoText = document.createElement('p');
+  geoText.textContent = copy(
+    '端末の時間帯が日本の場合、接続国の判定のためにCountry.is（Line of Flight）に接続します。IPアドレスやブラウザ情報、接続元ドメインが伝わります。Cookieや閲覧ページのURLは送らず、当ゲームでは国コードだけを参照します。',
+    'For Japan time zones, Country.is (Line of Flight) receives your IP, browser details and site origin to determine the connection country. We omit cookies and the page URL and use only the country code.',
+    '일본 시간대인 경우 접속 국가 판별을 위해 Country.is(Line of Flight)에 IP 주소, 브라우저 정보와 사이트 도메인이 전송됩니다. 쿠키와 페이지 URL은 전송하지 않으며 게임은 국가 코드만 사용합니다.');
+  const adText = document.createElement('p');
+  adText.textContent = copy(
+    '広告配信時は、Playgama（LeadToChanges L.L.C-FZ、アラブ首長国連邦）と広告の入札・配信事業者が、IPアドレス、端末・ブラウザ情報、ページURL、Cookie等の識別子、広告の表示・操作情報を取得する場合があります。広告選定・配信、効果測定、不正防止やサービス改善に使われ、広告のパーソナライズや海外での処理を伴うことがあります。合同会社KoyoTapはゲーム運営費のために広告を掲載します。',
+    'For ad selection, delivery, measurement, fraud prevention and service improvement, Playgama (LeadToChanges L.L.C-FZ, UAE) and ad bidders and providers may receive your IP, device and browser details, page URL, cookie identifiers and ad interactions. Processing may include personalization and overseas transfers. Ads support KoyoTap games.',
+    'Playgama(LeadToChanges L.L.C-FZ, 아랍에미리트)와 광고 입찰·배포 업체는 광고 선정·배포, 측정, 부정 방지 및 서비스 개선을 위해 IP, 기기 및 브라우저 정보, 페이지 URL, 쿠키 식별자, 광고 상호작용 정보를 받을 수 있습니다. 개인화와 국외 처리가 포함될 수 있습니다. KoyoTap은 게임 운영을 위해 광고를 게재합니다.');
+  const policyLink = dialog.querySelector('a');
+  policyLink.textContent = copy('Playgamaのプライバシーポリシー','Playgama privacy policy','Playgama 개인정보 처리방침');
+  const countryLink = policyLink.cloneNode(false);
+  countryLink.href = 'https://country.is/';
+  countryLink.textContent = 'Country.is';
+  policyLink.before(details);
+  details.append(summary, geoText, countryLink, adText, policyLink);
   document.body.append(dialog, trigger);
   const style = document.createElement('style');
   style.textContent = [
@@ -64,35 +90,97 @@
   }
   alignSettings();
   function updateUI() {
-    trigger.hidden = away || blocked() || busy;
-    trigger.textContent = copy('広告設定','Ad settings','광고 설정');
-    no.textContent = consent ? copy('同意を撤回する','Withdraw consent','동의 철회')
+    trigger.hidden = away || busy;
+    trigger.textContent = copy('広告設定・外部送信','Ad privacy','광고 설정');
+    const limited = restricted();
+    const isOn = active() && !limited && !optedOut();
+    const message = limited
+      ? copy('年齢またはプライバシー設定により、広告はオフです。','Ads are off due to age or privacy settings.','연령 또는 개인정보 설정에 따라 광고가 꺼져 있습니다.')
+      : isOn
+        ? (mode === 'jp'
+          ? copy('日本からのアクセスと判定したため、広告を自動表示します。','Ads are shown automatically for connections detected in Japan.','일본 접속으로 판별되어 광고가 자동으로 표시됩니다.')
+          : copy('このページでは広告に同意しています。','You agreed to ads for this page.','이 페이지에서 광고에 동의했습니다.'))
+        : copy('広告はオフです。18歳以上の方は、このページで広告を許可できます。','Ads are off. Adults may enable them for this page.','광고가 꺼져 있습니다. 만 18세 이상은 이 페이지에서 광고를 허용할 수 있습니다.');
+    dialog.querySelector('#kt-pg-copy').textContent = message + (limited ? '' : copy(
+      ' 画面下部や「もう一度」を押したときに広告が出ることがあります。Playgamaと広告事業者は配信・計測にIPアドレスやCookie等を使う場合があります。広告をオフにしても遊べます。オフの設定はこのブラウザに保存します。',
+      ' Playgama and its partners may use IP addresses and cookies to deliver and measure a bottom banner and full-screen ads on retry. Turning off ads is saved in this browser and does not affect play.',
+      ' Playgama와 광고 업체는 하단 배너와 다시 하기 전면 광고의 배포 및 측정에 IP 주소와 쿠키 등을 사용할 수 있습니다. 광고를 꺼도 게임은 계속되며 이 브라우저에 설정이 저장됩니다.'));
+    yes.textContent = isOn || limited ? copy('閉じる','Close','닫기')
+      : copy('18歳以上で広告に同意する','I am 18+ and agree to ads','만 18세 이상이며 광고에 동의합니다');
+    no.hidden = limited;
+    no.textContent = isOn ? copy('広告をオフにする','Turn off ads','광고 끄기')
       : copy('広告なしで遊ぶ','Play without ads','광고 없이 플레이');
     const parent = onResult() ? root.querySelector('.result:not([hidden])') : document.body;
     if (trigger.parentNode !== parent) parent.append(trigger);
   }
+
+  function cancelLookup() {
+    lookup?.abort();
+    lookup = undefined;
+  }
+  function stopAds() {
+    cancelLookup();
+    mode = 'off';
+    cancelPending?.();
+    releaseBanner();
+    triedBanner = false;
+    updateUI();
+  }
   function openSettings() {
-    if (away || busy || blocked() || document.hidden || dialog.open) return;
+    if (away || busy || document.hidden || dialog.open) return;
+    // Opening the controls before the lookup finishes cancels automatic delivery.
+    if (mode === 'pending') { cancelLookup(); mode = 'ask'; }
     asked = true;
+    details.open = false;
+    updateUI();
     dialog.showModal();
   }
-  function decide(value) {
-    const before = consent;
-    consent = value && !blocked() && !away;
+  yes.onclick = e => {
+    if (!e.isTrusted) return;
     dialog.close();
-    if (!consent) {
-      cancelPending?.();
-      releaseBanner();
-      triedBanner = false;
-    }
+    if (active() || restricted() || away) return;
+    try { localStorage.removeItem(offKey); } catch { return; }
+    stopped = false;
+    mode = 'opt-in';
     updateUI();
-    if (consent && !before) startBanner();
-  }
-  yes.onclick = e => { if (e.isTrusted) decide(true); };
-  no.onclick = () => decide(false);
+    startBanner();
+  };
+  no.onclick = () => {
+    stopped = true;
+    try { localStorage.setItem(offKey,'1'); } catch { /* still off in this view */ }
+    dialog.close();
+    stopAds();
+  };
   trigger.onclick = openSettings;
 
-  // Load once, only after an affirmative choice. Both placements share init.
+  // Do not infer jurisdiction from the URL, site language, or the time zone alone.
+  // Never store the response, send an ID, or contact the ad SDK for this check.
+  async function chooseRegion() {
+    if (mode !== 'pending' || lookup || away || document.hidden || agePanelOpen()) return;
+    if (stoppedHere()) return stopAds();
+    const controller = lookup = new AbortController();
+    const timer = setTimeout(() => controller.abort(),2500);
+    let japan = false;
+    try {
+      if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tokyo') {
+        const response = await fetch('https://api.country.is/', {
+          mode:'cors', credentials:'omit', referrerPolicy:'no-referrer',
+          cache:'no-store', redirect:'error', signal:controller.signal
+        });
+        japan = response.ok && (await response.json()).country === 'JP';
+      }
+    } catch { /* on errors the only path to ads is explicit opt-in */ }
+    finally { clearTimeout(timer); }
+    if (lookup !== controller || mode !== 'pending') return;
+    lookup = undefined;
+    if (away || stoppedHere()) return stopAds();
+    mode = japan && !controller.signal.aborted ? 'jp' : 'ask';
+    updateUI();
+    if (mode === 'jp') startBanner();
+    else promptOnResult();
+  }
+
+  // No fabricated consent, age, country or targeting flags are passed to the SDK.
   function loadSDK() {
     if (!eligible()) return Promise.reject(Error('disabled'));
     if (!sdk) {
@@ -259,11 +347,13 @@
     },Math.max(0,300 - (performance.now() - resultAt)));
   }
   let resultAt = 0;
+  function promptOnResult() {
+    if (mode === 'ask' && !asked && onResult() && !stoppedHere() &&
+        !agePanelOpen() && !document.querySelector('dialog[open]')) openSettings();
+  }
   function phase() {
-    updateUI();
-    if (!onResult()) { startBanner(); return; }
-    resultAt = performance.now();
-    if (!asked && !document.querySelector('dialog[open],#kt-ga-panel:not([hidden])')) openSettings();
+    if (onResult()) resultAt = performance.now();
+    refresh();
   }
   new MutationObserver(phase).observe(root,{attributes:true,attributeFilter:['data-phase','data-game']});
   root.addEventListener('click',e => {
@@ -275,25 +365,34 @@
     interstitial(retry);
   },true);
   function refresh() {
-    if (blocked() || away) return decide(false);
+    if (away || stoppedHere()) return stopAds();
     updateUI();
     if (document.hidden) { cancelPending?.(); return; }
-    startBanner();
+    if (mode === 'pending') chooseRegion();
+    else if (mode === 'ask') promptOnResult();
+    else if (active() && !agePanelOpen()) startBanner();
   }
   window.addEventListener('resize',() => {
     alignSettings();
     if (slot && !dimensions()?.some(([w,h]) => w === slot.w && h === slot.h)) {
       releaseBanner();
-      // A new size may be requested at the next round, never for each resize event.
       triedBanner = false;
     }
   });
+  // The existing analytics settings can indicate a minor. They never grant ad consent.
+  const agePanel = document.getElementById('kt-ga-panel');
+  if (agePanel) new MutationObserver(refresh).observe(agePanel,{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('storage',refresh);
   document.addEventListener('visibilitychange',refresh);
-  document.addEventListener('click',e => {
-    if (e.target.closest?.('#kt-ga-panel')) queueMicrotask(refresh);
-  },true);
-  window.addEventListener('pagehide',() => { away = true; decide(false); });
-  window.addEventListener('pageshow',() => { away = false; refresh(); });
+  window.addEventListener('pagehide',() => {
+    away = true;
+    dialog.close();
+    stopAds();
+  });
+  window.addEventListener('pageshow',e => {
+    away = false;
+    if (e.persisted) { mode = 'pending'; asked = false; }
+    refresh();
+  });
   phase();
 })();
