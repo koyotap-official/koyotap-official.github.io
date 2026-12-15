@@ -659,7 +659,7 @@ const phoneLight = new THREE.PointLight(0xff7aa8, 0, .8, 2); phoneLight.position
 let W = 1, H = 1, camD = 3;
 const sway = { x: 0, y: 0, tx: 0, ty: 0 };
 function fit() {
-  W = innerWidth; H = innerHeight;
+  W = innerWidth; H = innerHeight - (document.getElementById('kt-pg-footer')?.offsetHeight || 0);
   renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   camera.aspect = W / H;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
