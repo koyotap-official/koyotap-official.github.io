@@ -34,7 +34,21 @@
       "originalHtmlSha256": "8be4b66f479b20bba3b0a9c06e19c824b229013a5c172d62803364b4449e1b28",
       "integratedHtmlSha256": "ab87da63e1939b9cec0280f10d22f949c9decad0420cb873577e94bfe0bec0e7",
       "originalScriptAttributes": " type=\"module\" crossorigin src=\"./assets/index-CTZjRi5d.js\"",
-      "standalone": false
+      "standalone": false,
+      "updates": [
+        {
+          "version": "replay-20261216",
+          "entry": "./replay-20261216.js",
+          "entryPath": "play/block-crush/game/replay-20261216.js",
+          "entryKind": "module",
+          "sourceCommit": "37942f193af45582abf14c5219cf4490d770d44e",
+          "previousEntrySha256": "366609059a88148576222517889b160c0037c145ae010153bb8a0ea39760e640",
+          "entrySha256": "b4c29bf3b2b6215f26e75bdc4c5a523107824bad777128266df3931d7675d4a0",
+          "entryBytes": 318068,
+          "integratedHtmlSha256": "56e85f9cc3b0e3128220d6aaa84a4ab7d0292f542a879958db90fa5f5ce124d6",
+          "wrapperVersion": "h5-20261109-1"
+        }
+      ]
     },
     {
       "gameId": "cube-merge-shot",
@@ -50,7 +64,21 @@
       "originalHtmlSha256": "f0691702605bd8785fb767b24e2923e2e3f03c4d504432978c8eba4d7dd13187",
       "integratedHtmlSha256": "57766c11367386467e7a958eed5eba451c9e98d6746d2bef8b40fdd3c80dfa35",
       "originalScriptAttributes": " type=\"module\" crossorigin src=\"./assets/index-B-XIOhBC.js\"",
-      "standalone": false
+      "standalone": false,
+      "updates": [
+        {
+          "version": "replay-20261216",
+          "entry": "./replay-20261216.js",
+          "entryPath": "play/cube-merge-shot/game/replay-20261216.js",
+          "entryKind": "module",
+          "sourceCommit": "37942f193af45582abf14c5219cf4490d770d44e",
+          "previousEntrySha256": "4695425afa51861a2a520fa58b7ebae331c026655a03e0c612b4fafe52a7e606",
+          "entrySha256": "007d605b82ece9c176e87edaf37db8979a5afb41ffb48868961e5a4c4e00cdab",
+          "entryBytes": 314127,
+          "integratedHtmlSha256": "fe3afbd30154ebb3a104b6e5b2416781c0f84115ca2f3ce1dd003f0418be763a",
+          "wrapperVersion": "h5-20261109-1"
+        }
+      ]
     },
     {
       "gameId": "tall-tales",
@@ -82,7 +110,21 @@
       "originalHtmlSha256": "5cb8a885c0446ddaed3dfa71bb555e4cf71c2c320b8522d16b905a5307782f63",
       "integratedHtmlSha256": "e9899f9a2ce0b450caea7080a89a1056f84317010eba90d0d17c122960dd5217",
       "originalScriptAttributes": " type=\"module\"",
-      "standalone": false
+      "standalone": false,
+      "updates": [
+        {
+          "version": "score-v2",
+          "entry": "./h5-score-entry-v2.js",
+          "entryPath": "play/idiom-lab/game/h5-score-entry-v2.js",
+          "entryKind": "module",
+          "sourceCommit": "75de52ff2bf7fa8e718af42d618f2c5a378f5d9f",
+          "previousEntrySha256": "023892af8f491322e0259dcc476ab1123e5082efee2480512501daf07b4c1366",
+          "entrySha256": "ec6685f510150542339d272b96b438e3fd4ac97391fa0938bc3ea1361903308f",
+          "entryBytes": 5936317,
+          "integratedHtmlSha256": "195e609dc6ec6c58113dea809d798e4ca192405f37b1ba28d6eb05428210c598",
+          "wrapperVersion": "h5-20261109-1"
+        }
+      ]
     },
     {
       "gameId": "craft-studio",
