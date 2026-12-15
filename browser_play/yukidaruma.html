@@ -82,7 +82,8 @@ button:focus-visible{outline:3px solid var(--carrot);outline-offset:3px}
   .kt-ga-panel { padding: 10px; }
   .kt-ga-actions { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
 }
-</style></head>
+</style><script defer src="/assets/game-placements.js?v=20261216-1"></script>
+</head>
 <body>
 <style>
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -341,7 +342,7 @@ function roll(b,mx,mz,fast){
 // ---------- input ----------
 let ptr=null;
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-function hitBall(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(cur.mesh)[0];return h?cur.mesh.worldToLocal(h.point.clone()).normalize():null}
+function hitBall(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/playHeight())*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(cur.mesh)[0];return h?cur.mesh.worldToLocal(h.point.clone()).normalize():null}
 const shaping=()=>phase==='shapeBody'||phase==='shapeHead';
 let rubMsg=0;
 function rub(e,dxp,dyp,fast){const b=cur;const dir=ptr.onBall?hitBall(e):null;
@@ -358,7 +359,7 @@ cv.addEventListener('pointermove',e=>{if(!ptr||!cur)return;const now=performance
   const inst=Math.hypot(dxp,dyp)/innerWidth/dt;speedScreen+=(inst-speedScreen)*0.35;lastMoveT=now;
   if(shaping()){rub(e,dxp,dyp,false);return}
   // world units per pixel at the ball
-  const dist=camera.position.distanceTo(cur.mesh.position);const wpp=2*Math.tan(camera.fov*Math.PI/360)*dist/innerHeight;
+  const dist=camera.position.distanceTo(cur.mesh.position);const wpp=2*Math.tan(camera.fov*Math.PI/360)*dist/playHeight();
   roll(cur,dxp*wpp,dyp*wpp*1.25,speedScreen>FAST);started=true});
 const up=()=>{ptr=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
@@ -515,7 +516,8 @@ function fadeFence(){fHit.clear();let c,r;
 
 // ---------- loop ----------
 const camPos=new THREE.Vector3(0,2.5,4),camLook=new THREE.Vector3();
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function playHeight(){return Math.max(1,innerHeight - (document.getElementById('kt-pg-footer')?.offsetHeight || 0))}
+function resize(){renderer.setSize(innerWidth,playHeight(),false);camera.aspect=innerWidth/playHeight();camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now();
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;

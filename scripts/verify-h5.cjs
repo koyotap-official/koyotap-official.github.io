@@ -24,5 +24,9 @@ for (const game of manifest.games) {
   assert(html.includes('data-game-entry-kind="' + game.entryKind + '"'));
   if (game.gameId === 'glowline-pipes') assert(html.includes('data-game-standalone="true"'));
 }
-assert.equal(fs.readFileSync(path.join(root, 'ads.txt'), 'utf8').trim(), 'google.com, pub-8203691800220653, DIRECT, f08c47fec0942fa0');
+const sellers = fs.readFileSync(path.join(root, 'ads.txt'), 'utf8').trim().split(/\r?\n/);
+assert.deepEqual(sellers, [
+  'google.com, pub-8203691800220653, DIRECT, f08c47fec0942fa0',
+  'playgama.com, p_ea9891ec-6c6a-4058-9c32-9f93b3d618f3, DIRECT'
+]);
 console.log('All 9 H5 configurations and publisher declarations verified; live disabled.');
