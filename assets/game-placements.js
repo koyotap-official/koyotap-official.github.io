@@ -91,6 +91,115 @@
   const eligible = () => active() && !away && !document.hidden && !stoppedHere() && !window.KoyoTapGameInventory?.enabled;
   const agePanelOpen = () => !!document.querySelector('#kt-ga-panel:not([hidden])');
 
+  // Never turn on the site's paused page analytics. Games with a consent panel use
+  // its live Google tag. Other entries have a separate opt-in for ad diagnostics.
+  const gaId = 'G-KT8SK6QRFJ';
+  const disableGa = 'ga-disable-' + gaId;
+  const gameChoice = 'koyotap-browser-game-analytics-v1';
+  const metricsChoice = 'kt-ad-metrics-v1';
+  const gameAnalytics = snow || !!document.querySelector('#kt-ga-panel,script[src*="browser-game-measurement.js"]');
+  const lifetime = 180 * 86400;
+  let metricsLoaded = false, metricsDisabled = false, pausedByUs = false, expiry;
+  function permission(key) {
+    const data = JSON.parse(localStorage.getItem(key));
+    return data && Number.isFinite(data.until) && data.until > Date.now() ? data : null;
+  }
+  function optInStamp() {
+    try {
+      if (metricsDisabled || restricted()) return 0;
+      const pref = permission(gameChoice);
+      if (gameAnalytics) {
+        return pref?.value === 'allow' && window[disableGa] === false && typeof window.gtag === 'function'
+          ? pref.until : 0;
+      }
+      const consent = permission(metricsChoice);
+      return consent?.value === 'allow' && !['minor','revoked'].includes(pref?.value) ? consent.until : 0;
+    } catch { return 0; }
+  }
+  function stopMetrics() {
+    if (gameAnalytics) return;
+    clearTimeout(expiry);
+    if (metricsLoaded && window[disableGa] !== true) {
+      pausedByUs = true;
+      window[disableGa] = true;
+    }
+    for (const path of ['/browser_play/','/play/']) {
+      for (const cookie of ['ktad_ga','ktad_ga_' + gaId.slice(2)]) {
+        document.cookie = cookie + '=; Max-Age=0; Path=' + path + '; SameSite=Lax; Secure';
+      }
+    }
+  }
+  function metricsTag() { window.ktAdLayer.push(arguments); }
+  function enableMetrics(stamp) {
+    if (window[disableGa] === true && !pausedByUs) return false;
+    if (pausedByUs) { window[disableGa] = false; pausedByUs = false; }
+    checkMetrics();
+    if (metricsLoaded) return true;
+    window.ktAdLayer = [];
+    const adsDenied = { ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied' };
+    metricsTag('consent','default',{...adsDenied,analytics_storage:'denied'});
+    metricsTag('consent','update',{...adsDenied,analytics_storage:'granted'});
+    metricsTag('js',new Date());
+    metricsTag('config',gaId,{
+      send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
+      cookie_domain:'none', cookie_prefix:'ktad', cookie_path:'/' + entry[1] + '/',
+      cookie_expires:Math.min(lifetime,Math.ceil((stamp-Date.now())/1000)), cookie_update:false,
+      cookie_flags:'SameSite=Lax;Secure', page_referrer:'', page_location:location.origin + location.pathname,
+      page_title:'KoyoTap Play – ' + game, language:lang
+    });
+    const script = document.createElement('script');
+    script.referrerPolicy = 'no-referrer';
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + gaId + '&l=ktAdLayer';
+    document.head.append(script);
+    metricsLoaded = true;
+    return true;
+  }
+  function checkMetrics() {
+    if (gameAnalytics) return;
+    clearTimeout(expiry);
+    const stamp = optInStamp();
+    if (!stamp) stopMetrics();
+    // Browser timers support at most 2^31-1 milliseconds.
+    else expiry = setTimeout(checkMetrics,Math.min(2147483647,Math.max(1,stamp-Date.now())));
+  }
+  // Capture the grant at the start of each attempt. Do not replay older activity
+  // if the visitor opts in while the SDK is still loading or showing an ad.
+  function measureAttempt(unit) {
+    const stamp = optInStamp();
+    const banner = unit === 'banner_1';
+    let requested = false, finished = false;
+    return status => {
+      try {
+        if (!stamp || finished || !eligible() || stamp !== optInStamp()) return;
+        let name;
+        if (status === 'request' && !requested) {
+          requested = true;
+          name = 'kt_ad_request';
+        } else if (status === 'viewable' && requested) {
+          name = banner ? 'kt_ad_banner_viewable' : 'kt_ad_interstitial_viewable';
+        } else if (status === 'empty' && requested) {
+          name = 'kt_ad_no_fill';
+        } else if (status === 'error' || status === 'timeout') {
+          name = 'kt_ad_error';
+          if (!requested) status = 'sdk_' + status;
+        } else return;
+        if (name !== 'kt_ad_request') finished = true;
+        const fields = { send_to:gaId, game_id:game, ad_provider:'playgama',
+          ad_format:banner ? 'banner' : 'interstitial', ad_unit:unit, ad_status:status };
+        if (gameAnalytics) {
+          const attribution = window.KoyoTapChannels?.read(location.href,game,document.referrer);
+          if (attribution?.qa) return;
+          if (attribution) {
+            fields.x_account = attribution.account;
+            fields.post_key = attribution.post || 'unknown';
+          }
+          window.gtag('event',name,fields);
+        } else if (enableMetrics(stamp)) metricsTag('event',name,fields);
+      } catch { /* Measurement must never delay ads or a replay. */ }
+    };
+  }
+
   // Keep analytics and advertising controls separately accessible.
   const trigger = document.createElement('button');
   trigger.type = 'button';
@@ -133,6 +242,48 @@
   countryLink.textContent = 'Country.is';
   policyLink.before(details);
   details.append(summary, geoText, countryLink, adText, policyLink, notice);
+  const metricsControl = document.createElement('button');
+  const metricsInfo = document.createElement('p');
+  if (!gameAnalytics) {
+    metricsControl.type = 'button';
+    metricsControl.style.cssText = no.style.cssText;
+    metricsInfo.id = 'kt-metrics-info';
+    metricsControl.setAttribute('aria-describedby',metricsInfo.id);
+    metricsInfo.textContent = copy(
+      '任意の広告動作解析です。許可するとGoogle アナリティクスがCookieを使い、ゲーム名、広告の種類、リクエスト、表示、在庫切れ、エラーを計測します。この設定を使うゲームで最長180日間有効です。ここでいつでもオフにできます。',
+      'Optional diagnostics. Google Analytics uses cookies to measure the game, ad format, requests, views, no fill and errors. Applies to games with this option for up to 180 days. Turn it off here at any time.',
+      '선택 사항입니다. Google 애널리틱스가 쿠키를 사용해 게임명, 광고 유형, 요청, 표시, 재고 없음, 오류를 측정합니다. 이 옵션이 있는 게임에서 최대 180일간 적용되며 여기서 언제든지 끌 수 있습니다.');
+    const privacy = notice.cloneNode(false);
+    privacy.href = notice.href.replace('#web-ads-','#analytics-');
+    privacy.textContent = copy('解析について','Analytics details','분석 안내');
+    dialog.append(metricsInfo,privacy,metricsControl);
+    metricsControl.onclick = e => {
+      if (!e.isTrusted || !dialog.open) return;
+      const revoke = !!optInStamp();
+      metricsDisabled = revoke;
+      try {
+        if (revoke) localStorage.removeItem(metricsChoice);
+        else if (!restricted()) localStorage.setItem(metricsChoice,
+          JSON.stringify({value:'allow',until:Date.now()+lifetime*1000}));
+      } catch { metricsDisabled = true; }
+      if (!optInStamp()) stopMetrics();
+      updateUI();
+    };
+    window.addEventListener('storage',e => {
+      if (e.key === metricsChoice || e.key === gameChoice || e.key === null) {
+        if (e.key === metricsChoice) metricsDisabled = false;
+        checkMetrics();
+        updateUI();
+      }
+    });
+    window.addEventListener('pageshow',() => { if (metricsLoaded) checkMetrics(); });
+  } else {
+    metricsInfo.textContent = copy(
+      '解析を許可した場合は、Google アナリティクスで広告のリクエスト、表示、在庫切れ、エラーを計測します。「解析設定」で変更できます。',
+      'With analytics permission, Google Analytics measures ad requests, views, no fill and errors. You can change this in Analytics.',
+      '분석 허용 시 Google 애널리틱스에서 광고 요청, 표시, 재고 없음, 오류를 측정합니다. 분석 설정에서 변경할 수 있습니다.');
+    details.append(metricsInfo);
+  }
   document.body.append(dialog, trigger);
   const style = document.createElement('style');
   style.textContent = [
@@ -169,6 +320,14 @@
     trigger.hidden = away || busy;
     trigger.textContent = copy('広告設定・外部送信','Ad privacy','광고 설정');
     const limited = restricted();
+    if (!gameAnalytics) {
+      let disabled = limited;
+      try { disabled ||= permission(gameChoice)?.value === 'revoked'; } catch { disabled = true; }
+      metricsControl.disabled = disabled;
+      metricsControl.textContent = disabled ? copy('解析オフ','Analytics off','분석 꺼짐') :
+        optInStamp() ? copy('広告動作の解析をオフにする','Turn off ad analytics','광고 분석 끄기') :
+        copy('18歳以上で広告動作の解析を許可','I am 18+ and allow ad analytics','만 18세 이상이며 광고 분석 허용');
+    }
     const isOn = active() && !limited && !optedOut();
     const message = limited
       ? copy('年齢またはプライバシー設定により、広告はオフです。','Ads are off due to age or privacy settings.','연령 또는 개인정보 설정에 따라 광고가 꺼져 있습니다.')
@@ -333,9 +492,11 @@
     (isFrame ? shell : document.body).append(footer);
     reserve(h);
     const unit = slot = {footer,w,h,listeners:{}};
+    const metric = measureAttempt('banner_1');
     function done(reason) {
       if (slot !== unit) return;
       log('banner_1',reason);
+      metric(reason);
       releaseBanner();
     }
     function rendered() {
@@ -349,14 +510,17 @@
       if (slot !== unit || !eligible()) return done('cancelled');
       if (busy) { triedBanner = false; return done('deferred'); }
       log('banner_1','request');
+      metric('request');
       const ad = await api.requestPageAd({el:el.id, type:'banner_1', sizes});
       if (slot !== unit) return;
-      if (!ad || ['empty','closed'].includes(ad.state)) return done('empty');
+      if (!ad || ad.state === 'empty') return done('empty');
+      if (ad.state === 'closed') return done('closed');
       unit.ad = ad;
-      Object.assign(unit.listeners,{rendered,viewable:rendered,empty:()=>done('empty'),
+      Object.assign(unit.listeners,{rendered,viewable:()=>{ rendered(); metric('viewable'); },empty:()=>done('empty'),
         closed:()=>done('closed'),error:()=>done('error')});
       for (const [key,fn] of Object.entries(unit.listeners)) ad.addEventListener(key,fn);
       if (['rendered','showing','viewable'].includes(ad.state)) rendered();
+      if (ad.state === 'viewable') metric('viewable');
     } catch { done('error'); }
   }
 
@@ -367,6 +531,7 @@
     catch { return false; }
   }
   function interstitial(stillHere, resume) {
+    const metric = measureAttempt('interstitial');
     busy = true;
     root.inert = true;
     updateUI();
@@ -380,6 +545,7 @@
       cancelPending = undefined;
       for (const [key,fn] of Object.entries(listeners)) ad?.removeEventListener?.(key,fn);
       log('interstitial',reason);
+      metric(reason);
       root.inert = false;
       busy = false;
       if (!away && stillHere()) resume();
@@ -417,11 +583,15 @@
         // Limit consecutive requests even when the provider has no inventory.
         sessionStorage.setItem(lastKey,String(Date.now()));
         log('interstitial','request');
+        metric('request');
         ad = await api.requestOutOfPageAd('interstitial');
         if (settled) return;
-        if (!ad || ['empty','closed'].includes(ad.state)) return finish('empty');
+        if (!ad || ad.state === 'empty') return finish('empty');
+        if (ad.state === 'closed') return finish('closed');
         Object.assign(listeners,{ready,empty:()=>finish('empty'),closed:()=>finish('closed'),
-          error:()=>finish('error'),viewable:()=>log('interstitial','viewable')});
+          error:()=>finish('error'),viewable:()=>{
+            if (showing && !settled) { log('interstitial','viewable'); metric('viewable'); }
+          }});
         for (const [key,fn] of Object.entries(listeners)) ad.addEventListener(key,fn);
         if (ad.state === 'ready') ready();
       } catch { finish('error'); }
