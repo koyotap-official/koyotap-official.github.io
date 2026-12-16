@@ -176,7 +176,7 @@
         if (status === 'request' && !requested) {
           requested = true;
           name = 'kt_ad_request';
-        } else if (status === 'viewable' && requested) {
+        } else if (['viewable','showing','viewport'].includes(status) && requested) {
           name = banner ? 'kt_ad_banner_viewable' : 'kt_ad_interstitial_viewable';
         } else if (status === 'empty' && requested) {
           name = 'kt_ad_no_fill';
@@ -469,6 +469,7 @@
     if (!old) return;
     slot = undefined;
     clearTimeout(old.timer);
+    old.stopObserving?.();
     for (const [key,fn] of Object.entries(old.listeners)) old.ad?.removeEventListener?.(key,fn);
     old.footer.remove();
     reserve(0);
@@ -493,6 +494,46 @@
     reserve(h);
     const unit = slot = {footer,w,h,listeners:{}};
     const metric = measureAttempt('banner_1');
+    function reportView(source) {
+      if (slot !== unit || !eligible()) return;
+      unit.stopObserving?.();
+      unit.viewed = true;
+      metric(source);
+    }
+    // Some creatives render before SDK listeners attach. Only observe a rendered
+    // creative, never the footer or a reserved blank slot. Require 1s at >=50%.
+    function observeCreative() {
+      if (unit.viewed || unit.stopObserving || !optInStamp() || !window.IntersectionObserver) return;
+      const creative = el.querySelector('iframe,img,video,canvas');
+      if (!creative) return;
+      let timer, visible = false;
+      const clear = () => { clearTimeout(timer); timer = undefined; };
+      const canCount = () => slot === unit && visible && eligible() && !busy &&
+        !dialog.open && !agePanelOpen() && creative.isConnected && el.contains(creative) &&
+        (!creative.checkVisibility || creative.checkVisibility({opacityProperty:true,visibilityProperty:true}));
+      const refreshView = () => {
+        clear();
+        if (canCount()) timer = setTimeout(() => {
+          if (canCount()) reportView('viewport');
+        },1000);
+      };
+      const observer = new IntersectionObserver(records => {
+        const record = records[records.length-1];
+        visible = record.isIntersecting && record.intersectionRatio >= 0.5 &&
+          record.boundingClientRect.width >= 250 && record.boundingClientRect.height >= 40;
+        refreshView();
+      },{threshold:[0,0.5]});
+      unit.stopObserving = () => {
+        clear();
+        observer.disconnect();
+        document.removeEventListener('visibilitychange',refreshView);
+        dialog.removeEventListener('close',refreshView);
+        unit.stopObserving = undefined;
+      };
+      observer.observe(creative);
+      document.addEventListener('visibilitychange',refreshView);
+      dialog.addEventListener('close',refreshView);
+    }
     function done(reason) {
       if (slot !== unit) return;
       log('banner_1',reason);
@@ -503,6 +544,11 @@
       if (slot !== unit) return;
       clearTimeout(unit.timer);
       log('banner_1','rendered');
+      if (unit.ad?.state === 'showing') reportView('showing');
+      else if (unit.ad?.state === 'viewable') reportView('viewable');
+      else {
+        try { observeCreative(); } catch { /* Keep SDK notifications active. */ }
+      }
     }
     unit.timer = setTimeout(() => done('timeout'),9000);
     try {
@@ -516,11 +562,10 @@
       if (!ad || ad.state === 'empty') return done('empty');
       if (ad.state === 'closed') return done('closed');
       unit.ad = ad;
-      Object.assign(unit.listeners,{rendered,viewable:()=>{ rendered(); metric('viewable'); },empty:()=>done('empty'),
+      Object.assign(unit.listeners,{rendered,viewable:()=>{ clearTimeout(unit.timer); reportView('viewable'); },empty:()=>done('empty'),
         closed:()=>done('closed'),error:()=>done('error')});
       for (const [key,fn] of Object.entries(unit.listeners)) ad.addEventListener(key,fn);
       if (['rendered','showing','viewable'].includes(ad.state)) rendered();
-      if (ad.state === 'viewable') metric('viewable');
     } catch { done('error'); }
   }
 
@@ -561,12 +606,14 @@
         const result = ad.show();
         result?.catch?.(() => finish('error'));
         if (settled) return;
+        if (ad.state === 'showing') metric('showing');
         clearTimeout(timer);
         const began = performance.now();
         let polls = 0;
         function check() {
           if (settled) return;
           if (['closed','empty'].includes(ad.state)) return finish(ad.state);
+          if (ad.state === 'showing') metric('showing');
           if ((ad.state !== 'showing' && ++polls >= 4) || performance.now() - began > 150000) return finish('timeout');
           timer = setTimeout(check,1000);
         }
