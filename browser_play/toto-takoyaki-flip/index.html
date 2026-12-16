@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>たこ焼き、あと半回転。 | TOTO</title>
+<meta name="description" content="フチが金色になったらタップ。たこ焼きをまん丸に返すブラウザゲーム。">
+<link rel="canonical" href="https://koyotap.com/browser_play/toto-takoyaki-flip/">
+<meta property="og:title" content="Takoyaki Flip | TOTO">
+<meta property="og:description" content="Tap at the right moment to flip nine takoyaki into perfect rounds.">
+<meta property="og:url" content="https://koyotap.com/browser_play/toto-takoyaki-flip/">
+<meta property="og:image" content="https://koyotap.com/browser_play/toto-takoyaki-flip/poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{color-scheme:light dark;--background:light-dark(#fff8f1,#211b24);--foreground:light-dark(#322333,#f1e7f1);--card:light-dark(#f7ebe3,#352b39);--card-foreground:var(--foreground);--border:light-dark(#dacbd1,#605060);--key:light-dark(#432c48,#eed8ee);--key-text:light-dark(#fff5fb,#332137)}
+  *{box-sizing:border-box}
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  body{margin:0;background:var(--background);color:var(--foreground);font:16px system-ui,sans-serif}
+  main{max-width:1000px;padding:clamp(12px,4vw,39px);margin:auto}
+  .btn{font:inherit;font-weight:730;color:inherit;border:1px solid var(--border);background:var(--card);border-radius:9px;min-height:48px;padding:7px 13px;cursor:pointer}
+  .btn:hover{filter:brightness(.94)}
+  .btn-primary{color:var(--key-text);background:var(--key);border-color:var(--key)}
+  .btn-ghost{background:transparent}
+  .cursor-interaction{cursor:grab}
+  .cursor-interaction:active{cursor:grabbing}
+</style>
+<script defer src="/assets/game-placements.js?v=20261216-1"></script>
+</head>
+<body><main id="game" data-game="toto-takoyaki-flip" data-phase="ready">
+<section id="toto-handheld-games" aria-labelledby="th-title">
+  <header class="th-header"><span aria-label="Toto" class="th-mark">TOTO</span><h1 id="th-title">指先ミニゲーム</h1></header>
+  <div class="th-intro"><h2 id="th-name">たこ焼き、あと半回転。</h2><p id="th-hint"></p></div>
+  <div class="th-board" data-scene="takoyaki">
+    <canvas class="cursor-interaction" role="img" aria-label="たこ焼き、あと半回転。"></canvas>
+  </div>
+  <div class="th-commands viz-row" aria-label="ゲームの操作">
+    <button class="btn btn-primary" id="th-start" type="button">はじめる</button>
+    <button class="btn" id="th-finish" type="button" hidden>頭を乗せる</button>
+    <div class="th-tools" id="th-tools" role="group" aria-label="消しカスの操作" hidden>
+      <button class="btn btn-primary" id="th-rub" type="button" aria-pressed="true">消しゴム</button>
+      <button class="btn" id="th-roll" type="button" aria-pressed="false">玉を転がす</button>
+    </div>
+    <button class="btn btn-ghost" id="th-audio" type="button" aria-pressed="false">音 オフ</button>
+  </div>
+  <section id="th-result" class="th-result" data-kt-result aria-labelledby="th-result-title" hidden>
+    <div class="th-result-details" role="status">
+      <h3 id="th-result-title"></h3>
+      <div class="th-result-score"><strong id="th-result-score"></strong><span id="th-result-unit"></span></div>
+      <p id="th-result-caption"></p>
+    </div>
+    <div class="th-commands" aria-label="結果の操作">
+      <a href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="th-share">Xで見せる</a>
+      <button class="btn" id="th-save" type="button">画像を保存</button>
+      <button class="btn btn-ghost" id="th-again" type="button" data-kt-retry>もう一度</button>
+    </div>
+  </section>
+</section>
+<style>
+  #toto-handheld-games{--th-text:var(--foreground,#2a2329);--th-stroke:var(--border,#dccfd3);color:var(--th-text);font-family:system-ui,"Yu Gothic UI",Meiryo,sans-serif}
+  #toto-handheld-games *{box-sizing:border-box}
+  #toto-handheld-games [hidden]{display:none!important}
+  #toto-handheld-games .th-header{display:flex;align-items:baseline;gap:10px;padding-inline-end:min(16%,90px);margin:0 0 12px}
+  #toto-handheld-games .th-mark{font:italic 950 .93rem "Arial Black",system-ui,sans-serif;letter-spacing:-.05em;color:inherit;text-underline-offset:3px}
+  #toto-handheld-games h1{font-size:clamp(1.45rem,5vw,2.15rem);font-weight:900;letter-spacing:-.075em;line-height:1.12;margin:0}
+  #toto-handheld-games .th-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  #toto-handheld-games .th-intro{margin-bottom:9px}
+  #toto-handheld-games h2{margin:0;font-size:clamp(1.04rem,3.4vw,1.38rem);font-weight:850;letter-spacing:-.04em;line-height:1.25}
+  #toto-handheld-games .th-intro p{margin:4px 0 0;font-size:.87rem;line-height:1.47}
+  #toto-handheld-games .th-board{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;border:1px solid var(--th-stroke);background:#d7ae81;height:clamp(220px,42svh,415px)}
+  #toto-handheld-games .th-board[data-scene=takoyaki]{background:#231b23}
+  #toto-handheld-games .th-board[data-scene=snow]{background:#c2dce7}
+  #toto-handheld-games canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  #toto-handheld-games .th-commands{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:9px}
+  #toto-handheld-games .th-tools{display:flex;gap:7px;flex-wrap:wrap}
+  #toto-handheld-games .th-result{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 0;padding:12px 15px;border-radius:13px;background:var(--card,#f5eae3);color:var(--card-foreground,var(--th-text))}
+  #toto-handheld-games .th-result h3{font-weight:850;font-size:1rem;margin:0}
+  #toto-handheld-games .th-result p{font-size:.86rem;line-height:1.42;margin:4px 0 0}
+  #toto-handheld-games .th-result-score{display:flex;gap:5px;align-items:baseline;line-height:1.04}
+  #toto-handheld-games .th-result-score strong{font-size:2.04rem;font-weight:900;letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+  #toto-handheld-games .th-result-score span{font-size:.83rem;font-weight:750}
+  #toto-handheld-games .th-result .th-commands{margin:0}
+</style>
+<script>
+(() => {
+  'use strict';
+  const host=document.getElementById('toto-handheld-games');
+  const $=id=>host.querySelector('#th-'+id);
+  const board=host.querySelector('.th-board');
+  const canvas=host.querySelector('canvas');
+  const ctx=canvas.getContext('2d');
+  const W=640,H=360,tau=Math.PI*2;
+  const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+  const mix=(a,b,p)=>a+(b-a)*p;
+  const format=n=>n.toFixed(1);
+  const words={
+    ja:{
+      title:'指先ミニゲーム',games:'ゲームを選ぶ',controls:'ゲームの操作',resultControls:'結果の操作',
+      start:'はじめる',restart:'やり直す',again:'もう一度',mount:'頭を乗せる',save:'画像を保存',share:'Xで見せる',
+      audioOn:'音 オン',audioOff:'音 オフ',now:'今',late:'遅い',round:'まるい',early:'破れた',burnt:'焦げた',
+      takoyaki:{short:'たこ焼き',name:'たこ焼き、あと半回転。',hint:'フチが金色になって「今」が出たらタップ。'},
+      snow:{short:'雪だるま',name:'雪だるまの頭、落とすな。',hint:'雪玉をドラッグして、いろんな方向に転がそう。丸くなったら頭を乗せてみよう。'},
+      yakiTitle:perfect=>perfect?'全部まんまる！':'焼き上がり！',
+      yakiCaption:good=>'きれいに返せたのは9個中'+good+'個。',
+      yakiShare:(good,score)=>'たこ焼きを'+good+' / 9個、きれいに返しました！ 丸さ'+score+' / 100。',
+      snowTitle:won=>won?'頭がすわった！':'頭がころんと落ちた！',
+      snowCaption:(width,won,small)=>'頭の幅 '+width+' cm。'+(won?'':small?'もう少し雪を集めよう。':'へこんだ側にも雪をつけよう。'),
+      snowShare:(won,score)=>(won?'雪だるまの頭を無事に乗せました！':'雪だるまの頭がころんと落ちちゃいました。')+' 丸さ'+score+' / 100。',
+      yakiTag:'たこ焼きあと半回転',snowTag:'雪だるまの頭落とすな'
+    },
+    en:{
+      title:'Toto Minigames',games:'Choose a game',controls:'Game controls',resultControls:'Result controls',
+      start:'Start',restart:'Restart',again:'Play again',mount:'Place the head',save:'Save image',share:'Share on X',
+      audioOn:'Sound on',audioOff:'Sound off',now:'Now',late:'Late',round:'Round',early:'Torn',burnt:'Burnt',
+      takoyaki:{short:'Takoyaki',name:'Takoyaki Flip',hint:'Tap when the edges turn gold and “Now” appears.'},
+      snow:{short:'Snowman',name:'Keep the Snowman’s Head On',hint:'Drag the snowball in different directions. Once it looks round, try placing the head.'},
+      yakiTitle:perfect=>perfect?'Perfectly round!':'Ready to serve!',
+      yakiCaption:good=>good+' of 9 flipped cleanly.',
+      yakiShare:(good,score)=>'I flipped '+good+' of 9 takoyaki cleanly! Roundness: '+score+' / 100.',
+      snowTitle:won=>won?'The head stayed on!':'The head rolled off!',
+      snowCaption:(width,won,small)=>'Head width: '+width+' cm.'+(won?'':small?' Gather a little more snow.':' Try adding snow to the dented side.'),
+      snowShare:(won,score)=>(won?'My snowman’s head stayed on!':'My snowman’s head rolled off.')+' Roundness: '+score+' / 100.',
+      yakiTag:'TakoyakiFlip',snowTag:'KeepTheSnowmansHeadOn'
+    },
+    ko:{
+      title:'토토 미니게임',games:'게임 선택',controls:'게임 조작',resultControls:'결과 화면 조작',
+      start:'시작',restart:'다시 시작',again:'한 번 더',mount:'머리 올리기',save:'이미지 저장',share:'X에 공유',
+      audioOn:'소리 켜짐',audioOff:'소리 꺼짐',now:'지금',late:'늦음',round:'성공',early:'찢어짐',burnt:'탔어요',
+      takoyaki:{short:'타코야키',name:'타코야키 뒤집기',hint:'가장자리가 노릇해지고 ‘지금’이 뜨면 터치하세요.'},
+      snow:{short:'눈사람',name:'눈사람 머리를 떨어뜨리지 마!',hint:'눈덩이를 여러 방향으로 굴려 보세요. 둥글어지면 몸통에 올려 보세요.'},
+      yakiTitle:perfect=>perfect?'모두 동글동글!':'다 구웠어요!',
+      yakiCaption:good=>'9개 중 '+good+'개를 잘 뒤집었어요.',
+      yakiShare:(good,score)=>'타코야키 9개 중 '+good+'개를 잘 뒤집었어요! 둥글기 '+score+' / 100.',
+      snowTitle:won=>won?'머리를 올렸어요!':'머리가 굴러떨어졌어요!',
+      snowCaption:(width,won,small)=>'머리 너비 '+width+' cm.'+(won?'':small?' 눈을 조금 더 모아 보세요.':' 움푹 들어간 곳에도 눈을 붙여 보세요.'),
+      snowShare:(won,score)=>(won?'눈사람 머리를 무사히 올렸어요!':'눈사람 머리가 굴러떨어졌어요.')+' 둥글기 '+score+' / 100.',
+      yakiTag:'타코야키뒤집기',snowTag:'눈사람머리올리기'
+    }
+  };
+  const pageParams=new URLSearchParams(location.search);
+  const requestedLang=pageParams.get('lang');
+  const lang=Object.hasOwn(words,requestedLang)?requestedLang:'ja';
+  const ui=words[lang];
+  const props={eraser:{name:'消しカスで、どこまでデカい玉を作れる？',hint:''},takoyaki:ui.takoyaki,snow:ui.snow};
+  const paper={x:79,y:66,w:415,h:232};
+  const park={x:555,y:80};
+  const eraserCapacity=84, strokeLength=22, eraserRadius=16;
+  const blankReserve=24, inkReserve=28;
+  const initialDiameter=4.1, crumbVolume=18;
+  const snowPiles=[
+    [120,97,5],[257,78,4],[388,86,5],[527,112,4],
+    [536,245,4],[391,274,4],[260,258,5],[147,236,5],[76,175,4]
+  ];
+  const colors={eraser:'#c69769',takoyaki:'#271e27',snow:'#cbdfea'};
+  const palette=['#e7edf0','#f9f9ed','#bfcfd8','#e2edf1'];
+  const heatStart=[.12,.28,.04,.18,.5,.11,.03,.37,.19];
+  const heatSpeed=[.067,.060,.087,.062,.075,.051,.055,.077,.070];
+  const bumps=[1.14,1.24,1.17,.96,.78,.79,.91,1.07,1.18,1.12,.96,.85,.91,1.03];
+  const keys=new Set();
+  const states={};
+  let game='takoyaki',state=null,queued=0,last=0,scale=1,ox=0,oy=0,down=null,gesture=null,sound=false,audio;
+  let shownResult=null;
+  let pixels=1,viewW=640,viewH=360;
+  const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function random(seed){
+    let n=seed;
+    return ()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+  }
+  function piles(config,seed,spread){
+    const rand=random(seed);
+    return config.flatMap(([x,y,n])=>Array.from({length:n},()=>{
+      const angle=rand()*tau,dist=Math.sqrt(rand())*spread;
+      return {x:clamp(x+Math.cos(angle)*dist,49,590),y:clamp(y+Math.sin(angle)*dist,53,307),
+        r:1.8+rand()*2.2,a:rand()*tau,tint:Math.floor(rand()*4),taken:false};
+    }));
+  }
+  function create(key){
+    const common={phase:'ready',time:0,fx:[],attempt:0,message:'',result:null};
+    if(key==='takoyaki')return {...common,balls:heatStart.map((heat,i)=>({
+      x:214+106*(i%3),y:77+102*Math.floor(i/3),heat,speed:heatSpeed[i],done:false,flip:0,score:0
+    }))};
+    if(key==='snow')return {...common,x:165,y:177,tx:165,ty:177,size:15,vx:0,vy:0,roll:0,heading:0,
+      profile:bumps.slice(),count:0,dots:piles(snowPiles,40961,38),tracks:[],lastTrack:null,
+      round:roundness(bumps),mounted:0,won:false,drift:0};
+    return {...common,x:535,y:231,tx:535,ty:231,vx:0,vy:0,size:9,roll:0,heading:0,
+      count:0,dots:[],trails:[],tool:'rub',eraserLeft:eraserCapacity,travel:0,dustInk:0,ballInk:0,
+      eraserPosition:{...park},graphite:pencilNote(),scatter:random(64191)};
+  }
+  function choose(key){
+    game=key;state=states[key]??=create(key);
+    down=null;gesture=null;keys.clear();last=0;
+    if(key==='eraser')state.eraserPosition={...park};
+    board.dataset.scene=key;
+    $('name').textContent=props[key].name;
+    $('hint').textContent=props[key].hint;
+    canvas.setAttribute('aria-label',props[key].name);
+    for(const b of host.querySelectorAll('[data-game]')){
+      const select=b.dataset.game===key;
+      b.textContent=props[b.dataset.game].short;
+      b.classList.toggle('btn-primary',select);
+      b.setAttribute('aria-pressed',String(select));
+    }
+    updateHud();requestDraw();
+  }
+  function updateHud(){
+    const s=state;
+    const phase=s.phase==='done'?'result':s.phase;
+    if(host.parentElement.dataset.phase!==phase)host.parentElement.dataset.phase=phase;
+    $('start').textContent=s.phase==='ready'?ui.start:ui.restart;
+    $('finish').textContent=ui.mount;
+    $('finish').hidden=s.phase!=='play'||(game==='eraser'?!s.dots.length:game!=='snow');
+    $('start').parentElement.hidden=s.phase==='done';
+    $('tools').hidden=game!=='eraser';
+    if(game==='eraser'){
+      $('rub').disabled=!s.eraserLeft;
+      $('rub').setAttribute('aria-pressed',String(s.tool==='rub'));
+      $('roll').setAttribute('aria-pressed',String(s.tool==='roll'));
+      $('rub').classList.toggle('btn-primary',s.tool==='rub');
+      $('roll').classList.toggle('btn-primary',s.tool==='roll');
+      if(!s.eraserLeft) $('hint').textContent='消しゴムを使い切りました。残りのカスを玉に集めよう。';
+      else if(!s.graphite.remaining) $('hint').textContent='文字を全部消せました。残った消しゴムで余白をこすると、白いカスが出ます。';
+      else if(s.eraserLeft<=reserveForText(s.graphite)) $('hint').textContent='残った文字を消そう。文字を消し終えたら、余白でもう一度カスを作れます。';
+      else $('hint').textContent=props.eraser.hint;
+    }
+    showResult(s.result);
+  }
+  function begin(){
+    const attempts=(state?.attempt||0)+1;
+    state=states[game]=create(game);state.attempt=attempts;
+    if(attempts>1&&game==='eraser')state.scatter=random(64191+attempts*97);
+    if(attempts>1&&game==='snow')state.dots=piles(snowPiles,40961+attempts*83,38);
+    state.phase='play';
+    down=null;gesture=null;keys.clear();last=0;
+    updateHud();requestDraw();
+  }
+  function ballDiameter(count){return Math.cbrt(initialDiameter**3+count*crumbVolume);}
+  function diameter(s){return format(ballDiameter(s.count));}
+  function complete(){
+    state.phase='done';down=null;gesture=null;keys.clear();
+    if(game==='eraser'){
+      const label=state.eraserLeft===0&&state.count===state.dots.length?'消しゴムひとつ分！':state.count===state.dots.length?'机すっきり！':'今日の消しカス玉';
+      state.result={label,score:diameter(state),unit:'mm',caption:'集めたカス '+state.count+' / '+state.dots.length+' 粒',
+        share:'消しカス'+state.count+'粒で、直径'+diameter(state)+'mmの玉を作りました！',tag:'消しカス玉'};
+    }else if(game==='takoyaki'){
+      const good=state.balls.filter(b=>b.done&&b.score>=80).length;
+      const score=Math.round(state.balls.reduce((v,b)=>v+b.score,0)/9);
+      state.result={label:ui.yakiTitle(good===9),score:String(score),unit:'/ 100',
+        caption:ui.yakiCaption(good),share:ui.yakiShare(good,score),tag:ui.yakiTag};
+    }else{
+      state.result={label:ui.snowTitle(state.won),score:String(state.round),unit:'/ 100',
+        caption:ui.snowCaption(Math.round(state.size*.84),state.won,state.size<23),
+        share:ui.snowShare(state.won,state.round),tag:ui.snowTag};
+    }
+    state.message=state.result.label+' '+state.result.caption;
+    updateHud();requestDraw();
+  }
+  function showResult(result){
+    if(shownResult===result)return;
+    shownResult=result;
+    $('result').hidden=!result;
+    if(!result)return;
+    $('result-title').textContent=result.label;
+    $('result-score').textContent=result.score;
+    $('result-unit').textContent=result.unit;
+    $('result-caption').textContent=result.caption;
+    const share=new URL('https://x.com/intent/tweet');
+    share.searchParams.set('text',result.share+'\n#'+result.tag+' #TotoGames');
+    if(location.protocol==='https:'&&location.hostname==='koyotap.com'&&location.pathname.startsWith('/browser_play/')){
+      const url=new URL(location.pathname,location.origin);
+      url.searchParams.set('lang',lang);
+      share.searchParams.set('url',url.href);
+    }
+    $('share').href=share.href;
+  }
+  function saveResult(){
+    if(!state.result)return;
+    render();
+    const picture=document.createElement('canvas');
+    picture.width=960;picture.height=760;
+    const art=picture.getContext('2d');
+    const result=state.result;
+    art.fillStyle='#fff6e9';art.fillRect(0,0,960,760);
+    art.fillStyle='#372531';art.font='bold italic 23px system-ui';art.fillText('TOTO',44,44);
+    art.font='bold 30px system-ui';art.fillText(props[game].name,44,89);
+    art.drawImage(canvas,ox*pixels,oy*pixels,W*scale*pixels,H*scale*pixels,44,111,872,490.5);
+    art.fillStyle='#392a35';art.font='900 49px system-ui';art.fillText(result.score+' '+result.unit,44,663);
+    art.font='bold 23px system-ui';art.fillText(result.label,44,707,872);
+    art.font='bold 20px system-ui';art.fillText(result.caption,44,735,872);
+    const link=document.createElement('a');
+    link.href=picture.toDataURL('image/png');link.download='toto-'+game+'-result.png';link.click();
+  }
+  function roundness(profile){
+    const avg=profile.reduce((a,b)=>a+b,0)/profile.length;
+    const spread=Math.sqrt(profile.reduce((a,r)=>a+(r/avg-1)**2,0)/profile.length);
+    return clamp(Math.round(100-328*spread),0,100);
+  }
+  function packSnow(s) {
+    const length=s.profile.length;
+    const index=((Math.floor((s.roll+s.heading*.72)*length/tau)%length)+length)%length;
+    const avg=s.profile.reduce((a,b)=>a+b,0)/length;
+    for(let i=0;i<length;i++){
+      const dist=Math.min(Math.abs(index-i),length-Math.abs(index-i));
+      const near=dist===0?1:dist===1?.62:dist===2?.27:0;
+      const old=s.profile[i];
+      s.profile[i]=mix(old,avg,.011)+near*clamp((avg+.045-old)*.54,.004,.097);
+    }
+    s.round=roundness(s.profile);
+  }
+  function mount(){
+    if(game!=='snow'||state.phase!=='play')return;
+    state.phase='mount';
+    state.mounted=0;
+    state.won=state.round>=72&&state.size>=23;
+    let direction=0;
+    state.profile.forEach((r,i)=>direction+=Math.cos(i*tau/state.profile.length)*(r**3-1));
+    state.drift=Math.sign(direction)||1;
+    state.tracks=[];
+    down=null;keys.clear();
+    updateHud();requestDraw();
+  }
+  function tone(frequency,kind,volume=.05,time=.13){
+    if(!sound)return;
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio)return;
+      audio||=new Audio();
+      if(audio.state==='suspended')audio.resume().catch(()=>{});
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+      o.type=kind;o.frequency.setValueAtTime(frequency,t);o.frequency.exponentialRampToValueAtTime(frequency*.67,t+time);
+      g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+time);
+      o.connect(g).connect(audio.destination);o.start(t);o.stop(t+time+.01);
+    }catch{}
+  }
+  function flipScore(heat){return clamp(Math.round(100-Math.abs(heat-.64)*262),0,100);}
+  function burst(s,x,y,amount,colors){
+    if(reduce)return;
+    for(let i=0;i<amount&&s.fx.length<110;i++){
+      const theta=i/amount*tau,force=20+Math.random()*62;
+      s.fx.push({x,y,vx:Math.cos(theta)*force,vy:Math.sin(theta)*force-25,t:.42,r:1+Math.random()*2.6,color:colors[i%colors.length]});
+    }
+  }
+  function pencilNote(){
+    const layer=document.createElement('canvas');
+    layer.width=paper.w;layer.height=paper.h;
+    const pen=layer.getContext('2d',{willReadFrequently:true});
+    pen.fillStyle='#4d464bcd';
+    pen.font='600 20px "Yu Gothic UI", Meiryo, system-ui, sans-serif';
+    pen.fillText('算数のれんしゅう',34,35);
+    pen.font='23px "Segoe Print", "Comic Sans MS", system-ui, sans-serif';
+    pen.fillText('12 + 8 = 20',35,77);
+    pen.fillText('35 − 17 = 18',37,116);
+    pen.fillText('6 × 7 = 42',32,157);
+    pen.fillText('48 ÷ 6 = 8',35,197);
+    const pixels=pen.getImageData(0,0,paper.w,paper.h);
+    let remaining=0;
+    for(let i=3;i<pixels.data.length;i+=4)remaining+=pixels.data[i];
+    return {layer,pen,pixels,remaining,initial:remaining};
+  }
+  function reserveForText(graphite){
+    return blankReserve+Math.ceil(inkReserve*graphite.remaining/Math.max(1,graphite.initial));
+  }
+  function wipeGraphite(graphite,x,y){
+    const cx=x-paper.x,cy=y-paper.y;
+    const left=Math.max(0,Math.floor(cx-eraserRadius)),right=Math.min(paper.w-1,Math.ceil(cx+eraserRadius));
+    const top=Math.max(0,Math.floor(cy-eraserRadius)),bottom=Math.min(paper.h-1,Math.ceil(cy+eraserRadius));
+    let lifted=0;
+    const radius2=eraserRadius**2;
+    const pixels=graphite.pixels.data;
+    for(let py=top;py<=bottom;py++){
+      for(let px=left;px<=right;px++){
+        const i=(py*paper.w+px)*4+3,alpha=pixels[i];
+        if(!alpha)continue;
+        const d=(px+.5-cx)**2+(py+.5-cy)**2;
+        if(d>=radius2)continue;
+        const next=Math.round(alpha*clamp(d/radius2*1.18-.26,0,1));
+        pixels[i]=next<15?0:next;
+        lifted+=alpha-pixels[i];
+      }
+    }
+    graphite.remaining-=lifted;
+    if(lifted&&graphite.remaining>0&&graphite.remaining<=graphite.initial*.0012){
+      lifted+=graphite.remaining;
+      graphite.remaining=0;
+      pixels.fill(0);
+    }
+    return lifted;
+  }
+  function rubPencil(s,from,to){
+    if(!s.eraserLeft)return;
+    const distance=Math.hypot(to.x-from.x,to.y-from.y);
+    if(distance<.05)return;
+    const startedWithText=s.graphite.remaining>0;
+    const n=Math.min(192,Math.ceil(distance/5));
+    let dropped=0,lifted=0;
+    for(let i=1;i<=n&&s.eraserLeft>0;i++){
+      const x=mix(from.x,to.x,i/n),y=mix(from.y,to.y,i/n);
+      if(x<paper.x+4||x>paper.x+paper.w-4||y<paper.y+4||y>paper.y+paper.h-4)continue;
+      const removed=wipeGraphite(s.graphite,x,y);
+      lifted+=removed;s.dustInk+=removed/255;
+      s.travel+=distance/n;
+      const reserve=startedWithText?reserveForText(s.graphite):0;
+      while(s.travel>=strokeLength&&s.eraserLeft>reserve){
+        s.travel-=strokeLength;
+        s.eraserLeft--;dropped++;
+        const rand=s.scatter;
+        const dx=clamp(x+(rand()-.5)*44,46,593),dy=clamp(y+(rand()-.5)*39,52,309);
+        const ink=s.dustInk>.15?clamp(.30+s.dustInk/86,.30,.96):0;
+        s.dustInk=0;
+        s.dots.push({x:dx,y:dy,r:2.6+rand()*1.9,a:rand()*tau,ink,taken:false});
+        burst(s,dx,dy,3,ink?['#7b7376','#b1a9a7','#928689']:['#fffaf3','#efdfcb','#fffdf5']);
+      }
+      if(s.eraserLeft<=reserve){
+        s.travel=Math.min(s.travel,strokeLength);
+        s.dustInk=Math.min(s.dustInk,86);
+      }
+    }
+    if(lifted)s.graphite.pen.putImageData(s.graphite.pixels,0,0);
+    if(dropped)tone(350-dropped*6,'triangle',.04,.085);
+    if(!s.eraserLeft)s.tool='roll';
+  }
+
+  function move(dt,s){
+    let kx=0,ky=0;
+    if(keys.has('ArrowLeft')||keys.has('a'))kx--;
+    if(keys.has('ArrowRight')||keys.has('d'))kx++;
+    if(keys.has('ArrowUp')||keys.has('w'))ky--;
+    if(keys.has('ArrowDown')||keys.has('s'))ky++;
+    if(kx||ky){s.tx=s.x+kx*65;s.ty=s.y+ky*65;}
+    const lag=game==='snow'?6.6:12;
+    let vx=(s.tx-s.x)*lag,vy=(s.ty-s.y)*lag;
+    const speed=Math.hypot(vx,vy);
+    const max=game==='snow'?221:280;
+    if(speed>max){vx*=max/speed;vy*=max/speed;}
+    const response=Math.min(1,dt*(game==='snow'?9:16));
+    s.vx=mix(s.vx,vx,response);s.vy=mix(s.vy,vy,response);
+    const px=s.x,py=s.y;
+    s.x=clamp(s.x+s.vx*dt,42,598);
+    s.y=clamp(s.y+s.vy*dt,48,312);
+    const distance=Math.hypot(s.x-px,s.y-py);
+    if(distance>.06){
+      s.roll+=distance/Math.max(10,s.size);
+      s.heading=Math.atan2(s.y-py,s.x-px);
+    }
+    if(game==='snow'&&distance>.45){
+      const trail=s.lastTrack;
+      if(!trail||Math.hypot(trail.x-s.x,trail.y-s.y)>13){
+        s.lastTrack={x:s.x,y:s.y,r:s.size*.77};
+        s.tracks.push(s.lastTrack);
+        if(s.tracks.length>165)s.tracks.shift();
+      }
+    }
+    let picked=0;
+    for(const q of s.dots){
+      if(q.taken||Math.hypot(q.x-s.x,q.y-s.y)>s.size+q.r+(game==='eraser'?4:5))continue;
+      q.taken=true;s.count++;picked++;
+      if(game==='eraser'){
+        s.ballInk+=q.ink;
+        s.trails.push({x:q.x,y:q.y,r:q.r,a:q.a,ink:q.ink,life:.19});
+      }else packSnow(s);
+      burst(s,q.x,q.y,game==='eraser'?4:2,game==='eraser'?['#f6e9d6','#756f71','#aaa0a2']:palette);
+    }
+    if(picked){
+      s.size=game==='eraser'?9+1.35*(ballDiameter(s.count)-initialDiameter):Math.sqrt(225+s.count*21);
+      tone(game==='eraser'?301+s.count*6:244+s.count*3,'triangle',.045,.086);
+    }
+    if(game==='eraser'){
+      for(const q of s.trails){
+        q.x=mix(q.x,s.x,Math.min(1,dt*18));q.y=mix(q.y,s.y,Math.min(1,dt*18));q.life-=dt;
+      }
+      s.trails=s.trails.filter(q=>q.life>0);
+      if(!s.eraserLeft&&s.count===s.dots.length)complete();
+    }
+  }
+  function flip(s,b){
+    if(!b||b.done||s.phase!=='play')return;
+    b.done=true;b.flip=reduce?.42:.001;
+    b.score=flipScore(b.heat);
+    b.outcome=b.score>=80?'round':b.heat<.64?'early':'burnt';
+    s.lastFlip=b;
+    burst(s,b.x,b.y-13,8,b.outcome==='round'?['#ffca72','#ffedb9','#fff8dc']:['#dba267','#895744','#ebc28e']);
+    tone(b.outcome==='round'?630:176,'triangle',.12,.16);
+    updateHud();requestDraw();
+  }
+  function step(dt){
+    const s=state;
+    if(s.phase==='play'){
+      s.time+=dt;
+      if(game==='takoyaki'){
+        for(const b of s.balls){
+          if(!b.done)b.heat+=b.speed*dt;
+          else b.flip=Math.min(.42,b.flip+dt);
+        }
+        if(s.time>=17||s.balls.every(b=>b.done&&b.flip>=.42))complete();
+      }else move(dt,s);
+    }else if(s.phase==='mount'){
+      s.mounted+=reduce?2:dt;
+      if(s.mounted>=1.64){
+        tone(s.won?523:118,'triangle',.075,.19);
+        complete();
+      }
+    }
+    for(const p of s.fx){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=78*dt;}
+    s.fx=s.fx.filter(p=>p.t>0);
+  }
+
+  function path(points,fill,stroke,width=1){
+    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+    ctx.closePath();
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function round(x,y,w,h,r,fill,stroke,width=1){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function oval(x,y,rx,ry,fill){
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,tau);ctx.fillStyle=fill;ctx.fill();
+  }
+  function line(x1,y1,x2,y2,ink,w=1){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=w;ctx.strokeStyle=ink;ctx.stroke();
+  }
+  function radial(x,y,r,colors){
+    const g=ctx.createRadialGradient(x-r*.33,y-r*.36,r*.035,x,y,r);
+    colors.forEach(([stop,c])=>g.addColorStop(stop,c));
+    return g;
+  }
+  function stamp(text,x,y,px,color,align='center'){
+    ctx.font='800 '+px+'px system-ui, sans-serif';ctx.textAlign=align;
+    ctx.fillStyle=color;ctx.fillText(text,x,y);
+  }
+  function yakiBadge(text,x,y,fill,ink){
+    const px=Math.max(15,12/scale);
+    ctx.save();
+    ctx.font='800 '+px+'px system-ui, sans-serif';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    const width=Math.min(92,Math.max(26,ctx.measureText(text).width+12));
+    round(x-width/2,y-px/2-4,width,px+8,7,fill);
+    ctx.fillStyle=ink;
+    ctx.fillText(text,x,y,width-10);
+    ctx.restore();
+  }
+  function desk(s){
+    const g=ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#e2bd90');g.addColorStop(.63,'#cda171');g.addColorStop(1,'#ae7a51');
+    round(0,0,W,H,0,g);
+    for(let i=0;i<50;i++){
+      const y=(i*36.43)%H;
+      ctx.beginPath();ctx.moveTo(0,y);
+      ctx.bezierCurveTo(212,y+Math.sin(i*4)*14,466,y+Math.cos(i*2.7)*11,W,y+Math.sin(i*2.3)*12);
+      ctx.strokeStyle=i%7===0?'#70422632':'#91592f17';ctx.lineWidth=i%6===0?1.7:.65;ctx.stroke();
+    }
+    round(paper.x+4,paper.y+6,paper.w,paper.h,5,'#57352138');
+    const white=ctx.createLinearGradient(paper.x,paper.y,paper.x+paper.w,paper.y+paper.h);
+    white.addColorStop(0,'#fffcf4');white.addColorStop(1,'#eee3d0');
+    round(paper.x,paper.y,paper.w,paper.h,5,white,'#d4bda4',1.2);
+    ctx.drawImage(s.graphite.layer,paper.x,paper.y);
+    ctx.save();ctx.translate(466,325);ctx.rotate(-.045);
+    round(-1,5,186,28,3,'#6a442f40');round(0,0,190,24,3,'#f9d9a4','#ac7955',1.6);
+    for(let i=0;i<24;i++)line(7+i*7,2,7+i*7,i%5?8:13,'#875b3a',1);
+    stamp('cm',49,22,8,'#805a39');
+    ctx.restore();
+    if(!s.eraserLeft){
+      round(park.x-31,park.y-14,62,28,5,'#76523830','#a87755',1);
+      stamp('使い切り',park.x,park.y+5,11,'#684b40');
+    }
+  }
+  function shadeMix(pale,dark,ink){
+    return 'rgb('+pale.map((c,i)=>Math.round(mix(c,dark[i],ink))).join(',')+')';
+  }
+  function crumb(x,y,r,a,ink){
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    oval(1.3,1.2,r+1,r*.62,'#51403c54');
+    const color=shadeMix([255,250,241],[53,51,54],ink);
+    const edge=shadeMix([182,166,151],[40,35,40],ink);
+    path([[-r,-.37*r],[-.53*r,-.7*r],[.91*r,-.31*r],[r,.31*r],[.02*r,.72*r],[-.67*r,.44*r]],color,edge,.55);
+    line(-r*.5,-r*.47,r*.38,-r*.26,'#fff9eed2',.6);
+    ctx.restore();
+  }
+  function crumbBall(x,y,size,roll,ink){
+    oval(x+2,y+size*.58,size*1.06,size*.54,'#66493755');
+    const light=shadeMix([255,246,233],[183,176,178],ink);
+    const middle=shadeMix([228,212,202],[104,100,107],ink);
+    const shadow=shadeMix([168,151,144],[50,48,55],ink);
+    oval(x,y,size,size*.95,radial(x,y,size,[[0,light],[.48,middle],[1,shadow]]));
+    const dust=random(189);
+    for(let i=0;i<34;i++){
+      const t=dust()*tau+roll*.6,r=Math.sqrt(dust())*size*.87;
+      oval(x+Math.cos(t)*r,y+Math.sin(t)*r,(dust()*.7+.23)*size*.075,(dust()+.4)*1.1,i%3===0?'#3c36354e':'#f7dfc148');
+    }
+  }
+  function drawRubber(s){
+    if(!s.eraserLeft)return;
+    const r=s.eraserLeft/eraserCapacity,w=10+r*62,h=12+r*17;
+    const held=gesture?.kind==='rub';
+    const p=s.eraserPosition;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(held?-.10:-.22);
+    round(-w/2+2,-h/2+4,w+2,h,5,'#77523858');
+    round(-w/2,-h/2,w,h,4,'#eeeae0','#b7ac9e');
+    if(r>.28){
+      const sleeve=w*.48;
+      round(w/2-sleeve,-h/2,sleeve,h,2,'#244f71');
+      line(w/2-sleeve+3,-h/2+1,w/2-sleeve+3,h/2-1,'#7fa3b8',1.65);
+      if(r>.63)stamp('ERASER',w/2-sleeve*.49,3.25,7,'#f1f2e6');
+    }
+    ctx.restore();
+  }
+  function eraser(s){
+    desk(s);
+    for(const q of s.dots)if(!q.taken)crumb(q.x,q.y,q.r,q.a,q.ink);
+    for(const q of s.trails)crumb(q.x,q.y,q.r,q.a,q.ink);
+    crumbBall(s.x,s.y,s.size,s.roll,s.count?s.ballInk/s.count:.34);
+    drawRubber(s);
+  }
+  function table(){
+    const g=ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#352533');g.addColorStop(.55,'#241b25');g.addColorStop(1,'#3b282b');
+    round(0,0,W,H,0,g);
+    for(let y=15;y<H;y+=8)line(0,y,W,y,'#c2918a09',1);
+    round(113,21,423,329,22,'#090a0e68');
+    round(102,151,77,56,13,'#1c171b','#62545a',2);
+    round(467,151,75,56,13,'#1c171b','#62545a',2);
+    const metal=ctx.createLinearGradient(0,20,0,345);
+    metal.addColorStop(0,'#66606a');metal.addColorStop(.17,'#35343c');metal.addColorStop(1,'#212027');
+    round(133,10,373,340,24,metal,'#98909355',2);
+    round(142,19,355,324,19,null,'#131316',1.7);
+  }
+  function liveYaki(s,b,i){
+    const r=41;
+    oval(b.x,b.y+1,r+3,r+4,'#15141a');
+    oval(b.x,b.y,r+1,r+1,'#585059');
+    oval(b.x,b.y,r-2,r-2,'#19151b');
+    const ready=!b.done&&flipScore(b.heat)>=80;
+    const progress=clamp((b.heat+.05)/1.25,0,1);
+    const y=b.y;
+    if(!b.done){
+      const body=ready?'#eeb66e':b.heat>.8?'#bd7542':'#f2c899';
+      const edge=ready?'#ffda86':b.heat>.82?'#874b2d':'#d58a52';
+      oval(b.x,y,r*.91,r*.90,radial(b.x,y,r,[[0,'#f8dec0'],[progress*.5+.25,body],[1,edge]]));
+      const rand=random(806+i);
+      for(let j=0;j<12;j++){
+        const a=rand()*tau,q=Math.sqrt(rand())*r*.78;
+        const x=b.x+Math.cos(a)*q,yy=y+Math.sin(a)*q;
+        if(j%3===0)oval(x,yy,2.9,1.8,'#8a9c58');
+        else if(j%3===1)oval(x,yy,2.4,1.5,'#bd6148');
+        else oval(x,yy,2.2,1.7,'#fff8d78f');
+      }
+      if(ready){
+        ctx.beginPath();ctx.arc(b.x,y,r*.86,0,tau);ctx.lineWidth=2.5;ctx.strokeStyle='#ffd474';ctx.stroke();
+        yakiBadge(ui.now,b.x,y+3,'#462d28e8','#fff0be');
+      }else if(b.heat>.84)yakiBadge(ui.late,b.x,y+6,'#372224e8','#ffe4b8');
+    }else{
+      const t=clamp(b.flip/.42,0,1);
+      const bounce=Math.sin(t*Math.PI)*26;
+      const widthScale=.73+Math.abs(Math.cos(t*tau*.5))*.27;
+      const sphere= b.outcome==='round'
+        ? [[0,'#ffd584'],[.48,'#d8833a'],[1,'#814322']]
+        : b.outcome==='burnt'
+        ? [[0,'#a14e2f'],[.43,'#5d3227'],[1,'#2f2128']]
+        : [[0,'#ffe0ad'],[.55,'#d08e51'],[1,'#995334']];
+      ctx.save();ctx.translate(b.x,y-bounce);ctx.scale(widthScale,.99);ctx.rotate((1-t)*-.41);
+      const fill=radial(0,0,r*.81,sphere);
+      if(b.outcome==='early')path([[-32,8],[-29,-20],[-14,-29],[21,-26],[33,-9],[24,23],[3,29],[-16,18]],fill);
+      else oval(0,0,33,32,fill);
+      const freckles=random(3061+i);
+      for(let j=0;j<13;j++){
+        const theta=freckles()*tau,dist=Math.sqrt(freckles())*27;
+        oval(Math.cos(theta)*dist,Math.sin(theta)*dist,1.1+freckles()*1.7,.65+freckles()*1.15,b.outcome==='burnt'?'#1c111572':'#a65b304e');
+      }
+      ctx.restore();
+      if(b.flip>=.42){
+        yakiBadge(ui[b.outcome],b.x,y+20,b.outcome==='round'?'#ffe3a6':'#372224e8',b.outcome==='round'?'#503125':'#fee2c2');
+      }
+    }
+  }
+  function yaki(s){table();s.balls.forEach((b,i)=>liveYaki(s,b,i));}
+  function winter(showTrees) {
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#b5d6e5');g.addColorStop(.6,'#e4f0f2');g.addColorStop(1,'#cfe5ec');
+    round(0,0,W,H,0,g);
+    if(showTrees){
+      for(let i=0;i<9;i++){
+        const x=24+i*75,y=116+(i*11)%35;
+        path([[x-22,y],[x,y-73],[x+22,y]],i%2?'#829dab':'#a0b9c4');
+        path([[x-13,y-29],[x,y-72],[x+12,y-32],[x+3,y-39],[x-5,y-32]],'#eff8f7');
+      }
+      ctx.beginPath();ctx.moveTo(0,180);ctx.bezierCurveTo(199,148,441,207,W,165);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fillStyle='#e9f4f6';ctx.fill();
+    }else{
+      for(let i=0;i<49;i++){
+        const r=(i*13)%4;
+        oval((i*79.1+6)%W,(i*27.37)%H,1.3+r,.48+r*.37,i%3?'#f6feff88':'#86adc330');
+      }
+    }
+  }
+  function snowHead(s,x,y,size,angle,face){
+    oval(x+3,y+size*.72,size*1.1,size*.39,'#749caf5a');
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    ctx.beginPath();
+    for(let i=0;i<s.profile.length;i++){
+      const theta=i*tau/s.profile.length;
+      const r=s.profile[i]*size;
+      if(i===0)ctx.moveTo(r,0);else ctx.lineTo(Math.cos(theta)*r,Math.sin(theta)*r);
+    }
+    ctx.closePath();
+    ctx.fillStyle=radial(0,0,size*1.18,[[0,'#ffffff'],[.56,'#f0f9fc'],[1,'#a6c9d9']]);ctx.fill();
+    ctx.lineWidth=1.25;ctx.strokeStyle='#9ebfcf';ctx.stroke();
+    const rand=random(9121);
+    for(let i=0;i<22;i++){
+      const theta=rand()*tau,d=Math.sqrt(rand())*.82*size;
+      oval(Math.cos(theta)*d,Math.sin(theta)*d,.5+rand()*1.05,.45+rand()*.63,i%2?'#a4c3ce66':'#fff9');
+    }
+    if(face){
+      oval(-size*.31,-size*.15,3.0,3.65,'#323743');
+      oval(size*.27,-size*.15,3.0,3.65,'#323743');
+      path([[0,-4],[size*.58,3],[-1,7]],'#f28a4b','#b85e3c',1);
+      for(let i=0;i<4;i++)oval(-size*.29+i*size*.18,10+Math.sin(i)*4,1.65,1.61,'#414751');
+    }
+    ctx.restore();
+  }
+  function snowBall(s,x,y,r){
+    oval(x,y,r,r*.97,radial(x,y,r*1.13,[[0,'#fff'],[.56,'#eefaFC'],[1,'#aecbd7']]));
+  }
+  function snowSetup(s){
+    winter(true);
+    oval(326,304,112,23,'#9ab7c853');
+    snowBall(s,320,240,66);
+    snowBall(s,320,187,48);
+    oval(321,191,4.8,5,'#494457');oval(322,213,5.0,5.3,'#494457');
+    line(278,225,233,197,'#84675d',5);line(357,220,408,191,'#84675d',5);
+    const t=clamp(s.mounted/1.38,0,1),delay=clamp((t-.41)/.59,0,1);
+    const h=s.size*1.08,settle=147-h*.80;
+    const drop=clamp(t/.41,0,1);
+    let x=mix(269,320,drop)+Math.sin(delay*tau*2)*6*(1-delay),y=mix(63,settle,drop)+Math.sin(delay*tau*2)*3*(1-delay);
+    let spin=mix(-.38,0,drop);
+    if(!s.won){x+=s.drift*(delay*delay*143);y+=delay*delay*157;spin+=delay*s.drift*1.89;}
+    snowHead(s,x,y,h,spin,true);
+  }
+  function snow(s){
+    if(s.phase==='mount'||s.phase==='done'){snowSetup(s);return;}
+    winter(false);
+    for(const t of s.tracks)oval(t.x,t.y,t.r,t.r*.83,'#91b4cb22');
+    for(const q of s.dots){
+      if(q.taken)continue;
+      oval(q.x+1,q.y+2,q.r*1.45,q.r*.81,'#84a9c653');
+      oval(q.x,q.y,q.r*1.45,q.r*.90,palette[q.tint]);
+      oval(q.x-.85,q.y-1,q.r*.51,q.r*.36,'#fffefa');
+    }
+    snowHead(s,s.x,s.y,s.size,s.roll+s.heading*.3,false);
+  }
+
+  function render(){
+    ctx.setTransform(pixels,0,0,pixels,0,0);
+    ctx.fillStyle=colors[game];ctx.fillRect(0,0,viewW,viewH);
+    ctx.translate(ox,oy);ctx.scale(scale,scale);
+    if(game==='eraser')eraser(state);
+    else if(game==='takoyaki')yaki(state);
+    else snow(state);
+    for(const p of state.fx){
+      ctx.globalAlpha=clamp(p.t/.37,0,1);oval(p.x,p.y,p.r,p.r*.72,p.color);
+    }
+    ctx.globalAlpha=1;
+  }
+  function draw(now){
+    queued=0;
+    if(last)step(clamp((now-last)/1000,0,.062));
+    last=now;
+    updateHud();render();
+    if(state.phase==='play'||state.phase==='mount'||state.fx.length)requestDraw();
+    else last=0;
+  }
+  function requestDraw(){if(!queued)queued=requestAnimationFrame(draw);}
+  function resize(){
+    const r=canvas.getBoundingClientRect();
+    if(r.width<=0||r.height<=0)return;
+    viewW=r.width;viewH=r.height;pixels=Math.min(2,devicePixelRatio||1);
+    canvas.width=Math.round(viewW*pixels);canvas.height=Math.round(viewH*pixels);
+    scale=Math.min(viewW/W,viewH/H);ox=(viewW-W*scale)/2;oy=(viewH-H*scale)/2;
+    render();
+  }
+  function place(e){
+    const r=canvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};
+  }
+  function setTarget(p){
+    state.tx=clamp(p.x,42,598);state.ty=clamp(p.y,48,312);
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||state.phase==='done'||state.phase==='mount')return;
+    e.preventDefault();
+    const first=state.phase==='ready';
+    if(first)begin();
+    const p=place(e);
+    if(game==='takoyaki'){
+      if(!first)flip(state,state.balls.find(b=>Math.hypot(p.x-b.x,p.y-b.y)<46));
+      return;
+    }
+    const s=state;
+    down=e.pointerId;canvas.setPointerCapture(e.pointerId);
+    if(game==='eraser'){
+      const grabsRubber=Math.abs(p.x-park.x)<49&&Math.abs(p.y-park.y)<33;
+      const grabsBall=Math.hypot(p.x-s.x,p.y-s.y)<s.size+10;
+      const rubbing=s.eraserLeft>0&&(grabsRubber||s.tool==='rub'&&!grabsBall);
+      s.tool=rubbing?'rub':'roll';
+      gesture={kind:s.tool,last:p};
+      if(rubbing){
+        s.eraserPosition=p;s.tx=s.x;s.ty=s.y;s.vx=s.vy=0;s.dustInk=0;
+        updateHud();requestDraw();return;
+      }
+    }
+    setTarget(p);requestDraw();
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(down!==e.pointerId||state.phase!=='play')return;
+    const p=place(e);
+    if(game==='eraser'&&gesture?.kind==='rub'){
+      rubPencil(state,gesture.last,p);
+      gesture.last=p;
+      state.eraserPosition=p;
+      updateHud();requestDraw();
+    }else setTarget(p);
+  });
+  const release=e=>{
+    if(down!==e.pointerId)return;
+    down=null;gesture=null;
+    if(game==='eraser')state.eraserPosition={...park};
+  };
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,release);
+  addEventListener('keydown',e=>{
+    if(!host.contains(document.activeElement)||state.phase!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;
+    const name=e.key.length===1?e.key.toLowerCase():e.key;
+    if(game==='takoyaki'&&/^[1-9]$/.test(name)){e.preventDefault();flip(state,state.balls[Number(name)-1]);}
+    if(game!=='takoyaki'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s'].includes(name)){keys.add(name);e.preventDefault();}
+  });
+  addEventListener('keyup',e=>{
+    const name=e.key.length===1?e.key.toLowerCase():e.key;
+    if(keys.delete(name)&&!keys.size&&down===null&&game!=='takoyaki'){state.tx=state.x;state.ty=state.y;}
+  });
+  addEventListener('blur',()=>{keys.clear();if(down!==null)release({pointerId:down});});
+  document.addEventListener('visibilitychange',()=>{last=0;keys.clear();if(down!==null)release({pointerId:down});});
+  for(const b of host.querySelectorAll('[data-game]'))b.addEventListener('click',()=>choose(b.dataset.game));
+  $('start').addEventListener('click',begin);
+  $('finish').addEventListener('click',()=>{
+    if(game==='eraser'&&state.phase==='play'&&state.dots.length)complete();
+    if(game==='snow')mount();
+  });
+  for(const tool of ['rub','roll']){
+    $(tool).addEventListener('click',()=>{
+      if(game!=='eraser'||tool==='rub'&&!state.eraserLeft)return;
+      if(state.phase==='ready')begin();
+      state.tool=tool;updateHud();requestDraw();
+    });
+  }
+  $('again').addEventListener('click',begin);
+  $('save').addEventListener('click',saveResult);
+  $('audio').addEventListener('click',()=>{
+    sound=!sound;
+    $('audio').setAttribute('aria-pressed',String(sound));
+    $('audio').textContent=sound?ui.audioOn:ui.audioOff;
+    tone(441,'sine',.07);
+  });
+  document.documentElement.lang=lang;
+  document.title=ui.takoyaki.name+' | TOTO';
+  $('title').textContent=ui.title;
+  host.querySelector('.th-commands').setAttribute('aria-label',ui.controls);
+  $('result').querySelector('.th-commands').setAttribute('aria-label',ui.resultControls);
+  $('audio').textContent=ui.audioOff;
+  $('share').textContent=ui.share;
+  $('save').textContent=ui.save;
+  $('again').textContent=ui.again;
+  choose('takoyaki');
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
+  addEventListener('resize',resize);
+  resize();
+})();
+</script>
+</main></body></html>
