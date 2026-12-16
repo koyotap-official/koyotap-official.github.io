@@ -1,7 +1,9 @@
 # KoyoTap Play notes
 
-**2026-10-26: Optional analytics is paused.** The events and consent description
-below are historical and inactive. No Google tag or event queue is created.
+**2026-12-16** Games can report [Playgama diagnostics](x-browser-game-analytics.md#playgama-diagnostics-across-first-party-games) only after a separate adult opt-in. The paused wrapper never starts this measurement from an old grant.
+
+**2026-10-26** The wrapper events and consent description
+below are historical and inactive. The old wrapper creates no Google tag.
 See [current scope](legal-web-pause.md).
 
 
