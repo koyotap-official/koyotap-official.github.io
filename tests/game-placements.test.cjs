@@ -77,7 +77,7 @@ function setup({route='/browser_play/tako-turn/',tz='Asia/Tokyo',country='JP',qu
         requestPageAd:async opts=>{
           calls.push(opts.type);
           if(provider==='throw') throw Error('Private diagnostic text');
-          banner=Object.assign(new w.EventTarget(),{state:['empty','viewable','closed'].includes(provider)?provider:'rendered'});
+          banner=Object.assign(new w.EventTarget(),{state:['empty','viewable','showing','closed'].includes(provider)?provider:'rendered'});
           return banner;
         },
         requestOutOfPageAd:async type=>{
@@ -85,6 +85,11 @@ function setup({route='/browser_play/tako-turn/',tz='Asia/Tokyo',country='JP',qu
           ad.show=()=>{
             calls.push('show');
             if(provider==='throw')throw Error('Private diagnostic text');
+            if(provider==='showing'){
+              ad.state='showing';
+              w.setTimeout(()=>{ad.dispatchEvent(new w.Event('viewable'));ad.state='closed';ad.dispatchEvent(new w.Event('closed'))},100);
+              return;
+            }
             if(provider!=='closed')for(let i=0;i<2;i++)ad.dispatchEvent(new w.Event('viewable'));
             ad.state='closed'; ad.dispatchEvent(new w.Event('closed'));ad.dispatchEvent(new w.Event('closed'));
           };return ad;
@@ -118,7 +123,10 @@ function setup({route='/browser_play/tako-turn/',tz='Asia/Tokyo',country='JP',qu
     await tick();
   };
   const events=()=>[...w.dataLayer||[],...w.ktAdLayer||[]].filter(e=>e[0]==='event'&&e[1].startsWith('kt_ad_')).map(e=>[e[1],e[2]]);
-  return {w,d,doc,calls,result,retry,events,fire:name=>banner.dispatchEvent(new w.Event(name)),
+  const advance=delay=>{
+    for(const [key,t] of [...timeouts])if(t.delay===delay){timeouts.delete(key);t.fn()}
+  };
+  return {w,d,doc,calls,result,retry,events,advance,fire:name=>banner.dispatchEvent(new w.Event(name)),
     starts:()=>restarts,dialog:()=>d.querySelector('#kt-pg-options'),close:()=>w.close()};
 }
 function releases(){
@@ -287,4 +295,47 @@ test('Korean ad consent is independent of GA4. A blocked tag cannot prevent repl
   assert.deepEqual(names(a),[request,shown]);
   a.w.gtag=()=>{throw Error('blocked tag')};
   await a.retry();assert.equal(a.starts(),1);a.close();
+});
+test('an already showing creative and a later SDK viewable event count once per placement',async()=>{
+  const a=setup({analytics:true,age:'allow',provider:'showing'});
+  await a.result();
+  assert.deepEqual(names(a),[request,shown]);
+  a.fire('viewable');a.fire('rendered');await a.retry();
+  assert.deepEqual(names(a),[request,shown,request,full]);
+  assert.deepEqual(a.events().filter(e=>e[0]!==request).map(e=>e[1].ad_status),['showing','showing']);
+  assert.equal(a.starts(),1);a.close();
+});
+test('the viewport check requires a rendered creative, sustained visibility and active consent',async()=>{
+  for(const scenario of ['visible','brief','hidden','revoked','detached','sdk-first','blank','pixel','closed']){
+    const a=setup({analytics:true,age:'allow'});
+    let observer,disconnected=false;
+    a.w.IntersectionObserver=class {
+      constructor(cb){observer=cb}
+      observe(el){assert.equal(el.tagName,'IFRAME')}
+      disconnect(){disconnected=true}
+    };
+    await a.result();
+    const frame=a.d.createElement('iframe');
+    if(scenario!=='blank')a.d.querySelector('#kt-pg-banner').append(frame);
+    a.fire('rendered');
+    const ratio=value=>observer?.([{isIntersecting:true,intersectionRatio:value,
+      boundingClientRect:{width:scenario==='pixel'?1:320,height:50}}]);
+    if(scenario==='blank')assert.equal(observer,undefined);
+    ratio(0.4);a.advance(1000);assert.deepEqual(names(a),[request]);
+    ratio(0.8);assert.deepEqual(names(a),[request]);
+    if(scenario==='brief')ratio(0.2);
+    if(scenario==='revoked')a.w.localStorage.removeItem(grant);
+    if(scenario==='hidden')Object.defineProperty(a.d,'hidden',{value:true});
+    if(scenario==='detached')frame.remove();
+    if(scenario==='sdk-first')a.fire('viewable');
+    if(scenario==='closed')a.fire('closed');
+    a.advance(1000);
+    if(scenario==='visible'||scenario==='sdk-first'){
+      a.fire('viewable');
+      assert.deepEqual(names(a),[request,shown]);
+      assert.equal(a.events()[1][1].ad_status,scenario==='visible'?'viewport':'viewable');
+      assert.equal(disconnected,true);
+    } else assert.deepEqual(names(a),[request],scenario);
+    a.close();
+  }
 });

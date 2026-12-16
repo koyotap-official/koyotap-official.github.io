@@ -22,7 +22,7 @@ In the KoyoTap Official Site GA4 property, use Reports → Realtime overview →
 | `kt_ad_no_fill` | The provider returned an empty result. |
 | `kt_ad_error` | An error or timeout occurred. An sdk_ prefix on ad_status indicates a pre-request failure. |
 
-The client counts at most one view per request. Banner auto-refresh is off. Revisit deduplication before enabling refresh. Provider billing, fallback eligibility, earnings and eCPM come from Playgama. Never assign a monetary value to these diagnostics.
+The client counts at most one view per request. For views, `ad_status` identifies the source. `viewable` is an SDK visibility notification and `showing` is the SDK's already visible state. `viewport` is a browser estimate for a rendered banner creative at least 50% in view for one second in a foreground tab. It does not verify the contents of cross-origin frames. Banner auto-refresh is off. Revisit deduplication before enabling refresh. Provider billing, fallback eligibility, earnings and eCPM come from Playgama. Never assign a monetary value to these diagnostics.
 
 Pages with game analytics use their existing adult opt-in and active tag. Other games use a separate adult opt-in in Ad privacy, stored across those games for up to 180 days. They do not use the paused wrapper grant. Their dedicated Google tag uses a separate data layer, no page view, disabled advertising features and a URL without query or fragment. Both paths require permission at the start of the attempt and when sending each event. Skipped ads, QA and preview traffic produce no ad events. Avoid testing by replaying live ads. Run the simulated suite in `tests/game-placements.test.cjs`.
 
