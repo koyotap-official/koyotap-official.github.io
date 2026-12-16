@@ -89,7 +89,7 @@
 
           <h2>第三者サービス</h2>
           <p>本サービスでは、広告配信、アクセス解析、クラッシュレポート、アプリ配信プラットフォームなどの第三者サービスを利用する場合があります。これらのサービスによって取得される情報は、各提供元のプライバシーポリシーに従って管理されます。</p>
-          <p>本サイトでは、企業ページ、<code>/play/</code> と事前登録ページの任意アクセス解析、およびトップページとゲーム一覧の Google AdSense の読み込みを停止しています。以前の解析許可が保存されていても、現在のページはそれを使って Google アナリティクスを起動しません。新しいページで、対象プロパティのブラウザから削除できる解析 Cookie を削除します。これにより既に Google に送信された記録や、配信サーバーが通常の通信に伴い扱う情報が削除されるわけではありません。</p>
+          <p>企業ページ、<code>/play/</code> と事前登録ページでは、従来のページ閲覧・プレイ解析を停止しています。以前の許可は使わず、ブラウザから削除できる従来の解析Cookieを削除します。送信済みの記録や配信サーバーの通常の通信記録は残ります。トップページとゲーム一覧の Google AdSense も停止中です。ゲームで任意に許可できる広告動作の解析については、次の項目をご覧ください。</p>
           <p>この停止は koyotap.com のページに関するものです。Android・iOS アプリ、GamePix・GameDistribution 等の別配信先は、各サービスとアプリ固有のポリシーをご確認ください。</p>
 
           <p>ブラウザゲームには、Google の H5 ゲーム広告を利用した起動前の広告枠を準備しています。本番配信は停止しており、サイト承認と必要な同意・配信設定を確認した後に有効化します。明示的なテストモードでは、収益が発生しない Google の模擬広告を表示します。</p>
@@ -99,6 +99,8 @@
           <p>合同会社KoyoTapは、ゲームの改善とXの投稿からの流入の把握に利用します。送信先の Google LLC は、米国を含む各国で処理することがあります。送信する情報にはCookieで識別されるブラウザ、端末・ブラウザ情報、接続情報、閲覧したゲーム、Xの流入・投稿識別子、プレイ開始が含まれます。広告用の識別・パーソナライズはこの機能で利用しません。<a href="https://policies.google.com/technologies/partner-sites?hl=ja">Googleによるデータ利用</a>。</p>
           <p>GA4の保持設定はイベントデータ2か月、ユーザーデータ14か月です。新しいアクティビティでユーザーデータの保持期間は更新されます。ゲーム内の「解析設定」からいつでも停止でき、以後の送信を止めてこの機能の解析Cookieを削除します。送信済みデータについては下記の窓口にご連絡ください。</p>
           <p>「受信トレイの審判」では、結果画面の表示と再挑戦も計測します。ゲーム内のメール本文や個別の選択は送信しません。</p>
+          <p>ゲームの動作改善のため、解析を許可した場合に限り、Google アナリティクスへゲーム名、広告の種類と枠、リクエスト、画面内への表示、在庫切れ、エラーの区分を送ります。表示は端末での動作を示し、収益の発生を意味しません。広告の許可だけで解析が有効になることはありません。</p>
+          <p>「解析設定」があるゲームでは、その設定に従います。それ以外の <code>/browser_play/</code> と <code>/play/</code> のゲームでは「広告設定・外部送信」から18歳以上の方が広告動作の解析を個別に許可できます。初期設定はオフです。この選択は同じ設定を持つゲーム間で最長180日間共有されます。許可するとGoogle アナリティクスが専用のCookieを使用し、上記の端末情報等も処理します。同じ画面でオフにすると以後の計測を止め、専用のCookieを削除します。</p>
           <h3 id="web-ads-ja">ブラウザゲームの広告と外部送信</h3>
           <p>合同会社KoyoTapは、ゲームの運営費を賄うため、画面下部と再プレイ時にPlaygamaの非パーソナライズ広告を表示することがあります。Google アナリティクスの許可は別の選択です。日本の時間帯の端末で接続国を確認するため、<a href="https://country.is/" target="_blank" rel="noopener noreferrer">Country.is（Line of Flight）</a>にIPアドレス、ブラウザ情報、接続元ドメインが伝わります。判定用の通信ではCookieとページのパスを送らず、国コードだけを参照します。</p>
           <p>日本の時間帯かつ接続国が日本と確認できた場合は広告を自動でリクエストします。韓国を含むその他の地域や判定できない場合は、18歳以上でこのページで広告に同意した場合のみリクエストします。広告を拒否しても遊べます。未成年と申告した場合やブラウザがGPC・DNTの拒否信号を送る場合は配信しません。</p>
@@ -147,7 +149,7 @@
 
           <h2>Third-party services</h2>
           <p>The Services may use third-party services such as advertising, analytics, crash reporting, and app distribution platforms. Information collected by those services is handled in accordance with each provider's own privacy policy.</p>
-          <p>Optional analytics on our corporate pages, <code>/play/</code>, and pre-registration page, and Google AdSense loading on the home page and games catalog, are paused. Previously saved analytics permission does not start Google Analytics on the current pages. These pages remove the known properties' analytics cookies where browser access permits. This does not delete records previously sent to Google or information a hosting provider processes in ordinary network requests.</p>
+          <p>Our corporate pages, <code>/play/</code> and pre-registration pages have paused their previous page and gameplay analytics. They ignore old permissions and remove those analytics cookies where possible. Existing records and ordinary hosting logs remain. Google AdSense remains paused on the home page and games catalog. Optional ad diagnostics in games are described below.</p>
           <p>This pause concerns pages on koyotap.com. Android and iOS apps and distribution through GamePix, GameDistribution, or other platforms have separate app and service privacy notices.</p>
 
           <p>Our browser games include startup placements for Google's H5 Games Ads. Live delivery remains disabled until site approval and the required consent and serving settings are confirmed. Explicit test mode displays Google's simulated ads without earning revenue.</p>
@@ -156,6 +158,8 @@
           <p>Some games under <code>/browser_play/</code> load Google Analytics when you select the 18-or-older age range and explicitly allow analytics. Your choice does not affect gameplay. Your browser keeps the choice for up to 180 days. We do not request your date of birth or send your age selection to Google.</p>
           <p>KoyoTap LLC uses this information to improve our games and understand traffic from X posts. Google LLC receives the data and may process it in countries including the United States. The data includes cookie-based browser identifiers, device and browser information, connection information, the game visited, X referral and post labels, and whether play began. This feature does not use advertising identification or personalised ads. See <a href="https://policies.google.com/technologies/partner-sites?hl=en">how Google uses this information</a>.</p>
           <p>Inbox Judge also measures whether a result screen was shown or a player retried. The in-game messages and individual decisions are not sent.</p>
+          <p>With analytics permission, we send Google Analytics the game, ad format and placement, requests, on-screen views, no fill and error categories to improve game performance. On-screen views do not establish earnings. Agreeing to ads alone never enables analytics.</p>
+          <p>Games with an Analytics control follow that choice. In other games under <code>/browser_play/</code> and <code>/play/</code>, visitors aged 18 or older can separately opt in to ad analytics in Ad privacy. It is off by default. The choice applies to games with this option for up to 180 days in this browser. With permission, Google Analytics uses dedicated cookies and processes device information as described above. Turn it off in the same menu to stop collection and clear these cookies.</p>
           <h3 id="web-ads-en">Browser game ads and data sharing</h3>
           <p>KoyoTap LLC funds its games with non-personalized Playgama banners and ads on replay. Analytics is a separate choice. For devices set to Japan time, <a href="https://country.is/" target="_blank" rel="noopener noreferrer">Country.is (Line of Flight)</a> receives the IP address, browser details and site origin to determine the connection country. This lookup sends no cookies or page path. We use only the country code.</p>
           <p>We request ads automatically only when both the time zone and the connection country indicate Japan. Elsewhere, including South Korea, or if the country is uncertain, we first ask players to confirm that they are at least 18 and agree to ads on the page. You can play without ads. A recorded minor status, GPC or Do Not Track disables ads.</p>
