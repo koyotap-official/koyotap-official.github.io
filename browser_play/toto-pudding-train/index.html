@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f1e5">
+  <title>プリン電車 | TOTO</title>
+  <meta name="description" content="皿を左右にドラッグ。揺れるプリンを落とさず運ぼう。">
+  <link rel="canonical" href="https://koyotap.com/browser_play/toto-pudding-train/">
+  <meta property="og:title" content="Pudding on the Train | TOTO">
+  <meta property="og:description" content="Drag the plate left and right to keep the pudding from sliding off.">
+  <meta property="og:url" content="https://koyotap.com/browser_play/toto-pudding-train/">
+  <meta property="og:image" content="https://koyotap.com/browser_play/toto-pudding-train/poster.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/toto-week-20261217/arcade.css">
+<script defer src="/assets/game-placements.js?v=20261216-1"></script>
+</head>
+<body data-toto-game="pudding-train">
+  <main class="arcade" data-game="toto-pudding-train" data-phase="ready">
+    <header class="navigation">
+      <span class="brand">TOTO</span>
+      <div class="settings">
+        <select id="language" aria-label="言語">
+          <option value="ja" lang="ja">日本語</option>
+          <option value="en" lang="en">EN</option>
+          <option value="ko" lang="ko">한국어</option>
+        </select>
+        <button id="sound" class="sound" type="button" aria-pressed="false">♪</button>
+      </div>
+    </header>
+
+    <section id="catalog" class="catalog" hidden>
+      <h1 id="catalog-title"></h1>
+      <ul id="games" class="games"></ul>
+    </section>
+
+    <section id="game" class="game" hidden>
+      <div class="heading">
+        <h1 id="title"></h1>
+        <p id="hint"></p>
+      </div>
+      <div id="board" class="board" tabindex="0" aria-labelledby="title" aria-describedby="hint">
+        <div id="stage" class="stage"></div>
+        <p id="render-error" class="render-error" hidden></p>
+      </div>
+      <div class="controls">
+        <button id="start" class="primary" type="button"></button>
+        <section id="result" class="result" data-kt-result aria-live="polite" hidden>
+          <div class="result-text">
+            <span id="result-label"></span>
+            <strong id="score"></strong>
+          </div>
+          <div class="result-controls">
+            <button id="again" class="primary" type="button" data-kt-retry></button>
+            <button id="save" class="secondary" type="button"></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/assets/toto-week-20261217/arcade.mjs"></script>
+</body>
+</html>
