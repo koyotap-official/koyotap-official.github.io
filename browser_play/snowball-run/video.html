@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Big Can You Roll It? · Gameplay</title>
+<style>
+:root { color-scheme: light; background:#f4efe6; color:#292520; font:16px system-ui,sans-serif }
+body { margin:0; padding:12px; text-align:center; display:grid; justify-items:center; gap:10px }
+h1 { font:700 23px system-ui,sans-serif; margin:0 }
+video { display:block; height:min(75vh,760px); max-width:100%; background:#f4efe6; }
+a, button { color:inherit; font:inherit }
+.links { display:flex; gap:18px; justify-content:center; flex-wrap:wrap }
+</style>
+<nav class="links"><a href="?lang=ja">日本語</a><a href="?lang=en">English</a><a href="?lang=ko">한국어</a></nav><h1>How Big Can You Roll It?</h1>
+<video aria-label="How Big Can You Roll It? gameplay" controls playsinline preload="metadata" poster="poster.jpg"></video>
+<nav class="links"><a id="play" href="./?lang=en">Play</a></nav>
+<script>const q=new URLSearchParams(location.search).get("lang"),l=["ja","ko"].includes(q)?q:"en";document.documentElement.lang=l;const heading={"ja":"雪玉、どこまで大きくなる？","en":"How Big Can You Roll It?","ko":"눈덩이, 어디까지 커질까?"}[l];document.title=heading;document.querySelector("h1").textContent=heading;const movie=document.querySelector("video"),suffix=l==="en"?"":"-"+l;movie.poster="poster"+suffix+".jpg";movie.src="gameplay"+suffix+".mp4";movie.setAttribute("aria-label",heading);const play=document.querySelector("#play");play.href="./?lang="+l;play.textContent={en:"Play",ja:"遊んでみる",ko:"게임 시작"}[l];</script></body>
+</html>
