@@ -83,13 +83,16 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var saved = /^(ja|en)$/.test(requested) ? requested : localStorage.getItem("koyotap-lang");
           var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
         } catch (e) { /* keep Japanese as the first-paint default */ }
       })();
     </script>
+    <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
   </head>
 
   <body class="play-body">
@@ -161,7 +164,6 @@
         <div class="play-controls">
           <p data-l="ja" lang="ja">横に動かし、指を離すと落ちる。崩さず高く積もう。</p>
           <p data-l="en" lang="en">Slide to aim and release to drop. Build higher without toppling the tower.</p>
-          <a href="../block-crush/" data-preserve-utm><span data-l="ja" lang="ja">Block Crushも遊ぶ →</span><span data-l="en" lang="en">Play Block Crush →</span></a>
         </div>
 
         <section class="play-seo-copy play-seo-copy--detail" aria-labelledby="tall-tales-about-title">
@@ -193,7 +195,30 @@
             </div>
           </div>
         </dialog>
-        <p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
+        <!-- portal:tips -->
+<div class="kt-extra">
+    <section id="tips" class="kt-block " aria-labelledby="tips-title">
+  <div class="kt-heading"><h2 id="tips-title"><span data-l="ja" lang="ja">遊びのコツ</span><span data-l="en" lang="en">Playing tips</span></h2></div>
+  <p><span data-l="ja" lang="ja">最初の数文字は、上に平らな面を作るつもりで置こう。幅の広い文字が来たら、左右のはみ出しを同じくらいに。</span><span data-l="en" lang="en">Use the first few words to build a flat top. When a wide word comes along, let it overhang by about the same amount on either side.</span></p>
+
+    <h3><span data-l="ja" lang="ja">もう一歩</span><span data-l="en" lang="en">Try this next</span></h3>
+    <p><span data-l="ja" lang="ja">塔が傾いたら、次の文字を落とす前に一呼吸。足元とてっぺんのずれを見て、傾きと反対側に重さを戻してみよう。</span><span data-l="en" lang="en">When the tower leans, pause before dropping the next word. Compare the top with the base, then shift some weight to the opposite side.</span></p>
+</section>
+    <section id="next-games" class="kt-block " aria-labelledby="next-games-title">
+  <div class="kt-heading"><h2 id="next-games-title"><span data-l="ja" lang="ja">次に遊ぶ</span><span data-l="en" lang="en">Play next</span></h2><a href="/play/#words" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">ことば</span><span data-l="en" lang="en">Words</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <p><span data-l="ja" lang="ja">今度は本当に「締切を延ばす」に挑戦。</span><span data-l="en" lang="en">Try stretching a deadline in the most literal way.</span></p><ul class="kt-grid kt-compact kt-two"><li><a class="kt-tile" href="/play/idiom-lab/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:1;--y:2"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">ことばの実験室</span><span data-l="en" lang="en">Idiom Lab</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/browser_play/pudding-stack/" data-follow-site-language>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:0;--y:0"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">プリンを積む</span><span data-l="en" lang="en">Stack pudding</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+
+  </div>
+<!-- /portal:tips -->
+<p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
       </div>
     </main>
 
@@ -208,7 +233,7 @@
       </div>
     </footer>
 
-    <script src="../../assets/site.js?v=play-20260914-consent-1"></script>
+    <script src="../../assets/site.js?v=portal-1"></script>
     <script src="../../assets/analytics.js?v=legal-20261026-1"></script>
     <script src="../../assets/play.js?v=h5-20261109-1"></script>
   </body>

@@ -95,8 +95,10 @@
         .play-frame-shell:fullscreen, .play-frame-shell--fallback-fullscreen { border-radius: 0; }
       }
     </style>
-<script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var saved=localStorage.getItem('koyotap-lang');var lang=q?(q==='ja'?'ja':'en'):(saved==='en'?'en':String(navigator.language||'').toLowerCase().indexOf('ja')===0?'ja':'en');document.documentElement.setAttribute('data-lang',lang);document.documentElement.lang=lang;}catch(e){}})();</script>
-</head>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var saved=localStorage.getItem('koyotap-lang');var lang=q?(q==='ja'?'ja':'en'):(saved==='en'||saved==='ja'?saved:String(navigator.language||'').toLowerCase().indexOf('ja')===0?'ja':'en');document.documentElement.setAttribute('data-lang',lang);document.documentElement.lang=lang;}catch(e){}})();</script>
+  <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
+  </head>
 <body class="play-body">
     <header class="site-header">
       <div class="container nav">
@@ -127,6 +129,36 @@
 <div class="play-frame-wrap" data-game-frame-wrap hidden><div class="play-frame-toolbar"><button type="button" data-game-fullscreen><span data-l="ja">全画面</span><span data-l="en">Fullscreen</span></button><button class="play-retry" type="button" data-game-retry hidden><span data-l="ja">再試行</span><span data-l="en">Try again</span></button></div><div class="play-frame-shell" data-game-frame-shell><iframe data-game-frame title="Pottery Atelier: a free pottery studio" loading="lazy" allow="fullscreen; autoplay" referrerpolicy="strict-origin-when-cross-origin" tabindex="0"></iframe></div><p class="play-status" data-game-status role="status" aria-live="polite" hidden></p></div></div>
 <div class="play-controls"><p data-l="ja">スマホでは指の少し上が作業位置です。壺の周りをドラッグで回転、2本指で拡大。</p><p data-l="en">On touchscreens, work just above your finger. Drag around the pot to turn; pinch to zoom.</p><a href="./game/?lang=ja&game=pottery&v=craft-studio-20261108-v9" data-l="ja">ゲーム画面だけ開く →</a><a href="./game/?lang=en&game=pottery&v=craft-studio-20261108-v9" data-l="en">Open game only →</a></div>
 <section class="play-seo-copy play-seo-copy--detail" aria-labelledby="craft-studio-about"><h2 id="craft-studio-about"><span data-l="ja">遊び方</span><span data-l="en">How to play</span></h2><ul><li data-l="ja">道具を選び、壺をドラッグして好きな形に。「ふくらみ・くびれ」は器の右半分で操作します。</li><li data-l="en">Choose a tool and drag the clay into your own shape. Use the right half for side shaping.</li><li data-l="ja">画面上の色とサイズのゲージで、筆の太さや飾りの大きさを調整。筆で自由に塗れます。12種類の飾りも楽しめます。</li><li data-l="en">Use the color and size sliders to adjust your brush or ornaments. Paint by hand and add any of 12 ornament shapes.</li><li data-l="ja">周りをドラッグで回転。2本指や＋・−で拡大縮小。完成したら名前をつけて撮影し、作品棚へ。</li><li data-l="en">Drag around the pot to turn. Pinch or use + and − to zoom. Finish, name, and photograph your creation for your local shelf.</li></ul></section>
+<!-- portal:tips -->
+<div class="kt-extra">
+    <section id="tips" class="kt-block " aria-labelledby="tips-title">
+  <div class="kt-heading"><h2 id="tips-title"><span data-l="ja" lang="ja">遊びのコツ</span><span data-l="en" lang="en">Playing tips</span></h2></div>
+  <p><span data-l="ja" lang="ja">丸い壺を作るなら、右半分の真ん中をふくらませよう。口の少し下をくびれさせると、同じ高さでも花瓶らしい形に。器の外をドラッグすると、形を変えずに裏側を見られるよ。</span><span data-l="en" lang="en">For a round pot, pull out the middle of the right side. Pinch just below the lip to turn the same height into a vase. Drag outside the clay to check the back without changing the shape.</span></p>
+    <div class="kt-examples"><figure>
+      <img src="/assets/catalog/pot-fine.jpg" width="390" height="844" loading="lazy" alt="">
+      <figcaption><span data-l="ja" lang="ja">細い筆で白い線を一筋</span><span data-l="en" lang="en">A fine white stripe</span></figcaption>
+    </figure>
+<figure>
+      <img src="/assets/catalog/pot-bold.jpg" width="390" height="844" loading="lazy" alt="">
+      <figcaption><span data-l="ja" lang="ja">太い筆で青を重ねる</span><span data-l="en" lang="en">A broad stroke of blue</span></figcaption>
+    </figure></div>
+    <h3><span data-l="ja" lang="ja">もう一歩</span><span data-l="en" lang="en">Try this next</span></h3>
+    <p><span data-l="ja" lang="ja">細い筆で一筋引き、太い筆で隣を塗ってみよう。土の色を少し残すと、模様の輪郭がくっきり。</span><span data-l="en" lang="en">Draw a fine stripe and add a broad patch beside it. Leave a little bare clay to make the shapes stand out.</span></p>
+</section>
+    <section id="next-games" class="kt-block " aria-labelledby="next-games-title">
+  <div class="kt-heading"><h2 id="next-games-title"><span data-l="ja" lang="ja">次に遊ぶ</span><span data-l="en" lang="en">Play next</span></h2><a href="/play/#make" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">つくる</span><span data-l="en" lang="en">Create</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <p><span data-l="ja" lang="ja">筆の次はチョコペンで、短いメッセージを。</span><span data-l="en" lang="en">Trade your brush for a piping bag and write a message.</span></p><ul class="kt-grid kt-compact kt-two"><li><a class="kt-tile" href="/play/cake-lettering/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:0;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">ケーキの文字入れ</span><span data-l="en" lang="en">Cake Lettering</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/color-sculptures/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Color Sculptures</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+    <p class="kt-revision"><time datetime="2026-11-08">2026.11.08</time> <span data-l="ja" lang="ja">ろくろ工房で、細い筆を使った絵付けができるようになりました。</span><span data-l="en" lang="en">Pottery Atelier now has a finer brush for painting details.</span></p>
+  </div>
+<!-- /portal:tips -->
 <p class="play-footer-note"><a href="../../privacy-policy.html"><span data-l="ja">プライバシーポリシー</span><span data-l="en">Privacy Policy</span></a></p>
 </div></main>
     <footer class="site-footer">
@@ -139,5 +171,5 @@
         </div>
       </div>
     </footer>
-<script src="../../assets/site.js?v=play-20260914-consent-1"></script><script src="../../assets/analytics.js?v=legal-20261026-1"></script><script src="../../assets/play.js?v=h5-20261109-1"></script>
+<script src="../../assets/site.js?v=portal-1"></script><script src="../../assets/analytics.js?v=legal-20261026-1"></script><script src="../../assets/play.js?v=h5-20261109-1"></script>
 </body></html>

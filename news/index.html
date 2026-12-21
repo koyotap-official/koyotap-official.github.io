@@ -21,13 +21,16 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var saved = /^(ja|en)$/.test(requested) ? requested : localStorage.getItem("koyotap-lang");
           var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
         } catch (e) { /* keep the markup default (ja) */ }
       })();
     </script>
+    <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
   </head>
 
   <body>
@@ -69,6 +72,14 @@
         </div>
       </section>
 
+      <div class="container kt-news"><!-- portal:updates -->
+<section id="game-updates" class="kt-block " aria-labelledby="game-updates-title">
+  <div class="kt-heading"><h2 id="game-updates-title"><span data-l="ja" lang="ja">ゲームの更新情報</span><span data-l="en" lang="en">Game updates</span></h2></div>
+  <ul class="kt-log"><li><a href="/play/#short-games" data-preserve-utm data-follow-site-language><time datetime="2026-12-04">2026.12.04</time><span><span data-l="ja" lang="ja">プリン、チーズ、マシュマロの3作を追加。遊び終えたら次の一作を選べます。</span><span data-l="en" lang="en">Three quick games joined the collection. Pick another one from the results screen.</span></span><span class="kt-arrow" aria-hidden="true">→</span></a></li>
+<li><a href="/play/cake-lettering/" data-follow-site-language data-preserve-utm><time datetime="2026-11-08">2026.11.08</time><span><span data-l="ja" lang="ja">ケーキの文字入れで、チョコペンの太さや飾りを選べるようになりました。</span><span data-l="en" lang="en">Cake Lettering lets you choose your piping width and decorations.</span></span><span class="kt-arrow" aria-hidden="true">→</span></a></li>
+<li><a href="/play/craft-studio/" data-follow-site-language data-preserve-utm><time datetime="2026-11-08">2026.11.08</time><span><span data-l="ja" lang="ja">ろくろ工房で、細い筆を使った絵付けができるようになりました。</span><span data-l="en" lang="en">Pottery Atelier now has a finer brush for painting details.</span></span><span class="kt-arrow" aria-hidden="true">→</span></a></li></ul>
+</section>
+<!-- /portal:updates --></div>
       <section class="section" aria-label="記事一覧">
         <div class="container">
           <ul class="news-list">
@@ -121,7 +132,7 @@
       </div>
     </footer>
 
-    <script src="../assets/site.js?v=news-20260930-1"></script>
+    <script src="../assets/site.js?v=portal-1"></script>
     <script src="../assets/analytics.js?v=legal-20261026-1"></script>
   </body>
 </html>

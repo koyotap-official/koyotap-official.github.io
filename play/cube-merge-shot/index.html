@@ -58,13 +58,16 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var saved = /^(ja|en)$/.test(requested) ? requested : localStorage.getItem("koyotap-lang");
           var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
         } catch (e) { /* keep Japanese as the first-paint default */ }
       })();
     </script>
+    <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
   </head>
 
   <body class="play-body">
@@ -139,7 +142,6 @@
         <div class="play-controls">
           <p data-l="ja" lang="ja">左右に狙いを定めてキューブを撃ち、同じ数字を合体させます。</p>
           <p data-l="en" lang="en">Aim left or right, shoot cubes, and merge matching numbers.</p>
-          <a href="../block-crush/" data-preserve-utm><span data-l="ja" lang="ja">Block Crushも遊ぶ →</span><span data-l="en" lang="en">Play Block Crush →</span></a>
         </div>
 
         <section class="play-seo-copy play-seo-copy--detail" aria-labelledby="cube-merge-about-title">
@@ -171,7 +173,30 @@
             </div>
           </div>
         </dialog>
-        <p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
+        <!-- portal:tips -->
+<div class="kt-extra">
+    <section id="tips" class="kt-block " aria-labelledby="tips-title">
+  <div class="kt-heading"><h2 id="tips-title"><span data-l="ja" lang="ja">遊びのコツ</span><span data-l="en" lang="en">Playing tips</span></h2></div>
+  <p><span data-l="ja" lang="ja">撃つ前に、同じ数字が手前から見える位置を探そう。別のキューブが間にあるなら、左右に動いて通り道を変えてみて。</span><span data-l="en" lang="en">Look for a clear path to the matching number before firing. If another cube blocks the way, slide sideways to open a lane.</span></p>
+
+    <h3><span data-l="ja" lang="ja">もう一歩</span><span data-l="en" lang="en">Try this next</span></h3>
+    <p><span data-l="ja" lang="ja">2と2をくっつけるときは、近くに4がある場所を狙ってみよう。合体したあと、もう一度同じ数字が隣り合う形を作れるよ。</span><span data-l="en" lang="en">When combining two 2s, aim near a 4. The new cube will have a matching neighbor ready for another merge.</span></p>
+</section>
+    <section id="next-games" class="kt-block " aria-labelledby="next-games-title">
+  <div class="kt-heading"><h2 id="next-games-title"><span data-l="ja" lang="ja">次に遊ぶ</span><span data-l="en" lang="en">Play next</span></h2><a href="/play/#puzzles" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">パズル</span><span data-l="en" lang="en">Puzzles</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <p><span data-l="ja" lang="ja">同じ数字をそろえたら、次は同じ魚を3匹。</span><span data-l="en" lang="en">Trade matching numbers for trios of fish.</span></p><ul class="kt-grid kt-compact kt-two"><li><a class="kt-tile" href="/play/little-fish-trios/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:2"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Little Fish Trios</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/color-sculptures/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Color Sculptures</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+
+  </div>
+<!-- /portal:tips -->
+<p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
       </div>
     </main>
 
@@ -186,7 +211,7 @@
       </div>
     </footer>
 
-    <script src="../../assets/site.js?v=play-20260914-consent-1"></script>
+    <script src="../../assets/site.js?v=portal-1"></script>
     <script src="../../assets/analytics.js?v=legal-20261026-1"></script>
     <script src="../../assets/play.js?v=h5-20261109-1"></script>
   </body>

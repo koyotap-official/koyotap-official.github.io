@@ -21,120 +21,137 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://koyotap.com/#organization",
-            "name": "KoyoTap",
-            "url": "https://koyotap.com/",
-            "logo": "https://koyotap.com/assets/koyotap-logo.svg",
-            "email": "mailto:contact@koyotap.com",
-            "sameAs": [
-              "https://play.google.com/store/apps/developer?id=KoyoTap",
-              "https://x.com/KoyoTap",
-              "https://www.youtube.com/@KoyoTap",
-              "https://www.instagram.com/koyotap_official/"
-            ],
-            "founder": {
-              "@type": "Person",
-              "name": "Ryuga Yamauchi",
-              "alternateName": "山内 龍我"
-            }
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://koyotap.com/#website",
-            "url": "https://koyotap.com/",
-            "name": "KoyoTap",
-            "publisher": {
-              "@id": "https://koyotap.com/#organization"
-            },
-            "inLanguage": [
-              "ja",
-              "en"
-            ]
-          },
-          {
-            "@type": "ItemList",
-            "@id": "https://koyotap.com/#quick-games",
-            "name": "KoyoTap Quick Games",
-            "itemListElement": [
-              {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Stack pudding / プリンを積む",
-                "url": "https://koyotap.com/browser_play/pudding-stack/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "Stretch cheese / チーズを伸ばす",
-                "url": "https://koyotap.com/browser_play/cheese-pull/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 3,
-                "name": "Toast a marshmallow / マシュマロを焼く",
-                "url": "https://koyotap.com/browser_play/marshmallow-roast/"
-              }
-            ]
-          },
-          {
-            "@type": "ItemList",
-            "@id": "https://koyotap.com/#games",
-            "name": "KoyoTap games",
-            "itemListElement": [
-              {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Block Crush",
-                "url": "https://koyotap.com/play/block-crush/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "GlowLine Pipes",
-                "url": "https://koyotap.com/play/glowline-pipes/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 3,
-                "name": "Cube Merge Shot",
-                "url": "https://koyotap.com/play/cube-merge-shot/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 4,
-                "name": "Coin Tray Merge",
-                "url": "https://play.google.com/store/apps/details?id=com.koyotap.cointraymerge"
-              },
-              {
-                "@type": "ListItem",
-                "position": 5,
-                "name": "雨やどり喫茶",
-                "url": "https://play.google.com/store/apps/details?id=com.koyotap.rainsheltercafe"
-              }
-            ]
-          }
-        ]
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://koyotap.com/#organization",
+      "name": "KoyoTap",
+      "url": "https://koyotap.com/",
+      "logo": "https://koyotap.com/assets/koyotap-logo.svg",
+      "email": "mailto:contact@koyotap.com",
+      "sameAs": [
+        "https://play.google.com/store/apps/developer?id=KoyoTap",
+        "https://x.com/KoyoTap",
+        "https://www.youtube.com/@KoyoTap",
+        "https://www.instagram.com/koyotap_official/"
+      ],
+      "founder": {
+        "@type": "Person",
+        "name": "Ryuga Yamauchi",
+        "alternateName": "山内 龍我"
       }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://koyotap.com/#website",
+      "url": "https://koyotap.com/",
+      "name": "KoyoTap",
+      "publisher": {
+        "@id": "https://koyotap.com/#organization"
+      },
+      "inLanguage": [
+        "ja",
+        "en"
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://koyotap.com/#quick-games",
+      "name": "KoyoTap Quick Games",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "プリンを積む / Stack pudding",
+          "url": "https://koyotap.com/browser_play/pudding-stack/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "チーズを伸ばす / Stretch cheese",
+          "url": "https://koyotap.com/browser_play/cheese-pull/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "マシュマロ、うまくやける？ / Toast a marshmallow",
+          "url": "https://koyotap.com/browser_play/marshmallow-roast/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://koyotap.com/#games",
+      "name": "KoyoTap games",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ろくろ工房 / Pottery Atelier",
+          "url": "https://koyotap.com/play/craft-studio/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "話を盛る / Tall Tales",
+          "url": "https://koyotap.com/play/tall-tales/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Little Fish Trios",
+          "url": "https://koyotap.com/play/little-fish-trios/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Glowline Pipes",
+          "url": "https://play.google.com/store/apps/details?id=com.koyotap.glowlinepipes"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Block Crush",
+          "url": "https://play.google.com/store/apps/details?id=com.koyotap.blockcrush"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Cube Merge Shot",
+          "url": "https://play.google.com/store/apps/details?id=com.koyotap.cubemergeshot"
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "name": "Coin Tray Merge",
+          "url": "https://play.google.com/store/apps/details?id=com.koyotap.cointraymerge"
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "name": "雨やどり喫茶 / Rain Shelter Café",
+          "url": "https://play.google.com/store/apps/details?id=com.koyotap.rainsheltercafe"
+        }
+      ]
+    }
+  ]
+}
     </script>
 
     <link rel="icon" href="assets/koyotap-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon-v2.png">
     <meta name="apple-mobile-web-app-title" content="KoyoTap">
     <link rel="stylesheet" href="assets/site.css?v=details-20261104-1">
-    <link rel="stylesheet" href="assets/short-game-catalog.css?v=1">
-    <link rel="stylesheet" href="assets/home-play.css?v=1">
     <script src="assets/store-links.js?v=catalog-20261031-1"></script>
 
     <script>
       // Resolve the display language before first paint to avoid a flash of both languages.
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var saved = /^(ja|en)$/.test(requested) ? requested : localStorage.getItem("koyotap-lang");
           var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
@@ -153,6 +170,8 @@
         window.addEventListener("hashchange", followDetailLink);
       })();
     </script>
+    <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
   </head>
 
   <body class="home-page">
@@ -185,156 +204,100 @@
     </header>
 
     <main>
-      <!-- ============================== hero ============================== -->
-      <section class="hero home-play-hero">
-        <div class="container hero-grid">
-          <div>
-            <h1>
-              <span data-l="ja" lang="ja">ブラウザですぐ遊べる<br>KoyoTapのゲーム</span>
-              <span data-l="en" lang="en">Play KoyoTap games<br>in your browser</span>
-            </h1>
-            <p class="lead" data-l="ja" lang="ja">ダウンロードや登録は不要です。</p>
-            <p class="lead" data-l="en" lang="en">No downloads or sign-up needed.</p>
-            <div class="actions hero-actions">
-              <a class="button button--primary" href="play/" data-preserve-utm>
-                <span data-l="ja" lang="ja">ゲーム一覧</span><span data-l="en" lang="en">All games</span>
-              </a>
-              <a class="button" href="https://play.google.com/store/apps/developer?id=KoyoTap">
-                Google Play<span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-
-          <div class="hero-art" aria-hidden="true">
-            <svg viewBox="-16 -20 404 410">
-              <g class="tile-shape"><rect x="0" y="38" width="168" height="168" rx="50" fill="#2f7bff"/></g>
-              <g class="tile-shape"><rect x="144" y="0" width="168" height="168" rx="50" fill="#ff4a3d"/></g>
-              <g class="tile-shape"><rect x="42" y="202" width="168" height="168" rx="50" fill="#ffd23f"/></g>
-              <g class="tile-shape"><rect x="204" y="160" width="168" height="168" rx="50" fill="#22b573"/></g>
-            </svg>
-          </div>
-        </div>
-      </section>
-
-      <section class="home-quick-games" id="quick-games" aria-labelledby="quick-games-title">
-        <div class="container short-games-section">
-          <h2 id="quick-games-title"><span data-l="ja" lang="ja">ひと遊び</span><span data-l="en" lang="en">Quick games</span></h2>
-          <div class="play-games-grid">
-            <article class="game-card short-game-card">
-              <a class="game-card-link" href="browser_play/pudding-stack/" data-follow-site-language>
-                <div class="game-card-media">
-                  <img src="assets/catalog/short-pudding.jpg" width="512" height="288" alt="" fetchpriority="high" decoding="async">
-                </div>
-                <div class="game-card-body">
-                  <h3><span data-l="ja" lang="ja">プリンを積む</span><span data-l="en" lang="en">Stack pudding</span><span aria-hidden="true">→</span></h3>
-                  <p data-l="ja" lang="ja">60秒で、何段積める？</p>
-                  <p data-l="en" lang="en">How high can you stack in 60 seconds?</p>
-                </div>
-              </a>
-            </article>
-            <article class="game-card short-game-card">
-              <a class="game-card-link" href="browser_play/cheese-pull/" data-follow-site-language>
-                <div class="game-card-media">
-                  <img src="assets/catalog/short-cheese.jpg" width="512" height="288" alt="" loading="lazy" decoding="async">
-                </div>
-                <div class="game-card-body">
-                  <h3><span data-l="ja" lang="ja">チーズを伸ばす</span><span data-l="en" lang="en">Stretch cheese</span><span aria-hidden="true">→</span></h3>
-                  <p data-l="ja" lang="ja">切れるまで、どこまで伸ばせる？</p>
-                  <p data-l="en" lang="en">How far can you pull before it snaps?</p>
-                </div>
-              </a>
-            </article>
-            <article class="game-card short-game-card">
-              <a class="game-card-link" href="browser_play/marshmallow-roast/" data-follow-site-language>
-                <div class="game-card-media">
-                  <img src="assets/catalog/short-marshmallow.jpg" width="512" height="288" alt="" loading="lazy" decoding="async">
-                </div>
-                <div class="game-card-body">
-                  <h3><span data-l="ja" lang="ja">マシュマロを焼く</span><span data-l="en" lang="en">Toast a marshmallow</span><span aria-hidden="true">→</span></h3>
-                  <p data-l="ja" lang="ja">こんがり焼いて、中をのぞいてみよう。</p>
-                  <p data-l="en" lang="en">Toast it golden, then peek inside.</p>
-                </div>
-              </a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============================== games ============================== -->
-      <section class="section section--alt" id="games" aria-labelledby="games-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">KoyoTap Play</p>
-            <h2 id="games-title"><span data-l="ja" lang="ja">遊べるゲーム</span><span data-l="en" lang="en">Games to play</span></h2>
-            <p data-l="ja" lang="ja">ブラウザ版とアプリ版を公開しています。</p>
-            <p data-l="en" lang="en">Browser games and mobile apps.</p>
-          </div>
-          <div class="home-games-grid">
-            <article class="home-game-card" aria-labelledby="home-block-crush-title">
-              <img class="home-game-icon" src="assets/home/block-crush.webp" width="64" height="64" alt="" loading="lazy">
-              <div class="home-game-copy">
-                <h3 id="home-block-crush-title"><a href="play/block-crush/" data-preserve-utm>Block Crush</a></h3>
-                <p data-l="ja" lang="ja">ラインをそろえて消す。</p>
-                <p data-l="en" lang="en">Place blocks and clear complete lines.</p>
-              </div>
-              <div class="home-game-actions">
-                <a class="button button--play" href="play/block-crush/" data-preserve-utm><span data-l="ja" lang="ja">ブラウザで遊ぶ</span><span data-l="en" lang="en">Play in browser</span></a>
-                <a class="button" href="https://play.google.com/store/apps/details?id=com.koyotap.blockcrush" data-game-store="block-crush" title="Google Play"><span data-l="ja" lang="ja">ストアで遊ぶ</span><span data-l="en" lang="en">Play on Google Play</span><span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
-            <article class="home-game-card" aria-labelledby="home-glowline-pipes-title">
-              <img class="home-game-icon" src="assets/home/glowline-pipes.webp" width="64" height="64" alt="" loading="lazy">
-              <div class="home-game-copy">
-                <h3 id="home-glowline-pipes-title"><a href="play/glowline-pipes/" data-preserve-utm>GlowLine Pipes</a></h3>
-                <p data-l="ja" lang="ja">光をつなぐパイプパズル。</p>
-                <p data-l="en" lang="en">Rotate the pipes and connect the glow.</p>
-              </div>
-              <div class="home-game-actions">
-                <a class="button button--play" href="play/glowline-pipes/" data-preserve-utm><span data-l="ja" lang="ja">ブラウザで遊ぶ</span><span data-l="en" lang="en">Play in browser</span></a>
-                <a class="button" href="https://play.google.com/store/apps/details?id=com.koyotap.glowlinepipes" data-game-store="glowline-pipes" title="Google Play"><span data-l="ja" lang="ja">ストアで遊ぶ</span><span data-l="en" lang="en">Play on Google Play</span><span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
-            <article class="home-game-card" aria-labelledby="home-cube-merge-shot-title">
-              <img class="home-game-icon" src="assets/home/cube-merge-shot.webp" width="64" height="64" alt="" loading="lazy">
-              <div class="home-game-copy">
-                <h3 id="home-cube-merge-shot-title"><a href="play/cube-merge-shot/" data-preserve-utm>Cube Merge Shot</a></h3>
-                <p data-l="ja" lang="ja">同じ数字を合体させよう。</p>
-                <p data-l="en" lang="en">Merge matching numbers and aim higher.</p>
-              </div>
-              <div class="home-game-actions">
-                <a class="button button--play" href="play/cube-merge-shot/" data-preserve-utm><span data-l="ja" lang="ja">ブラウザで遊ぶ</span><span data-l="en" lang="en">Play in browser</span></a>
-                <a class="button" href="https://play.google.com/store/apps/details?id=com.koyotap.cubemergeshot" data-game-store="cube-merge-shot" title="Google Play"><span data-l="ja" lang="ja">ストアで遊ぶ</span><span data-l="en" lang="en">Play on Google Play</span><span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
-            <article class="home-game-card" data-store-only aria-labelledby="home-coin-tray-merge-title">
-              <img class="home-game-icon" src="assets/home/coin-tray-merge.webp" width="64" height="64" alt="" loading="lazy">
-              <div class="home-game-copy">
-                <h3 id="home-coin-tray-merge-title">Coin Tray Merge</h3>
-                <p data-l="ja" lang="ja">コインを合体して注文をこなす。</p>
-                <p data-l="en" lang="en">Sort and merge coins to fill orders.</p>
-                <p class="game-availability">Google Play</p>
-              </div>
-              <div class="home-game-actions home-game-actions--store-only">
-                <a class="button" href="https://play.google.com/store/apps/details?id=com.koyotap.cointraymerge" data-game-store="coin-tray-merge" title="Google Play"><span data-l="ja" lang="ja">ストアで遊ぶ</span><span data-l="en" lang="en">Play on Google Play</span><span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
-            <article class="home-game-card" data-store-only aria-labelledby="home-rain-shelter-cafe-title">
-              <img class="home-game-icon" src="assets/home/rain-shelter-cafe.webp" width="64" height="64" alt="" loading="lazy">
-              <div class="home-game-copy">
-                <h3 id="home-rain-shelter-cafe-title"><span data-l="ja" lang="ja">雨やどり喫茶</span><span data-l="en" lang="en">Rain Shelter Café</span></h3>
-                <p data-l="ja" lang="ja">食材を合体して、喫茶店を整える。</p>
-                <p data-l="en" lang="en">Merge ingredients and run a forest café.</p>
-                <p class="game-availability">Google Play</p>
-              </div>
-              <div class="home-game-actions home-game-actions--store-only">
-                <a class="button" href="https://play.google.com/store/apps/details?id=com.koyotap.rainsheltercafe" data-game-store="rain-shelter-cafe" title="Google Play"><span data-l="ja" lang="ja">ストアで遊ぶ</span><span data-l="en" lang="en">Play on Google Play</span><span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
-          </div>
-          <p class="section-more"><a class="button" href="play/" data-preserve-utm><span data-l="ja" lang="ja">ゲーム一覧を見る</span><span data-l="en" lang="en">See all games</span><span aria-hidden="true">→</span></a></p>
-        </div>
-      </section>
-
+<!-- portal:gallery -->
+<div class="container kt-portal" id="browse">
+<div class="kt-banner">
+  <div class="kt-banner-copy">
+    <strong>KoyoTap Play</strong>
+    <h1><span data-l="ja" lang="ja">今すぐ遊ぼう</span><span data-l="en" lang="en">Play online</span></h1>
+    <p><span data-l="ja" lang="ja">ダウンロード不要。気になるゲームをタップ。</span><span data-l="en" lang="en">No download needed. Tap a game to play.</span></p>
+    <a class="kt-go" href="/play/" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">ゲーム一覧</span><span data-l="en" lang="en">All games</span> <span class="kt-arrow" aria-hidden="true">→</span></a>
+  </div>
+  <img src="/assets/catalog/hero-v1.webp" width="480" height="208" alt="" fetchpriority="high">
+</div>
+<nav class="kt-nav" aria-label="ゲームを探す / Find a game">
+  <a href="/play/#short-games" data-preserve-utm data-follow-site-language data-genre="short-games"><span data-l="ja" lang="ja">ひと遊び</span><span data-l="en" lang="en">Quick</span></a>
+  <a href="/play/#make" data-preserve-utm data-follow-site-language data-genre="make"><span data-l="ja" lang="ja">つくる</span><span data-l="en" lang="en">Create</span></a>
+  <a href="/play/#words" data-preserve-utm data-follow-site-language data-genre="words"><span data-l="ja" lang="ja">ことば</span><span data-l="en" lang="en">Words</span></a>
+  <a href="/play/#puzzles" data-preserve-utm data-follow-site-language data-genre="puzzles"><span data-l="ja" lang="ja">パズル</span><span data-l="en" lang="en">Puzzles</span></a>
+  <a href="/play/#app-games" data-preserve-utm data-follow-site-language data-genre="app-games"><span data-l="ja" lang="ja">アプリ</span><span data-l="en" lang="en">Apps</span></a>
+  <a href="/play/#guides" data-preserve-utm data-follow-site-language data-genre="guides"><span data-l="ja" lang="ja">遊び方</span><span data-l="en" lang="en">Tips</span></a>
+  <button type="button" class="kt-audio" data-portal-sound hidden aria-pressed="false" aria-label="メニューの効果音 / Menu sounds" title="メニューの効果音 / Menu sounds">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="kt-silent" d="m16 10 5 5m0-5-5 5"/><path class="kt-loud" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+    </svg>
+  </button>
+</nav>
+<section id="games" class="kt-block " aria-labelledby="games-title">
+  <div class="kt-heading"><h2 id="games-title"><span data-l="ja" lang="ja">おすすめ</span><span data-l="en" lang="en">Our picks</span></h2><a href="/play/" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">一覧を見る</span><span data-l="en" lang="en">All games</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <ul class="kt-grid"><li><a class="kt-tile" href="/play/craft-studio/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:1;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">ろくろ工房</span><span data-l="en" lang="en">Pottery Atelier</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/tall-tales/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:0;--y:2"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">話を盛る</span><span data-l="en" lang="en">Tall Tales</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/little-fish-trios/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:2"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Little Fish Trios</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+<section id="quick-games" class="kt-block " aria-labelledby="quick-games-title">
+  <div class="kt-heading"><h2 id="quick-games-title"><span data-l="ja" lang="ja">ひと遊び</span><span data-l="en" lang="en">Quick games</span></h2></div>
+  <ul class="kt-grid kt-compact"><li><a class="kt-tile" href="/browser_play/pudding-stack/" data-follow-site-language>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:0;--y:0"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">プリンを積む</span><span data-l="en" lang="en">Stack pudding</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/browser_play/cheese-pull/" data-follow-site-language>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:1;--y:0"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">チーズを伸ばす</span><span data-l="en" lang="en">Stretch cheese</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/browser_play/marshmallow-roast/" data-follow-site-language>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:0"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">マシュマロ、うまくやける？</span><span data-l="en" lang="en">Toast a marshmallow</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+<section id="app-games" class="kt-block " aria-labelledby="app-games-title">
+  <div class="kt-heading"><h2 id="app-games-title"><span data-l="ja" lang="ja">アプリで遊ぶ</span><span data-l="en" lang="en">Mobile games</span></h2><a href="https://play.google.com/store/apps/developer?id=KoyoTap">Google Play <span class="kt-arrow" aria-hidden="true">↗</span></a></div>
+  <ul class="kt-stores"><li data-store-only>
+    <a href="https://play.google.com/store/apps/details?id=com.koyotap.glowlinepipes" data-game-store="glowline-pipes" title="Google Play">
+      <img src="/assets/home/glowline-pipes.webp" width="48" height="48" loading="lazy" alt="">
+      <span>Glowline Pipes</span><span class="kt-arrow" aria-hidden="true">↗</span>
+    </a>
+  </li>
+<li data-store-only>
+    <a href="https://play.google.com/store/apps/details?id=com.koyotap.blockcrush" data-game-store="block-crush" title="Google Play">
+      <img src="/assets/home/block-crush.webp" width="48" height="48" loading="lazy" alt="">
+      <span>Block Crush</span><span class="kt-arrow" aria-hidden="true">↗</span>
+    </a>
+  </li>
+<li data-store-only>
+    <a href="https://play.google.com/store/apps/details?id=com.koyotap.cubemergeshot" data-game-store="cube-merge-shot" title="Google Play">
+      <img src="/assets/home/cube-merge-shot.webp" width="48" height="48" loading="lazy" alt="">
+      <span>Cube Merge Shot</span><span class="kt-arrow" aria-hidden="true">↗</span>
+    </a>
+  </li>
+<li data-store-only>
+    <a href="https://play.google.com/store/apps/details?id=com.koyotap.cointraymerge" data-game-store="coin-tray-merge" title="Google Play">
+      <img src="/assets/home/coin-tray-merge.webp" width="48" height="48" loading="lazy" alt="">
+      <span>Coin Tray Merge</span><span class="kt-arrow" aria-hidden="true">↗</span>
+    </a>
+  </li>
+<li data-store-only>
+    <a href="https://play.google.com/store/apps/details?id=com.koyotap.rainsheltercafe" data-game-store="rain-shelter-cafe" title="Google Play">
+      <img src="/assets/home/rain-shelter-cafe.webp" width="48" height="48" loading="lazy" alt="">
+      <span><span data-l="ja" lang="ja">雨やどり喫茶</span><span data-l="en" lang="en">Rain Shelter Café</span></span><span class="kt-arrow" aria-hidden="true">↗</span>
+    </a>
+  </li></ul>
+</section>
+<section id="game-updates" class="kt-block " aria-labelledby="game-updates-title">
+  <div class="kt-heading"><h2 id="game-updates-title"><span data-l="ja" lang="ja">ゲームの更新情報</span><span data-l="en" lang="en">Game updates</span></h2><a href="/news/#game-updates" data-preserve-utm><span data-l="ja" lang="ja">すべて見る</span><span data-l="en" lang="en">All updates</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <ul class="kt-log"><li><a href="/play/#short-games" data-preserve-utm data-follow-site-language><time datetime="2026-12-04">2026.12.04</time><span><span data-l="ja" lang="ja">プリン、チーズ、マシュマロの3作を追加。遊び終えたら次の一作を選べます。</span><span data-l="en" lang="en">Three quick games joined the collection. Pick another one from the results screen.</span></span><span class="kt-arrow" aria-hidden="true">→</span></a></li>
+<li><a href="/play/cake-lettering/" data-follow-site-language data-preserve-utm><time datetime="2026-11-08">2026.11.08</time><span><span data-l="ja" lang="ja">ケーキの文字入れで、チョコペンの太さや飾りを選べるようになりました。</span><span data-l="en" lang="en">Cake Lettering lets you choose your piping width and decorations.</span></span><span class="kt-arrow" aria-hidden="true">→</span></a></li></ul>
+</section>
+</div>
+<!-- /portal:gallery -->
       <!-- ============================ press release ====================== -->
       <section class="section" id="news" aria-labelledby="news-title">
         <div class="container">
@@ -515,7 +478,7 @@
       </div>
     </footer>
 
-    <script src="assets/site.js?v=short-games-20261204-1"></script>
+    <script src="assets/site.js?v=portal-1"></script>
     <script src="assets/analytics.js?v=legal-20261026-1"></script>
   </body>
 </html>

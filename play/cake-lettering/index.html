@@ -95,8 +95,10 @@
         .play-frame-shell:fullscreen, .play-frame-shell--fallback-fullscreen { border-radius: 0; }
       }
     </style>
-<script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var saved=localStorage.getItem('koyotap-lang');var lang=q?(q==='ja'?'ja':'en'):(saved==='en'?'en':String(navigator.language||'').toLowerCase().indexOf('ja')===0?'ja':'en');document.documentElement.setAttribute('data-lang',lang);document.documentElement.lang=lang;}catch(e){}})();</script>
-</head>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var saved=localStorage.getItem('koyotap-lang');var lang=q?(q==='ja'?'ja':'en'):(saved==='en'||saved==='ja'?saved:String(navigator.language||'').toLowerCase().indexOf('ja')===0?'ja':'en');document.documentElement.setAttribute('data-lang',lang);document.documentElement.lang=lang;}catch(e){}})();</script>
+  <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
+  </head>
 <body class="play-body">
     <header class="site-header">
       <div class="container nav">
@@ -127,6 +129,36 @@
 <div class="play-frame-wrap" data-game-frame-wrap hidden><div class="play-frame-toolbar"><button type="button" data-game-fullscreen><span data-l="ja">全画面</span><span data-l="en">Fullscreen</span></button><button class="play-retry" type="button" data-game-retry hidden><span data-l="ja">再試行</span><span data-l="en">Try again</span></button></div><div class="play-frame-shell" data-game-frame-shell><iframe data-game-frame title="Cake Lettering: handmade messages and decorations" loading="lazy" allow="fullscreen; autoplay" referrerpolicy="strict-origin-when-cross-origin" tabindex="0"></iframe></div><p class="play-status" data-game-status role="status" aria-live="polite" hidden></p></div></div>
 <div class="play-controls"><p data-l="ja">ゆっくり動かすと、太くなります。指の少し上で作業します。</p><p data-l="en">Move slowly for thicker piping. Touch targets sit just above your finger.</p><a href="./game/?lang=ja&v=cake-lettering-20261108-v4-1" data-l="ja">ゲーム画面だけ開く →</a><a href="./game/?lang=en&v=cake-lettering-20261108-v4-1" data-l="en">Open game only →</a></div>
 <section class="play-seo-copy play-seo-copy--detail" aria-labelledby="cake-about"><h2 id="cake-about"><span data-l="ja">遊び方</span><span data-l="en">How to play</span></h2><ul><li data-l="ja">伝えたかった言葉を入力し、チョコペンで自由に書きます。</li><li data-l="en">Enter the message you meant to write, then pipe it freely.</li><li data-l="ja">ノズルは少し遅れて動きます。止まると溜まるクリームと、絞る量をうまく扱いましょう。</li><li data-l="en">The nozzle follows with a delay. Pausing makes a blob; control the flow and your movement.</li><li data-l="ja">ホイップやいちごで飾り、できあがったケーキを写真に。自分だけの作品を残せます。</li><li data-l="en">Add whipped cream and strawberries, then keep a photo of your own cake.</li></ul></section>
+<!-- portal:tips -->
+<div class="kt-extra">
+    <section id="tips" class="kt-block " aria-labelledby="tips-title">
+  <div class="kt-heading"><h2 id="tips-title"><span data-l="ja" lang="ja">遊びのコツ</span><span data-l="en" lang="en">Playing tips</span></h2></div>
+  <p><span data-l="ja" lang="ja">最初は「HI」の2文字。Hの縦線を2本引き、指を離してから横線でつなごう。ノズルは少し遅れてついてくるので、線の終わりで止まるとチョコが丸くたまるよ。</span><span data-l="en" lang="en">Start with “HI”. Draw the two uprights of the H separately, then join them with a crossbar. The nozzle trails your finger, so stopping at the end of a stroke leaves a bead of chocolate.</span></p>
+    <div class="kt-examples"><figure>
+      <img src="/assets/catalog/cake-letters.jpg" width="390" height="844" loading="lazy" alt="">
+      <figcaption><span data-l="ja" lang="ja">まずは文字だけ</span><span data-l="en" lang="en">Start with the letters</span></figcaption>
+    </figure>
+<figure>
+      <img src="/assets/catalog/cake-finish.jpg" width="390" height="844" loading="lazy" alt="">
+      <figcaption><span data-l="ja" lang="ja">両側にいちごを添えて</span><span data-l="en" lang="en">Add a berry on each side</span></figcaption>
+    </figure></div>
+    <h3><span data-l="ja" lang="ja">もう一歩</span><span data-l="en" lang="en">Try this next</span></h3>
+    <p><span data-l="ja" lang="ja">同じ長さの線を2本、速さを変えて書いてみよう。ゆっくり動かした方が太くなる。仕上げに左右の余白へいちごをひとつずつ。</span><span data-l="en" lang="en">Pipe two strokes of the same length at different speeds. The slower one comes out thicker. Leave room for a strawberry on each side.</span></p>
+</section>
+    <section id="next-games" class="kt-block " aria-labelledby="next-games-title">
+  <div class="kt-heading"><h2 id="next-games-title"><span data-l="ja" lang="ja">次に遊ぶ</span><span data-l="en" lang="en">Play next</span></h2><a href="/play/#make" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">つくる</span><span data-l="en" lang="en">Create</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <p><span data-l="ja" lang="ja">文字を描いたら、今度は筆で器に絵を描こう。</span><span data-l="en" lang="en">Swap the piping bag for a brush and paint a pot.</span></p><ul class="kt-grid kt-compact kt-two"><li><a class="kt-tile" href="/play/craft-studio/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:1;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">ろくろ工房</span><span data-l="en" lang="en">Pottery Atelier</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/color-sculptures/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Color Sculptures</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+    <p class="kt-revision"><time datetime="2026-11-08">2026.11.08</time> <span data-l="ja" lang="ja">ケーキの文字入れで、チョコペンの太さや飾りを選べるようになりました。</span><span data-l="en" lang="en">Cake Lettering lets you choose your piping width and decorations.</span></p>
+  </div>
+<!-- /portal:tips -->
 <p class="play-footer-note"><a href="../../privacy-policy.html"><span data-l="ja">プライバシーポリシー</span><span data-l="en">Privacy Policy</span></a></p>
 </div></main>
     <footer class="site-footer">
@@ -139,5 +171,5 @@
         </div>
       </div>
     </footer>
-<script src="../../assets/site.js?v=play-20260914-consent-1"></script><script src="../../assets/analytics.js?v=legal-20261026-1"></script><script src="../../assets/play.js?v=h5-20261109-1"></script>
+<script src="../../assets/site.js?v=portal-1"></script><script src="../../assets/analytics.js?v=legal-20261026-1"></script><script src="../../assets/play.js?v=h5-20261109-1"></script>
 </body></html>

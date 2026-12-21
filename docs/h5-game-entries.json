@@ -228,7 +228,8 @@
           "entryBytes": 5277060,
           "integratedHtmlSha256": "c7e88841077aec0a5ebb45ec4bae5504bc083843ba44a8c14d3343d72b0aa419",
           "wrapperVersion": "color-sculptures-20261113-v12",
-          "wrapperSha256": "dcaeb8fc72c79aff0924929dae328d400026a445b1420d8e00bfa60a753be113"
+          "previousWrapperSha256": "dcaeb8fc72c79aff0924929dae328d400026a445b1420d8e00bfa60a753be113",
+          "wrapperSha256": "efeadc37154095657e119defcdf1656d38975a1cc85b9e5eed6e0072c4867a77"
         }
       ]
     },

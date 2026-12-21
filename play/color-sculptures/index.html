@@ -100,7 +100,8 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("koyotap-lang");
+          var requested = new URLSearchParams(location.search).get("lang");
+          var saved = /^(ja|en)$/.test(requested) ? requested : localStorage.getItem("koyotap-lang");
           var lang = saved || (String(navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en");
           document.documentElement.setAttribute("data-lang", lang);
           document.documentElement.setAttribute("lang", lang);
@@ -108,6 +109,8 @@
       })();
     </script>
   <style>html[data-game-id="color-sculptures"] .play-poster{background:#263961}html[data-game-id="color-sculptures"] .play-frame-shell iframe{background:#263961}</style>
+    <link rel="stylesheet" href="/assets/portal.css?v=1">
+    <script src="/assets/portal.js?v=1" defer></script>
   </head>
 
   <body class="play-body">
@@ -179,7 +182,6 @@
         <div class="play-controls">
           <p data-l="ja" lang="ja">手前のブラスターを選ぶと、同じ色のキューブを自動で消します。</p>
           <p data-l="en" lang="en">Tap a front blaster to clear exposed cubes of the same color.</p>
-          <a href="../cube-merge-shot/" data-preserve-utm><span data-l="ja" lang="ja">Cube Merge Shotも遊ぶ →</span><span data-l="en" lang="en">Play Cube Merge Shot →</span></a>
         </div>
 
         <section class="play-seo-copy play-seo-copy--detail" aria-labelledby="color-sculptures-about-title">
@@ -211,7 +213,30 @@
             </div>
           </div>
         </dialog>
-        <p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
+        <!-- portal:tips -->
+<div class="kt-extra">
+    <section id="tips" class="kt-block " aria-labelledby="tips-title">
+  <div class="kt-heading"><h2 id="tips-title"><span data-l="ja" lang="ja">遊びのコツ</span><span data-l="en" lang="en">Playing tips</span></h2></div>
+  <p><span data-l="ja" lang="ja">手前のブラスターを選ぶ前に、立体の表面を見てみよう。外側にたくさん見える色から選ぶと弾を使い切りやすく、次の枠を空けやすい。</span><span data-l="en" lang="en">Look at the surface before picking a front blaster. A color with many exposed cubes is easier to use up, freeing a slot for your next choice.</span></p>
+
+    <h3><span data-l="ja" lang="ja">もう一歩</span><span data-l="en" lang="en">Try this next</span></h3>
+    <p><span data-l="ja" lang="ja">空き枠が残りひとつなら、立体が回って裏側が見えるまで待ってみよう。隠れていた色を見てから最後の一枠を決めよう。</span><span data-l="en" lang="en">When only one slot is open, let the sculpture rotate. Check the colors on the far side before committing your final slot.</span></p>
+</section>
+    <section id="next-games" class="kt-block " aria-labelledby="next-games-title">
+  <div class="kt-heading"><h2 id="next-games-title"><span data-l="ja" lang="ja">次に遊ぶ</span><span data-l="en" lang="en">Play next</span></h2><a href="/play/#make" data-preserve-utm data-follow-site-language><span data-l="ja" lang="ja">つくる</span><span data-l="en" lang="en">Create</span> <span class="kt-arrow" aria-hidden="true">→</span></a></div>
+  <p><span data-l="ja" lang="ja">次は器の形も色も自分で決めてみよう。</span><span data-l="en" lang="en">Now pick the shape and color of a pot yourself.</span></p><ul class="kt-grid kt-compact kt-two"><li><a class="kt-tile" href="/play/craft-studio/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:1;--y:1"></span></span>
+      <span class="kt-info"><span class="kt-name"><span><span data-l="ja" lang="ja">ろくろ工房</span><span data-l="en" lang="en">Pottery Atelier</span></span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li>
+<li><a class="kt-tile" href="/play/cube-merge-shot/" data-follow-site-language data-preserve-utm>
+      <span class="kt-art"><span class="kt-pic" aria-hidden="true" style="--x:2;--y:3"></span></span>
+      <span class="kt-info"><span class="kt-name"><span>Cube Merge Shot</span><span class="kt-arrow" aria-hidden="true">→</span></span></span>
+    </a></li></ul>
+</section>
+
+  </div>
+<!-- /portal:tips -->
+<p class="play-footer-note"><a href="../../privacy-policy.html" data-preserve-utm><span data-l="ja" lang="ja">プライバシーポリシー</span><span data-l="en" lang="en">Privacy Policy</span></a></p>
       </div>
     </main>
 
@@ -226,7 +251,7 @@
       </div>
     </footer>
 
-    <script src="../../assets/site.js?v=play-20260914-consent-1"></script>
+    <script src="../../assets/site.js?v=portal-1"></script>
     <script src="../../assets/analytics.js?v=legal-20261026-1"></script>
     <script src="../../assets/play.js?v=color-sculptures-20261113-v12"></script>
   </body>
