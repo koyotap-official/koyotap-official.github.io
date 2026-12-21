@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-lang="ja">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -36,18 +36,18 @@
     --sub: #9aa4b2;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
     font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
     background: radial-gradient(120% 80% at 50% 0%, #1b2130 0%, var(--bg) 60%);
     color: var(--text);
-    display: flex;
-    justify-content: center;
+    display: block;
     min-height: 100%;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   }
   /* モバイル9:16を主対象。PCでは中央に幅制限したカラム */
   .wrap {
+    margin-inline: auto;
     width: 100%;
     max-width: 420px;
     padding: 28px 20px 40px;
@@ -55,7 +55,7 @@
     flex-direction: column;
     gap: 18px;
   }
-  header { text-align: center; margin-top: 8px; }
+  .wrap > header { text-align: center; margin-top: 8px; }
   .badge {
     display: inline-block;
     font-size: 12px;
@@ -114,8 +114,30 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
+<link rel="stylesheet" href="/assets/site-header.css?v=20261221">
+<script src="/assets/site-header.js?v=20261221" defer></script>
 </head>
 <body>
+<header class="site-header" data-header="campaign">
+  <div class="kh-bar">
+    <a class="kh-logo" href="/" data-preserve-utm aria-label="KoyoTap"><img src="/assets/koyotap-mark.svg" width="26" height="26" alt="">KoyoTap</a>
+    <a class="kh-quick" data-section="games" href="/play/" data-preserve-utm><span data-l="ja" lang="ja">ゲーム</span><span data-l="en" lang="en">Games</span></a>
+    <button class="kh-toggle" type="button" aria-controls="site-links" aria-expanded="false" hidden>
+      <span class="kh-label" data-l="ja" lang="ja">メニュー</span><span class="kh-label" data-l="en" lang="en">Menu</span>
+      <span class="kh-bars" aria-hidden="true"></span>
+    </button>
+    <nav id="site-links" aria-label="サイトメニュー / Site menu">
+      <a data-section="games" href="/play/" data-preserve-utm><span data-l="ja" lang="ja">ゲーム</span><span data-l="en" lang="en">Games</span></a>
+      <a data-section="news" href="/news/" data-preserve-utm><span data-l="ja" lang="ja">お知らせ</span><span data-l="en" lang="en">News</span></a>
+      <a data-section="business" href="/#business" data-preserve-utm><span data-l="ja" lang="ja">事業概要</span><span data-l="en" lang="en">What we do</span></a>
+      <a data-section="team" href="/team.html" data-preserve-utm><span data-l="ja" lang="ja">開発体制</span><span data-l="en" lang="en">How we work</span></a>
+      <a data-section="company" href="/company.html" data-preserve-utm><span data-l="ja" lang="ja">事業者情報</span><span data-l="en" lang="en">Business info</span></a>
+      <a data-section="contact" href="/#contact" data-preserve-utm><span data-l="ja" lang="ja">お問い合わせ</span><span data-l="en" lang="en">Contact</span></a>
+    </nav>
+    <div class="kh-language" role="group" aria-label="Menu language / メニューの言語"><button type="button" data-set-lang="ja" aria-pressed="true">JA</button><button type="button" data-set-lang="en" aria-pressed="false">EN</button></div>
+  </div>
+</header>
+
   <div class="wrap">
     <header>
       <span class="badge">COMING SOON ─ 事前登録受付中</span>

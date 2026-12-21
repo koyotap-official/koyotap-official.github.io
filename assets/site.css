@@ -132,84 +132,6 @@ h2 {
   font-size: 16px;
 }
 
-/* ---------- header ---------- */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--header-bg);
-  backdrop-filter: saturate(160%) blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 66px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: auto;
-  font-weight: 700;
-  font-size: 17px;
-  text-decoration: none;
-  letter-spacing: -.01em;
-}
-
-.brand svg { display: block; width: 26px; height: 26px; }
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.nav-links a {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color .15s ease;
-}
-
-.nav-links a:hover { color: var(--text); }
-
-.lang-switch {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-
-.lang-switch button {
-  padding: 4px 11px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-faint);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  line-height: 1.6;
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease;
-}
-
-.lang-switch button:hover { color: var(--text); }
-
-.lang-switch button[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(16, 20, 30, .12);
-}
-
 /* ---------- hero ---------- */
 .hero {
   position: relative;
@@ -794,9 +716,6 @@ h2 {
 }
 
 @media (max-width: 720px) {
-  .home-page .nav { min-height: 64px; }
-  .home-page .nav-links { display: none; }
-  .home-page .lang-switch button { min-width: 44px; min-height: 44px; padding: 2px 6px; }
   .home-page .hero { padding: 28px 0 20px; }
   .home-page .hero-grid { display: block; }
   .home-page .hero-art { display: none; }
@@ -838,8 +757,6 @@ h2 {
 @media (max-width: 720px) {
   .section { padding: 64px 0; }
   .hero { padding: 68px 0 64px; }
-  .nav-links a { display: none; }
-  .nav-links a.nav-keep { display: inline; }
   .info-row { grid-template-columns: 1fr; }
   .info dt { padding-bottom: 4px; background: var(--surface); }
   .info dd { padding-top: 0; }
@@ -849,21 +766,12 @@ h2 {
 @media (max-width: 480px) {
   .pipeline { grid-template-columns: 1fr; gap: 24px; }
   .container { padding-inline: 18px; }
-  .nav { gap: 12px; }
-  .nav-links { gap: 12px; }
-  .nav-links a[href="#contact"] { display: none; }
 }
 
 /* ---------- public games area ------------------------------------------- */
 [hidden] { display: none !important; }
 
 .play-body { overflow-x: hidden; }
-
-.nav-links a.nav-play {
-  color: var(--text);
-  font-weight: 700;
-  white-space: nowrap;
-}
 
 .play-hero {
   position: relative;
@@ -1488,7 +1396,6 @@ h2 {
 }
 
 @media (max-width: 720px) {
-  .play-body .nav-links a.nav-contact { display: none; }
 }
 
 @media (max-width: 480px) {
@@ -1510,30 +1417,8 @@ h2 {
   .analytics-consent-actions { grid-template-columns: 1fr; gap: 9px; margin-top: 18px; }
 }
 
-/* Detail pages remain reachable from the header on smaller screens. */
+/* Detail pages */
 .detail-page .section-head h1 { margin: 0 0 12px; font-size: clamp(27px, 4vw, 38px); font-weight: 800; }
-.site-header--details .nav-links a[aria-current="page"] { color: var(--text); }
-@media (max-width: 940px) {
-  .site-header--details .nav { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; }
-  .site-header--details .nav .nav-links {
-    display: flex;
-    order: 3;
-    flex-basis: 100%;
-    justify-content: space-between;
-    gap: 12px;
-    border-top: 1px solid var(--border);
-  }
-  .site-header--details .nav-links a:not(.nav-detail):not(.nav-play) { display: none; }
-  .site-header--details .nav-links a.nav-detail,
-  .site-header--details .nav-links a.nav-play {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-  .site-header--details .lang-switch button { min-width: 44px; min-height: 44px; padding: 2px 6px; }
-}
 @media (max-width: 720px) {
   .detail-page .section { padding: 36px 0; }
   .detail-page .info dd .romaji { display: block; margin-left: 0; }

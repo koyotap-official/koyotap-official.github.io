@@ -40,7 +40,10 @@ test('no duplicated IDs, broken labels, or hidden game promoted by any generated
   for(const file of out.keys()) {
     if (!file.endsWith('.html')) continue;
     const {document:d}=page(file).window;
-    assert.equal(d.querySelectorAll('main h1').length,1,file);
+    // Bilingual app policies present both documents on the same page.
+    const kind=d.querySelector('header[data-header]').dataset.header;
+    const headings=kind==='policy' && file!=='play/glowline-pipes/android-privacy-policy.html' ? 2 : 1;
+    assert.equal(d.querySelectorAll(kind==='campaign'?'h1':'main h1').length,headings,file);
     const ids=[...d.querySelectorAll('[id]')].map(el=>el.id);
     assert.equal(new Set(ids).size,ids.length,file);
     for(const el of d.querySelectorAll('[aria-labelledby]')) {
@@ -70,6 +73,8 @@ test('changing language retains the chosen genre, standalone links carry languag
   w.history.replaceState(null,'','/play/?lang=ja&utm_content=portal_qa#make');
   w.eval(read('assets/site.js'));
   w.eval(read('assets/portal.js'));
+  w.matchMedia=()=>({matches:true,addEventListener(){}});
+  w.eval(read('assets/site-header.js'));
   d.querySelector('[data-set-lang=en]').click();
   assert.equal(w.location.hash,'#make');
   assert.equal(d.querySelector('[aria-current=location]').hash,'#make');

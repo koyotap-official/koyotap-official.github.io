@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {categories, games, homePicks, picks, updates} from './portal-catalog.mjs';
 import {extra, gallery, history, isShort, origin, route, updateSchema} from './portal-render.mjs';
+import {sitePages, syncHeader} from './site-header.mjs';
 
 const root = path.resolve(import.meta.dirname,'..');
 const read = file => fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
@@ -112,6 +113,11 @@ export function generate(ranking,stamp) {
     return `  <url><loc>${origin}${p}</loc><lastmod>${d}</lastmod></url>`;
   });
   output.set('sitemap.xml',rest.replace('</urlset>',entries.join('\n')+'\n</urlset>'));
+  // Shared navigation edits by themselves don't change article or game content dates.
+  const wrappers = games.filter(g=>!isShort(g)).map(g=>fileFor(route(g)));
+  for (const key of sitePages(root,wrappers)) {
+    output.set(key,syncHeader(key,output.get(key) ?? read(key)));
+  }
   return output;
 }
 

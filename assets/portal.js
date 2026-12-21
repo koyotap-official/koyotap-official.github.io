@@ -19,13 +19,6 @@
     tone.stop(now + .12);
   }
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-set-lang]')) {
-      const url = new URL(location.href);
-      if (url.searchParams.has('lang')) {
-        url.searchParams.set('lang', event.target.closest('[data-set-lang]').dataset.setLang);
-        history.replaceState(history.state, '', url);
-      }
-    }
     if (event.target.closest('[data-portal-sound]')) {
       const enabled = toggle.getAttribute('aria-pressed') !== 'true';
       try {
@@ -34,7 +27,7 @@
         toggle.setAttribute('aria-pressed', String(enabled));
       } catch { toggle.hidden = true; }
       chime();
-    } else if (event.target.closest('.kt-portal a, .kt-portal summary')) chime();
+    } else if (event.target.closest('.kt-portal a, .kt-portal summary, .site-header a, .site-header button')) chime();
   });
   function reflectHash() {
     document.querySelectorAll('.kt-nav a[href^="#"]').forEach(a => {
