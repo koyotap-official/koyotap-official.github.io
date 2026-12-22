@@ -3,6 +3,10 @@ const root = document.documentElement;
 const gameId = root.getAttribute("data-game-id");
 const entry = root.getAttribute("data-game-entry");
 
+// Apply the same touch behavior inside the immutable game frame and on direct visits.
+// A missing stylesheet helper must never prevent the game from launching.
+import("./game-input.js?v=20261222-1").catch(() => console.warn("Game input styles unavailable"));
+
 function notify(event) {
   if (window.parent === window) return;
   window.parent.postMessage({ type: "koyotap:game", gameId, event }, window.location.origin);
