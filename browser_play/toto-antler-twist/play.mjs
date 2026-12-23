@@ -66,7 +66,9 @@ function finish(){
 const seconds=now=>Math.max(0,(now-startTime)/1000);
 function paint(now){
  if(!playing)return;
- const f=frame(level,seconds(now),angle,release);
+ // A frame timestamp can precede pointerup within the same refresh cycle.
+ const t=seconds(now);
+ const f=frame(level,Number.isFinite(release)?Math.max(t,release):t,angle,release);
  if(f.hit&&!current?.hit&&!f.locked)note(710,900,.11);
  current=f;
  if(f.impact&&!contact) {
@@ -77,7 +79,7 @@ function paint(now){
  }
  view.draw(f);
  if(f.done)finish();
- else if(level||f.locked)raf=requestAnimationFrame(paint);
+ else if(level||Number.isFinite(release))raf=requestAnimationFrame(paint);
 }
 function launch(e){
  if(release!==Infinity)return;
