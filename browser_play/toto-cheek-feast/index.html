@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f1e5">
+  <title>ほっぺに入る？ | TOTO</title>
+  <meta name="description" content="ハムスターの左右のほっぺに、おやつを全部入れよう！">
+  <link rel="canonical" href="https://koyotap.com/browser_play/toto-cheek-feast/">
+  <meta property="og:title" content="Cheek Feast | TOTO">
+  <meta property="og:description" content="Can this tiny hamster fit every last snack in its cheeks?">
+  <meta property="og:url" content="https://koyotap.com/browser_play/toto-cheek-feast/">
+  <meta property="og:image" content="https://koyotap.com/browser_play/toto-cheek-feast/poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/toto-week-20261217/arcade.css">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="../../assets/browser-game-measurement.css?v=20261201-1">
+  <script defer src="../../assets/browser-game-channels.js?v=20261216-1"></script>
+  <script defer src="../../assets/browser-game-measurement.js?v=20261201-1" data-game="toto-cheek-feast" data-input="explicit"></script>
+  <style>
+    .kt-game-measurement {top:max(16px, env(safe-area-inset-top));right:calc(50% - 2px)}
+    .kt-game-measurement .kt-ga-panel {position:fixed;right:10px;top:62px}
+    .board,html[data-pg-space] .board{width:min(100%,max(170px,calc(100dvh - var(--kt-ad-space,0px) - 249px)));aspect-ratio:1;touch-action:none;cursor:pointer;border-radius:22px}
+    .board[data-phase=slide]{cursor:crosshair}.board[data-phase=result]{cursor:auto}
+    .arcade{padding-block: max(7px, env(safe-area-inset-top)) 6px}
+    .heading{margin-top:10px;gap:6px}
+    .heading h1{font-size:clamp(20px,6.5vw,34px)}
+    .heading p,#tip{font-size:clamp(13px,3.85vw,18px);line-height:1.35;font-weight:750;min-height:1.35em;text-align:center;margin:0}
+    #tip{color:#28536a;display:grid;place-items:center;min-height:48px}
+    #tip[hidden]{display:none}.settings>*{min-height:48px;min-width:48px}
+    #cover{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+    .board:focus-visible{outline:3px solid #078276}
+    .result-text{min-width:max-content}.result-text strong{font-size:22px}
+    .result-controls button{min-height:48px;padding-inline:10px;font-size:16px}
+    .game{gap:9px}.result{max-width:450px}.result-text span{font-size:14px}
+    @media(max-width:410px){.kt-game-measurement{right:calc(50% - 8px)}.settings>*{padding-inline:4px}.settings{gap:4px}.brand{font-size:22px}}
+    @media(max-height:710px){.board,html[data-pg-space] .board{width:min(100%,max(160px,calc(100dvh - var(--kt-ad-space,0px) - 205px)))}.game{gap:5px}.heading{margin-top:3px;gap:5px}.heading h1{font-size:22px}.heading p{font-size:13px}}
+    @media(max-width:345px){.heading h1{font-size:20px}.result-controls button{font-size:14px;padding-inline:6px}.result-text span{font-size:12px}.result-text strong{font-size:20px}.kt-game-measurement{right:calc(50% - 13px)}}
+    @media(max-height:490px) and (orientation:landscape){.arcade{max-width:none;width:100%}.game{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-items:center}.board,html[data-pg-space] .board{width:min(100%,calc(100dvh - var(--kt-ad-space,0px) - 68px));grid-row:1 / 3;grid-column:1}.heading,.controls{grid-column:2}.result{flex-wrap:wrap;justify-content:center}}
+    /* Keep both site privacy buttons clear of the playfield and the title. */
+    html:has(#kt-pg-settings:not([hidden])) .navigation{margin-bottom:40px}
+    html:has(#kt-pg-settings:not([hidden])) .kt-game-measurement{top:calc(max(7px, env(safe-area-inset-top)) + 52px);right:calc(50% + 5px)}
+    html body #kt-pg-settings{top:calc(max(7px, env(safe-area-inset-top)) + 52px);left:calc(50% + 5px);right:auto}
+    html:has(#kt-pg-settings:not([hidden])) .board{width:min(100%,max(160px,calc(100dvh - var(--kt-ad-space,0px) - 289px)))}
+    @media(max-height:710px){html:has(#kt-pg-settings:not([hidden])) .board{width:min(100%,max(160px,calc(100dvh - var(--kt-ad-space,0px) - 245px)))}}
+    @media(max-height:490px) and (orientation:landscape){html:has(#kt-pg-settings:not([hidden])) .board{width:min(100%,calc(100dvh - var(--kt-ad-space,0px) - 108px))}}
+  #tools{display:flex;align-items:center;justify-content:center;width:100%;gap:12px}
+    #tip{margin:0;line-height:1.3;font-size:clamp(13px,3.7vw,17px);text-align:center;text-wrap:balance}
+    #undo{flex:none;font-size:15px;padding-inline:12px;transition:opacity .14s,transform .12s}
+    #undo:disabled{opacity:.42;cursor:default}
+    #undo:active{transform:scale(.94)}
+    .result-controls button{min-width:48px}
+    @media(max-height:490px) and (orientation:landscape){.heading h1{font-size:20px}.heading p{font-size:13px}}
+  </style>
+<script defer src="/assets/game-input.js?v=20261222-1"></script>
+</head>
+<body data-toto-game="cheek-feast">
+  <main class="arcade" data-game="toto-cheek-feast" data-phase="ready">
+    <header class="navigation">
+      <span class="brand">TOTO</span>
+      <div class="settings">
+        <select id="language" aria-label="言語">
+          <option value="ja" lang="ja">日本語</option>
+          <option value="en" lang="en">EN</option>
+          <option value="ko" lang="ko">한국어</option>
+        </select>
+        <button id="sound" class="sound" type="button" aria-pressed="false">♪</button>
+      </div>
+    </header>
+
+
+    <section id="game" class="game" hidden>
+      <div class="heading">
+        <h1 id="title"></h1>
+        <p id="hint"></p>
+      </div>
+      <div id="board" class="board" tabindex="0" aria-labelledby="title" aria-describedby="hint">
+        <div id="stage" class="stage"><img id="cover" src="./cover.png" width="1254" height="1254" alt=""></div>
+        <p id="render-error" class="render-error" hidden></p>
+      </div>
+      <div class="controls">
+        <div id="tools"><p id="tip"></p><button class="secondary" id="undo" type="button" disabled></button></div>
+        <section id="result" class="result" data-kt-result aria-live="polite" hidden>
+          <div class="result-text">
+            <span id="result-label"></span>
+            <strong id="score"></strong>
+          </div>
+          <div class="result-controls">
+            <button id="again" class="primary" type="button" data-kt-retry></button>
+            <button id="save" class="secondary" type="button"></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./play.mjs"></script>
+</body>
+</html>
