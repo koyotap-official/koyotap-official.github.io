@@ -7,6 +7,7 @@ const tag = '<script defer src="/assets/game-placements.js?v=20261216-1"></scrip
 const inputTag = '<script defer src="/assets/game-input.js?v=20261222-1"></script>';
 const check = process.argv.includes('--check');
 let games = 0, missing = 0;
+if (!existsSync(path.join(root,'assets/game-screen.css'))) throw Error('Missing shared game screen styles');
 if (!existsSync(path.join(root,'assets/game-input.js'))) throw Error('Missing shared game input script');
 function syncInput(file) {
   const html = readFileSync(file,'utf8');

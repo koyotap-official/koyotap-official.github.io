@@ -1,0 +1,227 @@
+/* Game documents only. Keep the auto grid track so the stage and controls
+   retain their assigned rows on every orientation and after a retry. */
+html[data-kt-screen] {
+  --kt-top: env(safe-area-inset-top, 0px);
+  --kt-right: env(safe-area-inset-right, 0px);
+  --kt-left: env(safe-area-inset-left, 0px);
+  --kt-bottom: env(safe-area-inset-bottom, 0px);
+}
+html[data-kt-screen][data-pg-space] { --kt-bottom: var(--kt-ad-space); }
+html[data-kt-screen] :is(.kt-game-measurement .kt-ga-toggle, #kt-pg-settings) { display: none !important; }
+html[data-kt-screen] .kt-game-measurement .kt-ga-panel {
+  bottom: calc(10px + var(--kt-bottom));
+  max-height: calc(100dvh - var(--kt-top) - var(--kt-bottom) - 20px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+html[data-kt-screen] [data-kt-bar] {
+  visibility: hidden !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: 0 !important;
+}
+/* Several portrait canvases formerly budgeted 43-44px for the settings row. */
+html[data-kt-screen] body[data-site] {
+  --settings: var(--kt-top);
+  --settings-space: 0px;
+}
+html[data-kt-screen] body[data-site] > main.game:has(.masthead) { padding-top: max(6px, var(--kt-top)); }
+html[data-kt-screen][data-pg-space] body[data-site] > main.game:has(.masthead) { padding-bottom: 6px; }
+html[data-kt-screen] body:has(.kt-game-measurement) #hud:has(#snd) { padding-top: calc(8px + var(--kt-top)); }
+html[data-kt-screen] body[data-site]:has([data-game="curry-udon"]) { --headroom: 0px !important; }
+html[data-kt-screen] #game[data-game="curry-udon"] #menu > [data-kt-bar],
+html[data-kt-screen] #game[data-game="toto-last-drop"]:not(.done) h1 { display: none; }
+html[data-kt-screen]:has(main[data-game="toto-last-drop"]) { --free: calc(100dvh - var(--space) - var(--top)); }
+html[data-kt-screen] body:has(main[data-game="toto-last-drop"]) { padding-top: var(--top); }
+html[data-kt-screen] main[data-game="toto-last-drop"] .copy { margin-right: 36px; }
+/* Some winter games keep the round and the goal inside their masthead.
+   Hide the identity row only. Leave all live counters visible. */
+html[data-kt-screen] main#game > header.masthead > :is(h1, .headline),
+html[data-kt-screen] main#game .masthead > .topline > :is(select,button),
+html[data-kt-screen] :is(#hud #snd,body > #mute) { display: none !important; }
+html[data-kt-screen] main#game .masthead { padding-right: 37px; min-height: 44px; }
+html[data-kt-screen] main#game .masthead .topline { grid-template-columns: 1fr; }
+html[data-kt-screen] main#game .masthead .pair-count { grid-column: 1; }
+html[data-kt-screen] #hud #top:has(#snd) { padding-right: 37px; }
+html[data-kt-screen] .kt-ga-panel { padding: 12px; }
+html[data-kt-screen] .kt-ga-panel .kt-ga-actions { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+html[data-kt-screen] .kt-ga-panel .kt-ga-actions button { padding-inline: 3px; font-size: 14px; overflow-wrap:anywhere; }
+html[data-kt-screen] :is(main#game, main.crisp-game, main.workbench:not(.amido), main.workshop,
+    main:has(> header > button.audio):not(.nap), #app.cake-free, #app[data-studio]):has(> header[data-kt-bar]) {
+  box-sizing: border-box;
+  padding-top: var(--kt-top);
+  padding-left: max(var(--kt-left), var(--kt-gutter, 0px));
+  padding-right: max(var(--kt-right), var(--kt-gutter, 0px));
+}
+/* The banner already includes the bottom inset. Keep normal control padding. */
+html[data-kt-screen][data-pg-space] main#game > .panel { padding-bottom: 8px; }
+html[data-kt-screen][data-pg-space] main:has(> header[data-kt-bar]) > .controls { padding-bottom: 8px; }
+html[data-kt-screen][data-pg-space] :is(.nap, .workshop, .workbench.amido) { padding-bottom: 8px; }
+html[data-kt-screen][data-pg-space] :is(main.studio,main#app) { padding-bottom: 0; }
+
+/* Fixed tracks in the earlier releases. Preserve actions, hints and HUDs. */
+html[data-kt-screen] main.studio { grid-template-rows: 0 minmax(0, 1fr) auto; }
+html[data-kt-screen] .studio .top-actions {
+  visibility: visible;
+  position: fixed;
+  top: calc(var(--kt-top) + 6px);
+  left: calc(var(--kt-left) + 8px);
+}
+html[data-kt-screen] .top-actions [data-action=sound] { display: none; }
+html[data-kt-screen] main.workshop {
+  --kt-gutter: 14px;
+  grid-template-rows: 0 auto minmax(0,1fr) auto;
+}
+html[data-kt-screen] main.workshop.completed { grid-template-rows: 0 minmax(0,1fr) auto; }
+html[data-kt-screen] .workshop .heading :is(.eyebrow, h1),
+html[data-kt-screen] .arcade .heading h1,
+html[data-kt-screen] #toto-handheld-games #th-name { display: none; }
+html[data-kt-screen] :is(.arcade,.workshop) .heading,
+html[data-kt-screen] #toto-handheld-games .th-intro {
+  margin: 0;
+  min-height: 50px;
+  display: grid;
+  align-content: center;
+  padding: 4px 42px 4px 4px;
+}
+html[data-kt-screen] main.arcade #game .board {
+  width: min(100%, max(140px, calc((100dvh - var(--kt-top) - var(--kt-bottom) - 163px) * var(--kt-aspect, 1.31))));
+}
+html[data-kt-screen] .arcade:is([data-game=toto-cheek-feast],[data-game=toto-duck-tow],[data-game=toto-sushi-bank]) {
+  --kt-aspect: 1;
+}
+@media (orientation:landscape) and (max-height:490px) {
+  html[data-kt-screen] .arcade #game.game {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+  html[data-kt-screen] main.arcade #game .board {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: min(100%, calc((100dvh - var(--kt-bottom) - var(--kt-top) - 34px) * var(--kt-aspect, 1.31)));
+  }
+}
+html[data-kt-screen] #toto-handheld-games .th-board {
+  height: clamp(145px, calc(100dvh - var(--kt-top) - var(--kt-bottom) - 175px), 460px);
+}
+html[data-kt-screen] .workbench .scene-hint { right: 50px; }
+html[data-kt-screen] #app.cake-free { grid-template-rows: 0 auto minmax(0,1fr) auto; }
+html[data-kt-screen] #app[data-studio] { grid-template-rows: 0 minmax(0,1fr) auto; }
+html[data-kt-screen] main.app:has(> .header[data-kt-bar]) {
+  grid-template-rows: 0 48px auto 48px minmax(0,1fr) auto 48px;
+}
+@media (max-width:699px) and (orientation:portrait) {
+  html[data-kt-screen] #app .shell:has(.rail > header[data-kt-bar]) {
+    grid-template-rows: 0 minmax(0,1fr) auto auto;
+  }
+}
+@media (min-width:700px) {
+  html[data-kt-screen] #app.cake-free { grid-template-rows: 0 auto minmax(0,1fr); }
+  html[data-kt-screen] #app[data-studio] { grid-template-rows: 0 minmax(0,1fr); }
+}
+@media (min-width:760px) {
+  html[data-kt-screen] main.workshop { grid-template-rows: 0 auto minmax(0,1fr); }
+  html[data-kt-screen] main.workshop.completed { grid-template-rows: 0 minmax(0,1fr); }
+  html[data-kt-screen] main.app:has(> .header[data-kt-bar]) { grid-template-rows: 0 48px auto 48px 1fr auto; }
+}
+@media (min-width:800px) {
+  html[data-kt-screen] main.studio { grid-template-rows: 0 minmax(0,1fr); }
+}
+
+/* Keep the one-tap controls beside the menu reachable on narrow phones. */
+html[data-kt-screen] #app[data-studio] .metrics { right: 53px; }
+html[data-kt-screen] #app > header:has(.topline[data-kt-bar]) .hud { margin-right: 34px; }
+@media (max-width:699px) {
+  html[data-kt-screen] #app.cake-free .cake-intent { margin-right: 52px; }
+}
+@media (max-width:759px) {
+  html[data-kt-screen] main.app:has(.header[data-kt-bar]) .chapters { margin-right: 40px; gap: 3px; }
+  html[data-kt-screen] main.app:has(.header[data-kt-bar]) .chapters button { min-width: 0; }
+}
+#kt-preferences strong::before, #kt-preferences strong::after { content: none; }
+/* One 44px target, no persistent strip or overlay across the canvas. */
+#kt-more, #kt-preferences, #kt-preferences :is(button, select, strong, label, span) {
+  all: revert;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#kt-more, #kt-preferences {
+  position: fixed;
+  margin: 0;
+  top: calc(var(--kt-top) + 3px);
+  right: calc(var(--kt-right) + 4px);
+  left: auto;
+  bottom: auto;
+  direction: ltr;
+}
+#kt-more {
+  z-index: 17;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background: rgb(24 31 44 / 64%) padding-box;
+  color: white;
+  font: bold 14px/1 system-ui,sans-serif;
+  letter-spacing: 1px;
+  text-indent: 1px;
+  text-align: center;
+  cursor: pointer;
+}
+#kt-more[hidden], #kt-preferences:not([open]) { display: none !important; }
+#kt-preferences[open] {
+  display: block;
+  top: calc(var(--kt-top) + min(49px, 7dvh));
+  right: calc(var(--kt-right) + 9px);
+  width: min(248px, calc(100vw - var(--kt-right) - var(--kt-left) - 18px));
+  max-height: calc(100dvh - var(--kt-top) - var(--kt-bottom) - min(49px, 7dvh) - 10px);
+  padding: 5px 16px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: #fffcf6;
+  box-shadow: 0 6px 30px #09142240;
+  color: #242b36;
+  color-scheme: light;
+  font: 600 14px/1.35 system-ui,sans-serif;
+  text-align: left;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+#kt-preferences::backdrop { background: rgb(10 18 32 / 10%); }
+#kt-preferences::-webkit-scrollbar, .kt-ga-panel::-webkit-scrollbar { display: none; }
+#kt-preferences :is(button,label,strong) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+#kt-preferences strong { font-size: 18px; cursor: default; }
+#kt-preferences strong button { width: 44px; justify-content: center; margin-right: -10px; font-size: 25px; }
+#kt-preferences select { max-width: 66%; min-height: 36px; border: 1px solid #cfcac1; border-radius: 9px; padding: 3px 9px; background: #fff; }
+#kt-preferences span { min-width: 53px; background: #e5e2db; padding: 5px 10px; border-radius: 16px; text-align: center; }
+#kt-preferences [aria-pressed=true] span { color: #fff; background: #2a313b; }
+#kt-preferences .kt-policy:not(.kt-policy + .kt-policy) { border-top: 1px solid #d9d6cf; margin-top: 5px; }
+#kt-preferences button:not([aria-pressed],strong button)::after { content: '›'; font-size: 20px; }
+#kt-more:focus-visible, #kt-preferences :focus-visible { outline: 3px solid #518cff; outline-offset: 1px; }
+#kt-more:active, #kt-preferences button:active { opacity: .74; }
+@media (prefers-reduced-motion: no-preference) {
+  #kt-preferences[open] { animation: kt-open .13s ease-out; transform-origin: right top; }
+  @keyframes kt-open { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+}

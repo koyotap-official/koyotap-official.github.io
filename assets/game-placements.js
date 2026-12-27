@@ -302,7 +302,7 @@
     '[data-game-frame-shell][data-pg-frame]{position:relative;padding:0}[data-game-frame-shell][data-pg-frame].play-frame-shell--fallback-fullscreen{position:fixed}',
     '[data-game-frame-shell][data-pg-frame] iframe[data-game-frame]{height:calc(100% - var(--kt-ad-space))!important}',
     '[data-game-frame-shell] #kt-pg-footer{position:absolute}',
-    '[data-game-frame-wrap] #kt-pg-settings{position:static;margin-inline-end:auto}'
+    '[data-game-frame-wrap] #kt-pg-settings{position:static;margin-inline-end:auto;font-size:20px;min-width:44px;min-height:44px;text-align:center}'
   ].join('\n');
   document.head.append(style);
   dialog.id = 'kt-pg-options';
@@ -318,7 +318,12 @@
   alignSettings();
   function updateUI() {
     trigger.hidden = away || busy;
-    trigger.textContent = copy('広告設定・外部送信','Ad privacy','광고 설정');
+    const disclosureLabel = copy('広告設定・外部送信','Ad privacy','광고 설정');
+    trigger.textContent = toolbar ? 'ⓘ' : disclosureLabel;
+    if (toolbar) {
+      trigger.title = disclosureLabel;
+      trigger.setAttribute('aria-label', disclosureLabel);
+    }
     const limited = restricted();
     if (!gameAnalytics) {
       let disabled = limited;
