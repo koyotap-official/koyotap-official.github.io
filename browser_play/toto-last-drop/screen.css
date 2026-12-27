@@ -1,0 +1,85 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font-family:'Hiragino Maru Gothic ProN','Yu Gothic UI','Meiryo',system-ui,sans-serif;color:#532516;font-weight:800;background:#fff2d1}
+html,body{padding:0;margin:0;width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;scrollbar-width:none}
+body{display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(ellipse at 50% 25%,#fff6cf50,#97421d16 85%),repeating-linear-gradient(90deg,#bf422123 0 20px,transparent 20px 40px),repeating-linear-gradient(0deg,#bf422123 0 20px,transparent 20px 40px),#fff3d3}
+[hidden]{display:none!important}
+main{position:relative;width:min(100%,(var(--free)) * .66666667,720px);aspect-ratio:2/3;background:#fdd496 url('kitchen.png') center/100% 100% no-repeat;box-shadow:0 5px 45px #63250950;isolation:isolate;overflow:hidden;container-type:inline-size;touch-action:none}
+button,select{font:inherit;font-size:max(12px,3.1cqw);color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;min-height:48px}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #15a4cf;outline-offset:-3px}
+button{display:flex;align-items:center;justify-content:center;transition:transform .12s;min-width:48px}
+button:active{transform:translateY(3px) scale(.97)}
+svg{width:max(21px,5.5cqw);height:auto;flex:none}
+header{position:absolute;top:0;left:24%;width:73%;height:14.5%;display:flex;flex-direction:column;align-items:stretch;z-index:2}
+.bar{display:flex;justify-content:center;align-items:center;gap:1.5cqw;height:5.7cqw;margin-top:1.8cqw;position:relative;z-index:2}
+strong{color:#af341c;letter-spacing:.12em;font:1000 max(13px,3.5cqw)/1 'Arial Black',system-ui;font-weight:1000;display:flex;align-items:center;gap:1.8cqw;margin-right:auto}
+strong:after,strong:before{content:"";display:block;height:2px;width:4.8cqw;background:#b74a2a;border-radius:3px}
+select{max-width:28cqw;text-align:center;padding:0 .5cqw}
+#sound{min-width:max(38px,8cqw)}
+#sound[aria-pressed=true] #off,#sound[aria-pressed=false] #waves{display:none}
+.copy{text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center}
+h1,p{margin:0;line-height:1.2;white-space:nowrap;max-width:100%;font-weight:900}
+h1{font-size:6.3cqw;letter-spacing:.015em;text-shadow:0 .3cqw 0 #fff8dc;-webkit-text-stroke:.025em}
+#tip{font-size:max(12px,3.65cqw);color:#843a1d;padding:0 1cqw}
+#board{position:absolute;width:100%;aspect-ratio:1;top:15.76%;isolation:isolate}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#fx{touch-action:none;pointer-events:auto;cursor:crosshair}
+#cake{filter:drop-shadow(0 .9cqw .8cqw #0a0706a0)}
+.done #fx{cursor:pointer}
+footer{position:absolute;bottom:0;width:100%;height:16.6%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.1cqw;padding-top:1.2cqw}
+#buttons{display:flex;justify-content:center;gap:3cqw;width:100%}
+#buttons button{height:12.6cqw;border:.6cqw solid #672611;border-radius:50px;background:linear-gradient(#fffdf0,#ffe3a3);box-shadow:inset 0 .8cqw 0 #fff9,0 .85cqw 0 #843316,0 1.2cqw 1.2cqw #6f2d1850;gap:1.2cqw}
+#buttons #reset{width:13cqw}
+#reset span:empty{display:none}
+#buttons #bake{background:linear-gradient(#ff6d41,#df3618 75%);color:white;font-size:max(16px,5.3cqw);width:51cqw;text-shadow:0 2px #a42d0e}
+#buttons #bake svg{width:4.7cqw}
+#buttons button:active{box-shadow:inset 0 2px 4px #88270738,0 .3cqw 0 #843316}
+#buttons span{white-space:nowrap}
+#note{font-size:max(12px,3.5cqw);text-shadow:0 1px #fff5c4,0 0 5px #ffeab5;max-width:78%;padding-left:3cqw}
+.done #buttons #reset,.done #buttons #bake{font-size:max(16px,4.7cqw);width:38cqw}
+.done h1{font-size:7.1cqw;color:#b63515;line-height:1.05}
+.done .copy{animation:rise .32s ease-out}
+@keyframes rise{0%{opacity:.2;transform:scale(.88)}65%{transform:scale(1.03)}}
+@media(min-aspect-ratio:10/13) and (max-height:570px){
+ main{width:min(100vw,calc(var(--free) * 1.76));height:min(var(--free),56.81vw);aspect-ratio:auto;background-size:57% auto;background-position:left 48%;background-color:#ffedcc}
+ #board{width:57%;left:0;top:-.9%}
+ header,footer{left:57%;width:43%;height:48%;padding:0 1.3cqw}
+ header{top:2%}.bar{margin:2cqw 0;height:7cqw}strong{font-size:max(12px,2.6cqw)}strong:before,strong:after{display:none}
+ #sound svg{width:4cqw}select{font-size:max(12px,2.3cqw);max-width:18cqw}
+ h1,.done h1{font-size:4.1cqw}#tip,#note{white-space:normal;text-align:center;font-size:max(12px,2.5cqw);max-width:100%;padding:0}
+ #buttons{gap:1.5cqw}#buttons button{height:8.4cqw;border-width:2px}#buttons #reset{width:9cqw}#buttons #bake{width:28cqw;font-size:max(16px,3cqw)}
+ .done #buttons #reset,.done #buttons #bake{width:19cqw;font-size:max(16px,2.7cqw)}
+ .done #buttons svg{display:none}#buttons svg,#buttons #bake svg{width:4cqw}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Keep consent controls outside the interactive surface and reserve banner space. */
+html{--top:max(6px,env(safe-area-inset-top));--space:var(--kt-ad-space,env(safe-area-inset-bottom,0px));--free:calc(100dvh - var(--space) - var(--top) - 40px)}
+body{padding-top:calc(var(--top) + 40px);padding-bottom:var(--space)}
+html[data-pg-space] body>main#game{height:auto!important;max-height:var(--free)!important}
+html body .kt-game-measurement{top:var(--top);right:calc(50% - 1px)}
+html body .kt-game-measurement .kt-ga-panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--top) + 38px);bottom:auto;max-height:calc(100dvh - var(--top) - 58px);overflow:auto;scrollbar-width:none}
+html body #kt-pg-settings{top:var(--top);left:calc(50% + 5px);right:auto;font-size:12px}
+html:not(:has(#kt-pg-settings:not([hidden]))) .kt-game-measurement{right:50%;transform:translateX(50%)}
+html:not(:has(#kt-pg-settings:not([hidden]))) .kt-game-measurement:has(.kt-ga-panel:not([hidden])){transform:none}
+html body .kt-game-measurement button{font-size:12px}
+@media(min-aspect-ratio:10/13) and (max-height:570px){
+ main#game{--pan:min(54vw,var(--free));width:min(100%,calc(var(--pan) + 320px));height:var(--pan);background-size:var(--pan) auto}
+ html[data-pg-space] body>main#game{height:var(--pan)!important}
+ #board{width:var(--pan);top:0}
+ header,footer{left:var(--pan);width:calc(100% - var(--pan));padding:0 4px}
+ #buttons{gap:7px}#buttons #bake{width:64%;font-size:clamp(16px,3.3cqw,21px)}
+ #buttons #reset{width:19%}
+ .done #buttons #reset,.done #buttons #bake{width:46%}
+ #note,#tip{font-size:clamp(12px,2.25cqw,16px)}
+ #buttons button{height:clamp(48px,8cqw,65px)}
+ footer{gap:5px}
+ h1,.done h1{font-size:clamp(16px,4cqw,28px)}
+ .bar{margin:0;height:clamp(25px,6cqw,46px)}
+ header{top:0;height:50%}
+}
+@container(max-width:309px){
+ #buttons button{min-height:48px;height:13cqw}
+ #tip{font-size:12px}.bar{margin-top:1.7cqw}#note{font-size:12px}
+ #buttons{gap:2cqw}footer{gap:1.1cqw;padding-top:0;bottom:.5%}
+ .done #buttons svg{display:none}
+}
