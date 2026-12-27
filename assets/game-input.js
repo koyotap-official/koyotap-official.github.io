@@ -182,7 +182,7 @@
   });
 
   function refresh() {
-    if (!document.body) return;
+    if (typeof document === 'undefined' || !document.body) return;
     if (!more.isConnected || !panel.isConnected) document.body.append(more, panel);
     for (const bar of document.querySelectorAll(bars)) bar.setAttribute('data-kt-bar', '');
     more.setAttribute('aria-label', copy()[0]);

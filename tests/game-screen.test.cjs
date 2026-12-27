@@ -3,7 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {JSDOM} = require('jsdom');
+const {JSDOM, VirtualConsole} = require('jsdom');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const code = read('assets/game-input.js');
 const tick = () => new Promise(r => setImmediate(r));
@@ -12,10 +12,12 @@ const round = '<main id="game"><header><select id="language"><option>ja</option>
   '<section class="panel"><button id="retry">retry</button></section></main>';
 
 function mount(t, markup = round, route = 'browser_play/moon-snap/') {
+  const errors = [];
+  const virtualConsole = new VirtualConsole().on('jsdomError', e => errors.push(e.message));
   const {window:w} = new JSDOM('<html lang="ja"><body>' + markup, {
-    url: 'https://koyotap.com/' + route, runScripts:'outside-only'
+    virtualConsole, url: 'https://koyotap.com/' + route, runScripts:'outside-only'
   });
-  t.after(() => w.close());
+  t.after(async () => { w.close(); await tick(); assert.deepEqual(errors, []); });
   const d = w.document;
   w.CSS = {supports: () => true};
   w.HTMLDialogElement.prototype.showModal = function() { this.open = true; };
