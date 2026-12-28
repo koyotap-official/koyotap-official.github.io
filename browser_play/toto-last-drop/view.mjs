@@ -34,7 +34,8 @@ export function scene(canvas,img){
  g.setIndex(idx);g.setAttribute('position',pos);g.setAttribute('uv',uv);g.setAttribute('color',rgb);
  const mat=new T.MeshPhongMaterial({map:tex,vertexColors:true,specular:0x211305,shininess:25,side:T.DoubleSide});
  const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;group.add(mesh);
- return (r,t,update)=>{
+ return (r,t,update,skin=img)=>{
+  if(tex.image!==skin){tex.image=skin;tex.needsUpdate=true}
   if(update){
    for(let j=0;j<rings.length;j++){
     const [s,z]=rings[j];for(let i=0;i<N;i++){
@@ -53,10 +54,10 @@ export function scene(canvas,img){
 function flat(canvas,img){
  canvas.width=canvas.height=1024;
  const c=canvas.getContext('2d');
- return (r,t)=>{
+ return (r,t,update,skin=img)=>{
   c.clearRect(0,0,1024,1024);c.save();c.translate(X,Y-90*Math.sin(Math.PI*t));c.scale(1,Math.cos(t*Math.PI)||.001);
-  outline(c,r);c.fillStyle='#e19238';c.fill();c.clip();const h=img.height;
-  c.drawImage(img,t>.5?h:0,0,h,h,-440,-440,880,880);
+  outline(c,r);c.fillStyle='#e19238';c.fill();c.clip();const h=skin.height;
+  c.drawImage(skin,t>.5?h:0,0,h,h,-440,-440,880,880);
   c.strokeStyle='#ffd289';c.lineWidth=18;c.stroke();c.restore()
  }
 }
@@ -107,6 +108,28 @@ export function overlay(c,ladle,state){
    const j=(29+83*i)%N,d=(.62+.051*(i%6))*r[j],x=ca[j]*d,y=sa[j]*d;
    const size=(4+i%5)*Math.sin(Math.PI*((time/(1870+37*i)+i*.23)%1));
    circle(c,x,y,size,'#c5812370');circle(c,x,y-1,size*.76,'#fff3ac');circle(c,x-2,y-2,size*.28,'#ffffff')
+  }
+ }
+ if(state.gold){
+  if(score){
+   const glow=c.createRadialGradient(0,0,12,0,0,143);
+   glow.addColorStop(0,'#ffcc65dc');glow.addColorStop(.57,'#ffc34caf');glow.addColorStop(1,'#ffc34c00');
+   c.save();c.scale(1,.57);circle(c,0,0,143,glow);c.restore();
+  }
+  // Draw light on the moving contour itself, leaving the scoring edge visible.
+  if(!score)for(const h of state.heat){
+   c.save();c.globalAlpha=1-h.progress*.85;c.lineCap='round';c.lineWidth=9;
+   c.shadowBlur=18;c.shadowColor='#ffb12c';c.strokeStyle='#fffbb6';c.beginPath();
+   for(let k=-9;k<=9;k++){
+    const j=(Math.round(h.a*N/TAU)+N+k)%N;
+    c.lineTo(ca[j]*(r[j]-6),sa[j]*(r[j]-6));
+   }
+   c.stroke();c.restore();
+  }
+  if(!still)for(let i=0;i<10;i++){
+   const j=(12+71*i)%N,d=(.63+.091*(i%4))*r[j];
+   const size=19*Math.max(0,Math.sin(time/310+i*2.4))**4;
+   if(size>1)sparkle(c,ca[j]*d,sa[j]*d,size);
   }
  }
  face(c,time,held,score?.score,still);

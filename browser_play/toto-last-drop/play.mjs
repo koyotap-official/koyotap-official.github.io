@@ -10,14 +10,18 @@ export const recipes=[
 ];
 export class Batter{
  constructor(recipe=0){
-  this.recipe=recipe;this.left=CAP;this.changed=0;
+  this.recipe=recipe;this.left=CAP;this.changed=0;this.heat=[];
   this.r=Float64Array.from({length:N},(_,i)=>{
    const a=angle(i);
    return 298+Math.sin(5*a+recipe)*3+Math.sin(8*a)*2-recipes[recipe].reduce((s,[b,h,w])=>s+h*gauss(a-b,w),0)
   });
  }
  pour(x,y,amount,drop=false){
-  amount=clamp(amount,0,this.left);if(!amount)return;
+  amount=clamp(amount,0,this.left);if(!amount)return 0;
+  this.expand(x,y,amount,drop);
+  this.left-=amount;return amount;
+ }
+ expand(x,y,amount,drop){
   const a=Math.atan2(y,x),d=Math.hypot(x,y),aim=clamp((d-34)/145);
   const w=(drop?.182:.261)+.24*(1-aim);
   // Center pressure spreads around the existing contour without correcting dents.
@@ -26,7 +30,21 @@ export class Batter{
    const r=this.r[i];
    this.r[i]=Math.min(409,r+gain*amount*clamp((410-r)/75,.08,1));
   }
-  this.left-=amount;this.changed++;
+  this.changed++;
+ }
+ // Warm batter keeps flowing at the release edge. Account for heat separately
+ // from the ladle so it can't drain a later pour or be cut short by Flip.
+ coast(x,y,dose,start){
+  if(dose<=0)return;
+  this.heat.push({x,y,a:Math.atan2(y,x),start,amount:Math.min(67,dose*.82),progress:0});
+ }
+ settle(now){
+  for(const h of this.heat){
+   const u=clamp((now-h.start)/610),progress=1-(1-u)**2;
+   if(progress>h.progress)this.expand(h.x,h.y,h.amount*(progress-h.progress),false);
+   h.progress=progress;
+  }
+  if(this.heat.length)this.heat=this.heat.filter(h=>h.progress<1);
  }
  rate(){
   // Least-squares geometric circle. Refit the center so a round off-center pour also scores 100.

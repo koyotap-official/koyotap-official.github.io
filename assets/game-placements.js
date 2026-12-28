@@ -733,5 +733,139 @@
     if (e.persisted) { mode = 'pending'; asked = false; }
     refresh();
   });
+  // Toto result challenge v1
+  (function installTotoChallenge() {
+  if (isFrame || !gameAnalytics || !game.startsWith('toto-') ||
+      !document.querySelector('script[data-game="'+game+'"][data-toto-rewarded="v1"]')) return;
+  const spent = new WeakSet();
+  const previousUI = updateUI;
+  updateUI = function () {
+    previousUI();
+    if (!restricted()) dialog.querySelector('#kt-pg-copy').textContent += copy(
+      ' 任意の動画広告を最後まで見ると、特別なステージに1回挑戦できます。',
+      ' Finish an optional video ad to play one special round.',
+      ' 선택한 동영상 광고를 끝까지 보면 특별 스테이지에 한 번 도전할 수 있어요.');
+  };
+  function state() {
+    if (busy || root.inert) return 'busy';
+    if (away || document.hidden || stoppedHere() || agePanelOpen() || dialog.open ||
+        document.fullscreenElement || window.KoyoTapGameInventory?.enabled) return 'off';
+    if (mode === 'ask') return 'ask';
+    if (!eligible()) return 'off';
+    return available() ? 'ready' : 'cooldown';
+  }
+
+  function watch(event, offer) {
+    const button = event?.currentTarget;
+    const skip = reason => Promise.resolve(reason);
+    if (!event?.isTrusted || event.type !== 'click' || event.defaultPrevented ||
+        !button?.matches?.('button[data-kt-challenge]') || button.disabled ||
+        button.matches(retrySelector) || !root.contains(button) || !button.contains(event.target) ||
+        !button.getClientRects().length || button.closest('[hidden],[aria-hidden="true"]') ||
+        !offer?.round || typeof offer.round !== 'object' ||
+        !['pause','resume','current','start'].every(k => typeof offer[k] === 'function')) return skip('invalid');
+    const {round, current, pause, resume, start} = offer;
+    if (spent.has(round)) return skip('already');
+    const here = () => {
+      try {
+        return root.isConnected && root.dataset.phase === 'result' &&
+          root.contains(button) && !button.closest('[hidden]') && current(round) === true;
+      } catch { return false; }
+    };
+    if (!here()) return skip('stale');
+    const status = state();
+    if (status === 'ask') openSettings();
+    if (status !== 'ready') return skip(status);
+    busy = true;
+    root.inert = true;
+    const stamp = optInStamp();
+    const metric = (name, ad_status) => {
+      try {
+        if (!stamp || stamp !== optInStamp() || !eligible()) return;
+        const source = window.KoyoTapChannels?.read(location.href,game,document.referrer);
+        if (source?.qa) return;
+        window.gtag('event',name,{send_to:gaId,game_id:game,ad_provider:'playgama',
+          ad_format:'rewarded',ad_unit:'rewarded',ad_status,
+          ...(source && {x_account:source.account,post_key:source.post || 'unknown'})});
+      } catch { /* optional analytics */ }
+    };
+    return new Promise(resolve => {
+      let done = false, showing = false, earned = false, viewed = false, cancelled = false;
+      let ad, timer;
+      const valid = () => !cancelled && here() && eligible() && !dialog.open && !agePanelOpen();
+      function finish(reason) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cancelPending = undefined;
+        for (const [key,fn] of Object.entries(events)) {
+          try { ad?.removeEventListener?.(key,fn); } catch {}
+        }
+        if (reason === 'empty') metric('kt_ad_no_fill',reason);
+        if (['error','timeout'].includes(reason)) metric('kt_ad_error',reason);
+        try {
+          // Restore the previous sound/input state before a new round can run.
+          resume();
+          if (reason === 'closed' && earned && valid() && !spent.has(round)) {
+            spent.add(round);
+            if (start(round) === true) {
+              reason = 'granted';
+              metric('kt_ad_rewarded_granted','granted');
+            } else reason = 'failed';
+          }
+        } catch { reason = 'failed'; }
+        finally {
+          root.inert = false;
+          busy = false;
+          resolve(cancelled ? 'cancelled' : reason);
+          updateUI();
+          if (eligible()) startBanner();
+        }
+      }
+      function ready() {
+        if (done || showing) return;
+        if (!valid()) return finish('cancelled');
+        try {
+          sessionStorage.setItem(lastKey,String(Date.now()));
+          showing = true;
+          clearTimeout(timer);
+          timer = setTimeout(() => finish('timeout'),150000);
+          ad.show()?.catch?.(() => finish('error'));
+        } catch { finish('error'); }
+      }
+      const events = {
+        ready, empty:()=>finish('empty'), error:()=>finish('error'), closed:()=>finish('closed'),
+        viewable() {
+          if (!done && showing && !viewed && valid()) {
+            viewed = true;
+            metric('kt_ad_rewarded_viewable','viewable');
+          }
+        },
+        rewarded() { if (!done && showing && valid()) earned = true; }
+      };
+      cancelPending = () => {
+        cancelled = true;
+        // Keep the fullscreen lock until the SDK closes. A page departure is terminal.
+        if (!showing || away) finish('cancelled');
+      };
+      timer = setTimeout(()=>finish('timeout'),4500);
+      (async () => {
+        updateUI();
+        pause();
+        if (!valid()) return finish('cancelled');
+        const sdk = await loadSDK();
+        if (done || !valid()) return finish('cancelled');
+        metric('kt_ad_request','request');
+        ad = await sdk.requestOutOfPageAd('rewarded');
+        if (done || !valid()) return finish('cancelled');
+        if (!ad || ad.state === 'empty') return finish('empty');
+        if (ad.state === 'closed' || ad.state === 'error') return finish(ad.state);
+        for (const [key,fn] of Object.entries(events)) ad.addEventListener(key,fn);
+        if (ad.state === 'ready') ready();
+      })().catch(()=>finish('error'));
+    });
+  }
+  window.KoyoTapTotoReward = Object.freeze({game,state,watch});
+})();
   refresh();
 })();

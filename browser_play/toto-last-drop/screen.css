@@ -83,3 +83,51 @@ html body .kt-game-measurement button{font-size:12px}
  #buttons{gap:2cqw}footer{gap:1.1cqw;padding-top:0;bottom:.5%}
  .done #buttons svg{display:none}
 }
+
+/* Keep the earned playfield and regular result controls in different rows. */
+main.gold{background-image:url('gold-kitchen.png')}
+.gold #note{background:#fff2c9;color:#642813;border-radius:30px;padding:3px 9px;text-shadow:none;max-width:96%}
+.gold:not(.done) .copy::before{content:attr(data-gold);font-size:max(15px,4.8cqw);color:#8f400c;text-shadow:0 2px 0 white}
+html:not([data-kt-screen]) .gold .copy::before{display:none}
+.gold:not(.done) #bake{box-shadow:inset 0 3px 0 #fff7,0 3px 0 #613919,0 0 0 3px #ffdb58}
+.gold .copy{animation:rise .33s ease-out}
+#challenge{
+ position:absolute;top:calc(100% + 3px);width:94%;height:var(--prize-h);gap:3cqw;
+ color:#552509;background:linear-gradient(#fff8ae 0%,#ffda49 45%,#ffbf25 90%);
+ border:2px solid #722e10;border-radius:clamp(16px,5cqw,28px);
+ box-shadow:inset 0 2px 0 #fffdcf,inset 0 -3px 0 #e59211,0 3px 0 #782f11;
+ text-align:left;padding:2px 8px;line-height:1.2;animation:rise .28s ease-out;
+}
+#challenge .ad{font-size:max(12px,3.4cqw);padding:5px 7px;background:#632814;color:#fff9d9;border-radius:9px;white-space:nowrap}
+.prize{display:grid;justify-items:center;gap:1px}
+#prize-name{font-size:max(14px,4.5cqw);font-weight:900;white-space:nowrap}
+#prize-rule{font-size:max(12px,3.25cqw);font-weight:700}
+#challenge:disabled{filter:saturate(.4);cursor:wait}
+main:has(#challenge:not([hidden])){
+ --prize-h:clamp(52px,8dvh,84px);
+ width:min(100%,calc((var(--free) - var(--prize-h) - 14px)*.66666667),720px);
+ margin-bottom:calc(var(--prize-h) + 14px);overflow:visible;
+}
+html[data-kt-screen] #tip{white-space:normal;text-align:center;line-height:1.22;overflow-wrap:anywhere}
+@container(max-width:300px){
+ .done #buttons button{min-height:44px}
+ .done #buttons #reset,.done #buttons #bake{width:45%}
+ #challenge{width:100%;gap:6px}
+ #challenge .ad{padding:5px}
+ #prize-name{font-size:13px}
+ #prize-rule{line-height:1.08}
+ .gold #note{padding:1px 4px}
+}
+@media(min-aspect-ratio:10/13) and (max-height:570px){
+ main#game:has(#challenge:not([hidden])){width:min(100%,calc(var(--pan) + 320px));margin:0}
+ footer:has(#challenge:not([hidden])){height:53%;padding:0;gap:5px}
+ footer:has(#challenge:not([hidden])) #note{position:absolute;bottom:calc(100% + 2px)}
+ main:has(#challenge:not([hidden])) header{height:calc(47% - 22px)}
+ #challenge{position:static;min-height:44px;height:clamp(44px,9cqw,65px);gap:7px;width:96%;border-radius:16px}
+ #challenge .ad,#prize-rule{font-size:12px}
+ #prize-name{font-size:15px}
+ footer:has(#challenge:not([hidden])) #buttons button{min-height:44px;height:clamp(44px,8cqw,58px)}
+ .gold:not(.done) .copy::before{font-size:clamp(15px,3cqw,21px)}
+ .gold #note{padding:1px 4px}
+}
+@media(prefers-reduced-motion:reduce){#challenge,.gold .copy{animation:none}}
