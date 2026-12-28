@@ -1,0 +1,59 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font:800 16px/1.18 'Hiragino Maru Gothic ProN','Yu Gothic UI','Meiryo',system-ui,sans-serif;color:#582440;--top:max(4px,env(safe-area-inset-top));--bottom:var(--kt-ad-space,env(safe-area-inset-bottom,0px));--free:calc(100dvh - var(--top) - var(--bottom) - 6px)}
+body,html{padding:0;margin:0;width:100%;height:100dvh;scrollbar-width:none;overscroll-behavior:none;overflow:hidden}
+body{display:grid;place-items:center;padding:var(--top) env(safe-area-inset-right) calc(var(--bottom) + 6px) env(safe-area-inset-left);background:radial-gradient(#fff8ee 1.8px,transparent 2px) 0 0/22px 22px,#b4eee4}
+[hidden]{display:none!important}
+main{--room:0px;position:relative;isolation:isolate;container-type:inline-size;width:min(100%,calc((var(--free) - var(--room)) * .66666667),670px);aspect-ratio:2/3;touch-action:none;background:#ffe0e0 url(salon.png) center/100% 100% no-repeat;border-radius:5%;box-shadow:0 9px 40px #216e6b4d;margin-bottom:var(--room)}
+html[data-pg-space] body>main#game{height:auto!important;max-height:var(--free)!important}
+main:has(#challenge:not([hidden])){--room:clamp(63px,10dvh,92px)}
+button,select{border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-height:48px;min-width:48px;background:transparent;touch-action:manipulation}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #0c4273;outline-offset:-3px}
+header{position:absolute;z-index:2;top:0;left:9%;width:82%;height:15%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.bar{display:flex;position:absolute;right:-5%;top:-3%;font-size:12px}
+#message{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;gap:1cqw}
+#goal{font-size:max(16px,6cqw);font-weight:1000;line-height:1.32;text-shadow:0 2px #ffefdb}
+#tip{font-size:max(12px,3.7cqw);margin:0}
+#goal,#tip{max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+.done #goal{color:#96234c;font-size:max(16px,6.8cqw)}
+.done #message,.wiggle:not(.done) #message,#challenge{animation:pop .27s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.84)}70%{transform:scale(1.035)}}
+.board{width:100%;position:absolute;top:14%;aspect-ratio:1;isolation:isolate}
+canvas{width:100%;height:100%;display:block;position:absolute;inset:0;pointer-events:none}
+#fur{filter:drop-shadow(0 8px 5px #18596366)}
+#fx{pointer-events:auto;touch-action:none;cursor:crosshair}
+.done #fx{cursor:pointer}
+footer{position:absolute;bottom:0;left:0;width:100%;height:16.1%;display:grid;place-items:center}
+#buttons{width:100%;display:flex;align-items:center;justify-content:center;gap:4%}
+footer button{display:flex;align-items:center;justify-content:center;gap:1cqw;padding:0 7px;height:14cqw;border:max(2px,.6cqw) solid #6d2444;box-shadow:inset 0 3px 0 #fff9,0 3px #6d2444,0 6px 8px #71325b44;background:linear-gradient(#fffdf6,#ffe9cf);border-radius:60px;font-size:max(16px,5cqw);transition:transform .1s}
+footer button:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #87344e50}
+#reset{width:15%}#reset span:empty{display:none}#reset svg{width:max(23px,7cqw)}
+#finish{width:57%;background:linear-gradient(#ff6b98,#e3215f);color:white;text-shadow:0 1px 2px #86113b}
+.done #reset,.done #finish{width:44%;font-size:max(16px,4.6cqw)}.done #reset svg{display:none}
+#challenge{position:absolute;top:100%;height:calc(var(--room) - 9px);width:98%;gap:3cqw;border-radius:21px;background:linear-gradient(#fff6ac,#ffbf3c);font-size:max(15px,4.4cqw)}
+.badge{font-size:max(12px,3.4cqw);border-radius:10px;padding:5px 7px;white-space:nowrap;color:white;background:#622343}
+#reward{display:grid;text-align:center;gap:2px;line-height:1.1}
+#reward small{font-size:max(12px,3.3cqw)}
+#challenge:disabled{filter:saturate(.25)}
+@container(max-width:310px){
+ #message{gap:2px}
+ #goal,.done #goal{font-size:16px}
+ #reset,#finish{height:48px}
+ #challenge{gap:5px}
+ #tip{line-height:1.05}
+}
+@media(min-aspect-ratio:10/13) and (max-height:575px){
+ main#game{--pan:min(55vw,var(--free));width:min(100%,calc(var(--pan) + 330px));height:var(--pan);aspect-ratio:auto;background-position:left 48%;background-size:var(--pan) auto;background-color:#ffe2ea;margin:0}
+ html[data-pg-space] body>main#game{height:var(--pan)!important}
+ .board{top:0;left:0;width:var(--pan)}
+ header,footer{left:var(--pan);width:calc(100% - var(--pan));padding:0 6px}
+ header{height:43%;padding-right:35px}
+ footer{height:57%;align-content:center;gap:7px}
+ #goal,.done #goal{font-size:clamp(16px,3.7cqw,27px)}
+ #tip{font-size:clamp(12px,2.2cqw,16px)}
+ footer button,#challenge{height:clamp(48px,9cqw,65px);font-size:clamp(16px,3cqw,22px)}
+ #reset svg{width:22px}
+ .done #reset,.done #finish{font-size:16px;width:48%}
+ #challenge{position:relative;top:0;gap:6px;padding:0 4px;font-size:15px}
+ .badge,#reward small{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
