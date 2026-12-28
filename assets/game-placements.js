@@ -168,25 +168,30 @@
   function measureAttempt(unit) {
     const stamp = optInStamp();
     const banner = unit === 'banner_1';
-    let requested = false, finished = false;
+    const rewarded = unit === 'rewarded';
+    let requested = false, finished = false, completed = false;
     return status => {
       try {
-        if (!stamp || finished || !eligible() || stamp !== optInStamp()) return;
+        if (!stamp || !eligible() || stamp !== optInStamp()) return;
         let name;
-        if (status === 'request' && !requested) {
+        if (status === 'rewarded' && rewarded && requested && !completed) {
+          completed = true;
+          name = 'kt_ad_rewarded_complete';
+        } else if (finished) return;
+        else if (status === 'request' && !requested) {
           requested = true;
           name = 'kt_ad_request';
         } else if (['viewable','showing','viewport'].includes(status) && requested) {
-          name = banner ? 'kt_ad_banner_viewable' : 'kt_ad_interstitial_viewable';
+          name = banner ? 'kt_ad_banner_viewable' : rewarded ? 'kt_ad_rewarded_viewable' : 'kt_ad_interstitial_viewable';
         } else if (status === 'empty' && requested) {
           name = 'kt_ad_no_fill';
         } else if (status === 'error' || status === 'timeout') {
           name = 'kt_ad_error';
           if (!requested) status = 'sdk_' + status;
         } else return;
-        if (name !== 'kt_ad_request') finished = true;
+        if (name !== 'kt_ad_request' && name !== 'kt_ad_rewarded_complete') finished = true;
         const fields = { send_to:gaId, game_id:game, ad_provider:'playgama',
-          ad_format:banner ? 'banner' : 'interstitial', ad_unit:unit, ad_status:status };
+          ad_format:banner ? 'banner' : unit, ad_unit:unit, ad_status:status };
         if (gameAnalytics) {
           const attribution = window.KoyoTapChannels?.read(location.href,game,document.referrer);
           if (attribution?.qa) return;
@@ -345,6 +350,10 @@
       ' 画面下部や「もう一度」を押したときに広告が出ることがあります。Playgamaと広告事業者は配信・計測にIPアドレスやCookie等を使う場合があります。広告をオフにしても遊べます。オフの設定はこのブラウザに保存します。',
       ' Playgama and its partners may use IP addresses and cookies to deliver and measure a bottom banner and full-screen ads on retry. Turning off ads is saved in this browser and does not affect play.',
       ' Playgama와 광고 업체는 하단 배너와 다시 하기 전면 광고의 배포 및 측정에 IP 주소와 쿠키 등을 사용할 수 있습니다. 광고를 꺼도 게임은 계속되며 이 브라우저에 설정이 저장됩니다.'));
+    if (!limited && root.querySelector('[data-kt-reward]')) dialog.querySelector('#kt-pg-copy').textContent += copy(
+      ' 追加の挑戦は、希望する場合だけ動画広告の視聴後に遊べます。',
+      ' An optional challenge is available after watching a video ad.',
+      ' 추가 도전을 원하면 동영상 광고를 끝까지 시청한 후 플레이할 수 있어요.');
     yes.textContent = isOn || limited ? copy('閉じる','Close','닫기')
       : copy('18歳以上で広告に同意する','I am 18+ and agree to ads','만 18세 이상이며 광고에 동의합니다');
     no.hidden = limited;
@@ -580,8 +589,11 @@
     try { return Date.now() - Number(sessionStorage.getItem(lastKey) || 0) >= 120000; }
     catch { return false; }
   }
-  function interstitial(stillHere, resume) {
-    const metric = measureAttempt('interstitial');
+  // Both placements share the SDK, privacy checks, fullscreen lock and cooldown.
+  function interstitial(stillHere, resume, reward = false) {
+    const unit = reward ? 'rewarded' : 'interstitial';
+    const metric = measureAttempt(unit);
+    let earned = false;
     busy = true;
     root.inert = true;
     updateUI();
@@ -593,12 +605,16 @@
       clearTimeout(timer);
       clearTimeout(startTimer);
       cancelPending = undefined;
-      for (const [key,fn] of Object.entries(listeners)) ad?.removeEventListener?.(key,fn);
-      log('interstitial',reason);
+      for (const [key,fn] of Object.entries(listeners)) {
+        try { ad?.removeEventListener?.(key,fn); } catch { /* settled guards late callbacks */ }
+      }
+      log(unit,reason);
       metric(reason);
       root.inert = false;
       busy = false;
-      if (!away && stillHere()) resume();
+      if (reward) resume(earned && reason === 'closed' && !away && active() && !stoppedHere() &&
+        stillHere() ? 'earned' : reason === 'closed' && showing ? 'skipped' : 'unavailable');
+      else if (!away && stillHere()) resume();
       updateUI();
       startBanner();
     }
@@ -611,21 +627,21 @@
         const result = ad.show();
         result?.catch?.(() => finish('error'));
         if (settled) return;
-        if (ad.state === 'showing') metric('showing');
+        if (!reward && ad.state === 'showing') metric('showing');
         clearTimeout(timer);
         const began = performance.now();
         let polls = 0;
         function check() {
           if (settled) return;
           if (['closed','empty'].includes(ad.state)) return finish(ad.state);
-          if (ad.state === 'showing') metric('showing');
-          if ((ad.state !== 'showing' && ++polls >= 4) || performance.now() - began > 150000) return finish('timeout');
+          if (!reward && ad.state === 'showing') metric('showing');
+          if ((!reward && ad.state !== 'showing' && ++polls >= 4) || performance.now() - began > 150000) return finish('timeout');
           timer = setTimeout(check,1000);
         }
         timer = setTimeout(check,1000);
       } catch { finish('error'); }
     }
-    cancelPending = () => { if (!showing) finish('cancelled'); };
+    cancelPending = () => { if (!showing || (reward && (away || !active() || stoppedHere()))) finish('cancelled'); };
     timer = setTimeout(() => finish('timeout'),4500);
     startTimer = setTimeout(async () => {
       try {
@@ -634,22 +650,41 @@
         if (!eligible() || !stillHere()) return finish('cancelled');
         // Limit consecutive requests even when the provider has no inventory.
         sessionStorage.setItem(lastKey,String(Date.now()));
-        log('interstitial','request');
+        log(unit,'request');
         metric('request');
-        ad = await api.requestOutOfPageAd('interstitial');
+        ad = await api.requestOutOfPageAd(unit);
         if (settled) return;
         if (!ad || ad.state === 'empty') return finish('empty');
         if (ad.state === 'closed') return finish('closed');
         Object.assign(listeners,{ready,empty:()=>finish('empty'),closed:()=>finish('closed'),
           error:()=>finish('error'),viewable:()=>{
-            if (showing && !settled) { log('interstitial','viewable'); metric('viewable'); }
+            if (showing && !settled) { log(unit,'viewable'); metric('viewable'); }
           }});
+        if (reward) listeners.rewarded = () => {
+          if (!showing || settled || earned || away || !active() || stoppedHere() || !stillHere()) return;
+          earned = true;
+          metric('rewarded');
+        };
         for (const [key,fn] of Object.entries(listeners)) ad.addEventListener(key,fn);
         if (ad.state === 'ready') ready();
       } catch { finish('error'); }
     },Math.max(0,300 - (performance.now() - resultAt)));
   }
   let resultAt = 0;
+  // An explicit, visible result button is the only way to start a reward.
+  if (entry[1] === 'browser_play' && !isFrame && root.querySelector('button[data-kt-reward]')) {
+    window.KoyoTapRewarded = async event => {
+      const button = event?.currentTarget;
+      const present = () => root.dataset.phase === 'result' && root.contains(button) &&
+        button.matches('button[data-kt-reward]:not([data-kt-retry])') &&
+        button.closest('[data-kt-result]') && !button.closest('[hidden],[aria-hidden="true"]') &&
+        button.getClientRects().length && getComputedStyle(button).visibility !== 'hidden';
+      if (!event?.isTrusted || event.type !== 'click' || !button || !button.contains(event.target) ||
+          button.disabled || !present() || busy || !eligible()) return 'unavailable';
+      if (!available()) return 'later';
+      return new Promise(resolve => interstitial(present,resolve,true));
+    };
+  }
   function promptOnResult() {
     if (mode !== 'ask' || asked || document.hidden || agePanelOpen() || stoppedHere() ||
         document.querySelector('dialog[open]')) return;
