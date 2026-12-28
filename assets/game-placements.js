@@ -902,5 +902,245 @@
   }
   window.KoyoTapTotoReward = Object.freeze({game,state,watch});
 })();
+  // Niko reward opt-in v1
+  (function attach(connect) {
+  if(isFrame || !gameAnalytics || !document.querySelector('script[data-game="'+game+'"][data-niko-rewarded="v1"]'))return;
+  const blockedNow=()=>away || document.hidden || stoppedHere() || agePanelOpen() ||
+    document.fullscreenElement || document.querySelector('dialog[open]') || window.KoyoTapGameInventory?.enabled;
+// Activation is deliberately limited to standalone games with the Niko opt-in tag.
+  const marker=document.querySelector('script[data-game="'+game+'"][data-niko-rewarded="v1"]');
+  const pizza=game==='pizza-alibi';
+  const art=marker.getAttribute('data-niko-art');
+  const heading=dialog.querySelector('h2'),bodyCopy=dialog.querySelector('#kt-pg-copy');
+  const intro=document.createElement('section');
+  intro.id='niko-preview';
+  intro.innerHTML='<img width="936" height="312" alt=""><h3></h3><p></p>';
+  const image=intro.querySelector('img');
+  if(art && /^\.\/assets\/[a-zA-Z0-9._-]+\.webp$/.test(art)){
+    image.onerror=()=>{image.hidden=true};
+    image.src=art;
+    image.alt=pizza?copy('金箔、火山チーズ、ミラーボールトマト','Gold leaf, volcano cheese and disco tomato','금박, 화산 치즈, 미러볼 토마토'):'';
+  }else image.hidden=true;
+  intro.querySelector('h3').textContent=pizza?copy('特別なトッピング3種','Three special toppings','특별한 토핑 3종'):copy('3つの特別なアイテム','Three special items','특별한 아이템 3종');
+  intro.querySelector('p').textContent=copy(
+    'ゲーム中に動画広告を最後まで見ると、3種類からランダムで1つもらえます。',
+    'Finish a video ad during play to get one of the three at random.',
+    '게임 중 동영상 광고를 끝까지 보면 3종 중 1개를 랜덤으로 받아요.');
+  bodyCopy.before(intro);
+  heading.textContent=copy('広告設定','Ad settings','광고 설정');
+  summary.textContent=copy('広告とデータの送信先・利用目的','Ad partners, data and uses','광고 및 데이터 사용 안내');
+  dialog.classList.add('niko-ad');
+  dialog.setAttribute('aria-describedby','kt-pg-copy niko-preview');
+  const style=document.createElement('style');
+  style.textContent=`
+#kt-pg-options.niko-ad{--red:#9f251e;--sep:#c69e70;width:min(366px,94vw);max-width:94vw!important;box-sizing:border-box;max-height:calc(100dvh - max(16px,2 * env(safe-area-inset-top,0px)) - max(12px,2 * env(safe-area-inset-bottom,0px)))!important;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 clamp(14px,4.8vw,21px) 17px!important;box-shadow:0 15px 65px #16080188,0 0 0 1px #f8d6a6 inset;background:radial-gradient(ellipse at 50% 25%,#fffcf4 10%,#fff4e1 80%,#fae8cf)!important;color:#3d2217!important;font:14px/1.5 system-ui,sans-serif!important;text-align:left}
+#kt-pg-options.niko-ad::backdrop{background:#2313089e;backdrop-filter:blur(3px)}
+#kt-pg-options.niko-ad::-webkit-scrollbar{display:none}
+#kt-pg-options.niko-ad:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+#kt-pg-options.niko-ad:before{content:'';display:block;margin:0 -24px 12px;height:16px;background:repeating-conic-gradient(#b82c20 0% 25%,#ffebcb 25% 50%) 50% 50%/16px 16px}
+#kt-pg-options.niko-ad h2{display:flex;align-items:center;justify-content:center;gap:14px;color:#422317;margin:0!important;font:850 24px/1.3 system-ui,sans-serif!important}
+#kt-pg-options.niko-ad h2:before,#kt-pg-options.niko-ad h2:after{content:'';height:1px;width:36px;background:#a07154}
+#niko-preview{display:block;text-align:center;padding:6px 0 11px;border-bottom:1px solid var(--sep);text-wrap:balance}
+#niko-preview[hidden],#niko-preview img[hidden]{display:none}
+#niko-preview img{display:block;margin:1px auto 6px;width:100%;height:auto;max-height:min(106px,15dvh);object-fit:contain}
+#niko-preview h3{font:850 20px/1.25 system-ui,sans-serif;color:#522918;margin:0 0 4px}
+#kt-pg-options.niko-ad #niko-preview p{margin:0;font-weight:600}
+#kt-pg-options.niko-ad #kt-pg-copy{margin:10px 0 0;color:#4c342a}
+#kt-pg-options.niko-ad summary{color:#70382b;font-weight:650;text-underline-offset:3px;min-height:32px}
+#kt-pg-options.niko-ad details[open]{padding-bottom:10px}
+#kt-pg-options.niko-ad details p{text-wrap:pretty}
+#kt-pg-options.niko-ad>div{margin-top:6px!important;gap:8px!important}
+#kt-pg-options.niko-ad button{border:1.4px solid var(--red)!important;border-radius:11px!important;background:#fffdf7!important;color:var(--red)!important;font:700 14px/1.28 system-ui,sans-serif!important;min-height:46px;padding:9px 6px!important;box-shadow:none}
+#kt-pg-options.niko-ad button:active{background:#fce1ce!important}
+#kt-pg-options.niko-ad button:focus-visible{outline:2px solid #97542e;outline-offset:2px}
+@media(max-height:640px),(max-width:345px){#kt-pg-options.niko-ad{font-size:13px!important;line-height:1.4!important;padding-bottom:11px!important}#kt-pg-options.niko-ad:before{margin-bottom:6px;height:10px}#kt-pg-options.niko-ad h2{font-size:20px!important}#niko-preview h3{font-size:17px}#niko-preview img{max-height:11.5dvh}#niko-preview{padding:3px 0 7px}#kt-pg-options.niko-ad button{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){#kt-pg-options.niko-ad[open] #niko-preview img{animation:niko-appear .34s ease-out}@keyframes niko-appear{0%{transform:translateY(6px) scale(.93);opacity:.4}100%{transform:none;opacity:1}}}
+`;
+  document.head.append(style);
+  metricsInfo.textContent=copy(
+    '解析を許可すると、広告リクエスト・表示・在庫なし・エラー・特典の付与をGoogle アナリティクスで計測します。「解析設定」で変更できます。',
+    'With analytics permission, Google Analytics records ad requests, views, no fill, errors and reward grants. Change this in Analytics.',
+    '분석을 허용하면 Google 애널리틱스로 광고 요청, 표시, 재고 없음, 오류 및 보상 지급을 측정합니다. 분석 설정에서 변경할 수 있어요.');
+  const existingCopy=updateUI;
+  updateUI=function(){
+    existingCopy();
+    const limited=restricted();
+    intro.hidden=limited;
+    if(limited)return;
+    if(active()&&!optedOut()){
+      // Keep the original explanation of why ads are on, including Japan.
+      return;
+    }
+    bodyCopy.textContent=copy(
+      '許可すると画面下部と再挑戦時に広告が出ることがあります。Playgamaと広告事業者は配信・測定にIPアドレスやCookie等を利用する場合があります。広告なしでも遊べます。オフの選択はこのブラウザに保存します。',
+      'Ads may appear at the bottom and on retry. Playgama and ad partners may use your IP address and cookies for delivery and measurement. You can play without ads. This browser remembers if you turn them off.',
+      '동의하면 화면 하단이나 다시 할 때 광고가 나올 수 있어요. Playgama와 광고 업체는 광고 제공 및 측정에 IP 주소와 쿠키 등을 사용할 수 있어요. 광고 없이도 플레이할 수 있고, 거부 설정은 이 브라우저에 저장돼요.');
+  };
+  // The independent age/analytics panel has priority. Never open over a live move.
+  let touched=false, firstPointer;
+  // An outside tap can dismiss analytics. Let that gesture finish before
+  // presenting the ad decision. Do not interrupt any later active play.
+  root.addEventListener('pointerdown',e=>{
+    if(agePanelOpen()&&!asked&&!touched)firstPointer=e.pointerId;
+    else touched=true;
+  },{capture:true,once:true,passive:true});
+  function released(e){
+    if(firstPointer===undefined||e.pointerId!==firstPointer)return;
+    firstPointer=undefined;
+    window.setTimeout(()=>{if(mode==='ask'&&!asked)promptOnResult()},0);
+  }
+  window.addEventListener('pointerup',released,true);
+  window.addEventListener('pointercancel',released,true);
+  root.addEventListener('keydown',()=>{touched=true},{capture:true,once:true});
+  const previousPrompt=promptOnResult;
+  promptOnResult=function(){
+    if(firstPointer!==undefined)return;
+    if(touched)return previousPrompt();
+    if(mode!=='ask'||asked||document.hidden||agePanelOpen()||stoppedHere()||busy||
+       document.querySelector('dialog[open]'))return;
+    openSettings();
+  };
+  dialog.addEventListener('close',()=>{dialog.scrollTop=0});
+  window.KoyoTapNikoReward=connect({
+    win:window, doc:document, game, load:loadSDK,
+    openSettings(offer){
+      openSettings();
+      if(!dialog.open)return;
+      const resume=()=>{
+        dialog.removeEventListener('close',resume);
+        offer.signal.removeEventListener('abort',resume);
+        try{offer.pause(false)}catch{}
+      };
+      dialog.addEventListener('close',resume,{once:true});
+      offer.signal.addEventListener('abort',resume,{once:true});
+      try{offer.pause(true)}catch(err){resume();throw err}
+    },
+    permitted(){
+      if(busy||root.inert)return 'busy';
+      if(blockedNow())return 'off';
+      if(mode==='ask')return 'ask';
+      return eligible()?'ready':'off';
+    },
+    stillAllowed:()=>eligible()&&!agePanelOpen()&&!dialog.open,
+    lock(){
+      const prior=root.inert;
+      busy=true;root.inert=true;updateUI();
+      return ()=>{root.inert=prior;busy=false;updateUI();if(eligible())startBanner()};
+    },
+    pause(offer){
+      try{offer.pause(true)}catch(err){offer.pause(false);throw err}
+      return ()=>offer.pause(false);
+    },
+    fullscreen(){try{sessionStorage.setItem(lastKey,String(Date.now()))}catch{}},
+    record(){
+      const before=optInStamp();
+      const events={request:'kt_ad_request',viewable:'kt_ad_rewarded_viewable',granted:'kt_ad_rewarded_granted',
+        empty:'kt_ad_no_fill',error:'kt_ad_error',timeout:'kt_ad_error',failed:'kt_ad_error'};
+      return status=>{
+        if(!events[status]||!before||before!==optInStamp()||!eligible())return;
+        window.gtag('event',events[status],{game_id:game,send_to:gaId,ad_provider:'playgama',
+          ad_format:'rewarded',ad_unit:'rewarded',ad_status:status});
+      };
+    }
+  });
+})(function connectReward(host) {
+  const {win, doc, game, permitted, openSettings, load, lock, record, pause, fullscreen, pick=Math.random} = host;
+  let pending = false;
+  const used = new WeakSet();
+  function state(){
+    if(pending) return 'busy';
+    try { return permitted(); } catch { return 'off'; }
+  }
+  async function watch(event, offer) {
+    if(!event?.isTrusted || event.type!=='click' || !event.currentTarget || event.currentTarget.disabled ||
+       !event.currentTarget.isConnected || event.currentTarget.ownerDocument!==doc) return 'off';
+    if(!offer || !Array.isArray(offer.items)||offer.items.length!==3 || new Set(offer.items).size!==3 ||
+       !offer.items.every(id=>typeof id==='string'&&/^[a-z0-9-]{1,50}$/.test(id)) ||
+       !offer.round || typeof offer.round!=='object' || typeof offer.grant!=='function' ||
+       typeof offer.pause!=='function' || !offer.signal || offer.signal.aborted) return 'invalid';
+    if(used.has(offer.round)) return 'already';
+    const status=state();
+    if(status==='ask'){
+      try{openSettings(offer);return 'ask'}catch{return 'error'}
+    }
+    if(status!=='ready') return status;
+    const {signal,round,grant}=offer, items=offer.items.slice();
+    pending=true;
+    let ad, timer, done=false, showing=false, earned=false, viewed=false, undo, restore;
+    const ok=()=>!signal.aborted && !done && host.stillAllowed();
+    let report=()=>{};
+    try{
+      undo=lock();
+      restore=pause(offer);
+      const emit=record();
+      report=(name)=>{try{emit(name)}catch{/* optional diagnostics */}};
+      return await new Promise(resolve=>{
+        function end(reason){
+          if(done)return;
+          done=true;
+          win.clearTimeout(timer);
+          signal.removeEventListener('abort',abort);
+          win.removeEventListener('pagehide',abort);
+          win.removeEventListener('storage',check);
+          doc.removeEventListener('visibilitychange',check);
+          for(const [key,fn] of Object.entries(events)){
+            try{ad?.removeEventListener?.(key,fn)}catch{}
+          }
+          if(!earned)report(reason);
+          resolve(earned?'granted':reason);
+        }
+        function abort(){end('cancelled')}
+        function check(){if(!ok())abort()}
+        function view(){if(showing && !viewed && ok()){viewed=true;report('viewable')}}
+        function ready(){
+          if(done||showing)return;
+          if(!ok())return abort();
+          showing=true;
+          win.clearTimeout(timer);
+          timer=win.setTimeout(()=>end('timeout'),150000);
+          try{
+            fullscreen();
+            ad.show()?.catch?.(()=>end('error'));
+            if(ad.state==='viewable')view();
+          }catch{end('error')}
+        }
+        const events={ready,viewable:view,empty:()=>end('empty'),closed:()=>end('closed'),error:()=>end('error'),
+          rewarded(){
+            if(!showing || earned || !ok() || used.has(round))return;
+            // Reserve the grant before calling game code to block a reentrant event.
+            used.add(round);
+            try{
+              const id=items[Math.floor(pick()*items.length)];
+              if(!id || grant(id)!==true){end('failed');return}
+              earned=true;report('granted');
+            }catch{end('failed')}
+          }};
+        signal.addEventListener('abort',abort,{once:true});
+        win.addEventListener('pagehide',abort);
+        win.addEventListener('storage',check);
+        doc.addEventListener('visibilitychange',check);
+        timer=win.setTimeout(()=>end('timeout'),5000);
+        (async()=>{
+          if(!ok())return abort();
+          const api=await load();
+          if(!ok())return abort();
+          report('request');
+          ad=await api.requestOutOfPageAd('rewarded');
+          if(!ok())return abort();
+          if(!ad || ad.state==='empty')return end('empty');
+          if(['error','closed'].includes(ad.state))return end(ad.state);
+          for(const [key,fn] of Object.entries(events))ad.addEventListener(key,fn);
+          if(ad.state==='ready')ready();
+        })().catch(()=>end('error'));
+      });
+    }catch{return 'error'}
+    finally{
+      try{restore?.()}catch{}
+      pending=false;
+      try{undo?.()}catch{}
+    }
+  }
+  return Object.freeze({game,state,watch});
+});
   refresh();
 })();
