@@ -10,21 +10,37 @@
 <link rel="preload" as="image" href="bench.webp" media="(min-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="bench-tall.webp" media="(max-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="oven.webp">
-<link rel="stylesheet" href="puff.css?v=12">
-<script defer src="model.js?v=10"></script>
+<link rel="prefetch" as="image" href="victory-ribbon.webp">
+<link rel="prefetch" as="image" href="victory-leaf.webp">
+<link rel="stylesheet" href="puff.css?v=13">
+<script defer src="model.js?v=13"></script>
 <script defer src="three.min.js?v=7"></script>
 <script defer src="mixing.js?v=7"></script>
 <script defer src="choux.js?v=9"></script>
 <script defer src="garnish.js?v=7"></script>
 <script defer src="piped.js?v=9"></script>
 <script defer src="swirl.js?v=9"></script>
-<script defer src="paint.js?v=11"></script>
-<script defer src="game.js?v=12"></script>
+<script defer src="finale.js?v=13"></script>
+<script defer src="paint.js?v=13"></script>
+<script defer src="game.js?v=13"></script>
 </head>
 <body data-phase="mix">
 <main>
 <section id="stage">
+  <div id="shine" aria-hidden="true"></div>
   <canvas id="table" width="1024" height="1024" aria-hidden="true"></canvas>
+</section>
+<section id="award" hidden role="status" aria-atomic="true">
+ <span id="awardText"></span>
+ <div id="ribbon" aria-hidden="true">
+  <img src="victory-ribbon.webp" alt="" draggable="false">
+  <strong id="ribbonName"></strong>
+ </div>
+ <div id="medal" aria-hidden="true">
+  <img src="victory-leaf.webp" alt="">
+  <div id="score"><b id="points"></b><span id="unit"></span></div>
+  <img src="victory-leaf.webp" alt="">
+ </div>
 </section>
 <header>
   <a id="lab" hidden href="../index.html">▦</a>

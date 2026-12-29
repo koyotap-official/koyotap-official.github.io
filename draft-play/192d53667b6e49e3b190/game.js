@@ -9,9 +9,28 @@ let lang=[query.get('lang'),read('lang'),navigator.language.split('-')[0],'ja'].
 const tr=(...a)=>a[langs.indexOf(lang)],txt=(id,...a)=>$(id).textContent=tr(...a);
 let phase='mix',start=0,owner=null,drop=0,end=0;
 let muted=query.has('quiet')||read('sfx')==='off',music=false,failed=false;
-let inspect=null,yaw=0;
+let inspect=null,yaw=0,award=null,orbitStopped=false,winTimer=0;
+const orbitSeconds=2.45,scoreAt=2.18,fxSeconds=4.25;
+const titles={
+ legend:['伝説のシュークリーム','Legendary Puff','전설의 슈크림'],
+ master:['名店のシュークリーム','Signature Puff','명품 슈크림'],
+ golden:['ごきげんシュー','Happy Puff','행복한 슈크림'],
+ rookie:['はじまりのシュー','Rookie Puff','첫걸음 슈크림'],
+ charred:['黒こげの流れ星','Midnight Meteor','새까만 별똥별']
+};
+function title(){return tr(...titles[award.kind])}
+function units(){return tr('点',' pts','점')}
+function updateScore(age){
+ const t=lowMotion.matches?1:PuffModel.clamp((age-.24)/(scoreAt-.24));
+ const n=t===1?award.score:Math.floor(award.score*(1-(1-t)**1.52));
+ if($('points').textContent!==String(n))$('points').textContent=String(n)
+}
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
+function quietCues(){
+ clearTimeout(winTimer);
+ for(const a of Object.values(voices))a.pause()
+}
 let paint=()=>{};
 function sound(name,rate=1){
  if(muted||document.hidden)return;
@@ -51,7 +70,7 @@ function setShareLink(){
   names(['딸기','초콜릿','민트'],' · ')+' 토핑으로 슈크림 완성!'
  ):tr('生地から作ったシュークリーム、できた！','I made a cream puff from scratch!','반죽부터 직접 만든 슈크림 완성!');
  const intent=new URL('https://x.com/intent/tweet');
- intent.searchParams.set('text',text+'\n#KoyoTap');
+ intent.searchParams.set('text',text+'\n'+title()+' '+award.score+units()+'\n#KoyoTap');
  intent.searchParams.set('url',location.origin+location.pathname);
  $('share').href=intent.href;
  label('share',tr('Xに共有','Share on X','X에 공유'));
@@ -74,6 +93,7 @@ function render(){
  $('head').hidden=!fault;$('actions').hidden=done;
  label('settingsBtn',tr('設定','Settings','설정'));
  $('ad').hidden=!done;
+ $('award').hidden=!done;
  $('hold').hidden=done;
  $('resultActions').hidden=$('share').hidden=$('again').hidden=!done;
  $('decor').hidden=phase!=='decorate';
@@ -132,6 +152,11 @@ function render(){
  if(fault){txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
  if(done){
   $('hint').textContent='';setShareLink();
+  $('award').dataset.kind=award.kind;
+  $('ribbonName').textContent=title();
+  $('unit').textContent=units();
+  $('awardText').textContent=title()+' '+award.score+units();
+  updateScore((performance.now()-end)*.001);
   $('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
   txt('repeat','もう一度','Play again','다시 하기');
   const concept=tr('架空商品の広告サンプル','Fictional product demo','가상 상품 광고 예시');
@@ -161,24 +186,45 @@ function show(step){
 }
 function complete(){
  if(phase!=='decorate'||pending)return;
- show('result');syncMusic();sound('win');
+ award=M.judge(recipe,mix,amount);orbitStopped=lowMotion.matches;
+ show('result');syncMusic();
+ if(lowMotion.matches)sound('win');
+ else if(!muted){
+  sound('whoosh',.78);
+  // Fetch the resolve while the camera starts its pass.
+  voices.win??=new Audio(assets+'win.wav');
+  winTimer=setTimeout(()=>{if(phase==='result')sound('win')},scoreAt*1000)
+ }
  if(!failed){
   if(clip.readyState>0)clip.currentTime=0;
-  if(!lowMotion.matches)timer=setTimeout(playClip,750)
+  if(!lowMotion.matches)timer=setTimeout(playClip,(orbitSeconds+.22)*1000)
  }
 }
 function retry(){
  if(phase!=='result')return;
+ quietCues();award=null;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
  recipe=blank();creamMs=amount=selected=mix=mixTurns=pipeMs=freeze=0;
  show('mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
+ const age=Math.max(0,time-end)*.001,serving=phase==='result';
+ const animate=serving&&!lowMotion.matches&&age<fxSeconds;
+ let travel=1;
+ if(serving){
+  updateScore(age);
+  travel=lowMotion.matches?1:M.clamp(age/orbitSeconds);
+  if(!orbitStopped){
+   const t=travel*travel*(3-2*travel);
+   yaw=t*Math.PI*2;
+   if(travel===1)orbitStopped=true
+  }
+ }
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,yaw,g:amount,mix,turns:mixTurns,
+ paint(time,phase,{recipe:dish,yaw,g:amount,mix,turns:mixTurns,travel,animate,legend:award?.kind==='legend',
   rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
-  pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
+  pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age});
 }
 function stopHeat(when){
  freeze=Math.max(0,when-start);recipe.heat=M.heat(freeze);heating=false
@@ -332,7 +378,10 @@ stage.addEventListener('pointermove',e=>{
  if(inspect?.id!==e.pointerId||!inspect)return;
  const p=point(e),delta=p.x-inspect.x;
  if(Math.abs(delta)>15||Math.abs(p.y-inspect.y)>22)inspect.moved=true;
- if(inspect.moved)yaw=inspect.yaw+delta*.007
+ if(inspect.moved){
+  if(!orbitStopped){inspect.yaw=yaw;orbitStopped=true}
+  yaw=inspect.yaw+delta*.007
+ }
 });
 stage.addEventListener('pointerup',e=>{
  if(!inspect||inspect.id!==e.pointerId)return;
@@ -417,14 +466,14 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'&&$('settings').open){$('settings').open=false;$('settingsBtn').focus()}
 });
 function interrupt(){
- key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();
+ key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();quietCues();
  if(heating){stopHeat(performance.now());render()}
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 $('share').onclick=()=>{stopClip();sound('tap')};
 $('again').onclick=retry;
-$('sound').onclick=()=>{muted=!muted;save('sfx',muted?'off':'on');audioUI();sound('pop')};
+$('sound').onclick=()=>{muted=!muted;if(muted)quietCues();save('sfx',muted?'off':'on');audioUI();sound('pop')};
 $('music').onclick=()=>{music=!music;syncMusic();audioUI()};
 $('lang').onchange=e=>{lang=e.target.value;save('lang',lang);render()};
 $('play').onclick=()=>{clearTimeout(timer);if(clip.paused||clip.ended)playClip();else clip.pause()};
@@ -436,7 +485,8 @@ if(query.get('from')==='lab'&&!location.pathname.includes('/draft-play/'))$('lab
 function frame(time){
  if(owner!=null)updateHold(time);
  if(heating)bakeTime(time);
- if(inspect||owner!=null||heating||pending||time-end<1300||time-prevFrame>=55){draw(time);prevFrame=time}
+ const reveal=phase==='result'&&!lowMotion.matches&&time-end<=fxSeconds*1000;
+ if(inspect||owner!=null||heating||pending||reveal||time-end<1300||time-prevFrame>=55){draw(time);prevFrame=time}
  requestAnimationFrame(frame)
 }
 function init(){

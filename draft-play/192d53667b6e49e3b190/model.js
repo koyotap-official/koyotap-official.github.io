@@ -70,6 +70,64 @@ const PuffModel=(()=>{
   const extra=Math.max(0,(g-50)/30);
   return {w:width,h:height,gap:Math.min(596-height,Math.max(0,g-4)*3.46*Math.pow(510/width,.67)+extra*67),tilt:-extra*.22}
  }
- return {views,project,bound,anchor,grams,measure,cap,fresh,clean,pipe,heat,geometry,clamp,dish};
+ // Estimate the fraction of cream deposited on the shell. Equal portions of
+ // the bag carry equal weight, regardless of pointer speed or frame count.
+ // Each line is separate: lifting the nozzle leaves a gap between strokes.
+ function onShell(r){
+  if(!r.icing.length)return 1;
+  const duration=r.icing.reduce((sum,path)=>sum+path.at(-1).t,0);
+  if(!duration)return 0;
+  const radius=54+104*Math.sqrt(r.size);
+  const halfWidth=dish(r,0).w*.5;
+  function support(x,z){
+   if(!r.dough.length)return clamp((1.15-Math.hypot(x,z/.82)/halfWidth)/.35);
+   let nearest=Infinity;
+   for(const path of r.dough)for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],dx=b.x-a.x,dz=b.z-a.z;
+    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1));
+    nearest=Math.min(nearest,(x-a.x-t*dx)**2+(z-a.z-t*dz)**2);
+   }
+   return clamp((radius+38-Math.sqrt(nearest))/68)
+  }
+  const count=16;
+  let base=0,filled=0,k=0;
+  for(const path of r.icing){
+   for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i];
+    if(b.t<=a.t)continue;
+    while(k<count&&(k+.5)*duration/count<base+b.t){
+     const f=clamp(((k+.5)*duration/count-base-a.t)/(b.t-a.t));
+     filled+=support(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f);
+     k++
+    }
+   }
+   base+=path.at(-1).t
+  }
+  return filled/count
+ }
+ function judge(recipe,mix,g){
+  const r=clean(recipe),heat=r.heat,size=r.size;
+  const mixed=clamp(Number.isFinite(mix)?mix:0);
+  const grams=Number.isFinite(g)?Math.max(0,Math.min(80,g)):0;
+  // Reward a visible portion at any position. A small shell needs less cream.
+  const amount=Math.sqrt(clamp(grams/(14+18*size)));
+  const golden=clamp(Math.min(heat/.44,(1-heat)/.32));
+  // A single accent is enough for a high score. A second, distinct placement
+  // earns the remaining points; piling extras on one spot doesn't multiply them.
+  let spread=0;
+  for(const a of r.tops)for(const b of r.tops)
+   spread=Math.max(spread,Math.hypot(a.u-b.u,a.v-b.v));
+  const parts={
+   mix:Math.round(15*Math.sqrt(clamp(mixed/.9))),
+   pipe:Math.round(20*Math.sqrt(clamp(size/.53))),
+   bake:Math.round(30*golden*(heat>.68?golden:1)),
+   cream:Math.round(amount*(7+13*onShell(r))),
+   decorate:r.tops.length?11+Math.round(4*clamp(spread/.24)):0
+  };
+  const score=Object.values(parts).reduce((sum,p)=>sum+p,0);
+  const kind=heat>=.9?'charred':score>=90?'legend':score>=75?'master':score>=60?'golden':'rookie';
+  return {score,kind,parts}
+ }
+ return {views,project,bound,anchor,grams,measure,cap,fresh,clean,pipe,heat,geometry,clamp,dish,judge};
 })();
 if(typeof module!=='undefined')module.exports=PuffModel;
