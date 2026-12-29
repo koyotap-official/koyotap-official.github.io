@@ -122,20 +122,41 @@ function frame(dt=0){
  }
  paint();
 }
+// Use the same monotonic clock for device events and animation. Work through
+// dropped frames in small steps, including the tail before a pointer release.
+let slowFrames=0,previousDraw=0;
+function advanceTo(now){
+ if(now<=clock)return 0;
+ const elapsed=Math.min(3,(now-clock)*.001);clock=now;
+ if(!idle()&&!live){
+  const n=Math.ceil(elapsed/.032);for(let i=0;i<n;i++)tick(elapsed/n)
+ }
+ return elapsed
+}
+function syncInput(e){
+ const time=Number(e.timeStamp);
+ advanceTo(time>0&&time<1e10?time:performance.now())
+}
 function next(now){
- const elapsed=Math.min(.1,Math.max(0,(now-clock)*.001));clock=now;
- if(!idle()&&(!live||particles.length)){
-  const n=Math.ceil(elapsed/.032)||1;for(let i=0;i<n;i++)tick(elapsed/n);frame(elapsed)
+ const redraw=!idle()&&(!live||particles.length);
+ const elapsed=advanceTo(now);
+ if(redraw){
+  if(renderer&&surface.width>360&&previousDraw>0){
+   slowFrames=now-previousDraw>65?slowFrames+1:Math.max(0,slowFrames-1);
+   if(slowFrames>=6)renderer.setSize(360,400,false)
+  }
+  previousDraw=now;frame(elapsed)
  }
  requestAnimationFrame(next)
 }
 function pos(e){const r=stage.getBoundingClientRect();return [clamp((e.clientX-r.left)*360/r.width,0,360),clamp((e.clientY-r.top)*400/r.height,0,400)]}
 function endPointer(e){
- if(held===null||e.pointerId!==held)return;held=null;
+ if(held===null||e.pointerId!==held)return;syncInput(e);held=null;
  if(game&&!live&&!wait&&!paused)game.up?.(state,...pos(e));
 }
 stage.addEventListener('pointerdown',e=>{
  if(e.button!==0||held!==null||live||wait||paused||result.contains(e.target))return;
+ syncInput(e);if(live||wait)return;
  e.preventDefault();held=e.pointerId;stage.setPointerCapture(held);
  if(!inputStarted){inputStarted=true;audioUI()}
  game.down?.(state,...pos(e))
@@ -167,7 +188,7 @@ function showMenu(show){
 }
 function openGame(n){
  id=n;game=games[id];document.body.dataset.demo=String(id);stage.style.background=game.bg;
- if(n<3&&!food.src)food.src='../material-adb9adfe7d/food.png';
+ if(n<3&&!food.src){food.fetchPriority='high';food.src='../material-adb9adfe7d/food.png'}
  showMenu(false);translate();reset();
  if(selected)try{history.replaceState(null,'','#'+n)}catch{}
 }
