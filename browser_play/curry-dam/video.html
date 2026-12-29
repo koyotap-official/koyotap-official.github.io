@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Curry Dam Rescue · Gameplay</title>
+<title>Cut Your Own Curry · Gameplay</title>
 <style>
 :root { color-scheme: light; background:#f4efe6; color:#292520; font:16px system-ui,sans-serif }
 body { margin:0; padding:12px; text-align:center; display:grid; justify-items:center; gap:10px }
@@ -12,8 +12,8 @@ video { display:block; height:min(75vh,760px); max-width:100%; background:#f4efe
 a, button { color:inherit; font:inherit }
 .links { display:flex; gap:18px; justify-content:center; flex-wrap:wrap }
 </style>
-<nav class="links"><a href="?lang=ja">日本語</a><a href="?lang=en">English</a><a href="?lang=ko">한국어</a></nav><h1>Curry Dam Rescue</h1>
-<video aria-label="Curry Dam Rescue gameplay" controls playsinline preload="metadata" poster="poster.jpg"></video>
+<nav class="links"><a href="?lang=ja">日本語</a><a href="?lang=en">English</a><a href="?lang=ko">한국어</a></nav><h1>Cut Your Own Curry</h1>
+<video aria-label="Cut Your Own Curry gameplay" controls playsinline preload="metadata" poster="poster.jpg"></video>
 <nav class="links"><a id="play" href="./?lang=en">Play</a></nav>
-<script>const q=new URLSearchParams(location.search).get("lang"),l=["ja","ko"].includes(q)?q:"en";document.documentElement.lang=l;const heading={"ja":"ひよこを守れ！ダムカレー","en":"Curry Dam Rescue","ko":"병아리를 지켜라! 댐 카레"}[l];document.title=heading;document.querySelector("h1").textContent=heading;const movie=document.querySelector("video"),suffix=l==="en"?"":"-"+l;movie.poster="poster.jpg?v=3e6bfdd0d4cc";movie.src="gameplay"+suffix+".mp4?v=3e6bfdd0d4cc";movie.setAttribute("aria-label",heading);const play=document.querySelector("#play");play.href="./?lang="+l;play.textContent={en:"Play",ja:"遊んでみる",ko:"게임 시작"}[l];</script></body>
+<script>const q=new URLSearchParams(location.search).get("lang"),l=["ja","ko"].includes(q)?q:"en";document.documentElement.lang=l;const heading={"ja":"きょうのカレー、どんな切り方？","en":"Cut Your Own Curry","ko":"카레 재료, 어떻게 썰까?"}[l];document.title=heading;document.querySelector("h1").textContent=heading;const movie=document.querySelector("video"),suffix=l==="en"?"":"-"+l;movie.poster="poster.jpg?v=a98b1088b9c3";movie.src="gameplay"+suffix+".mp4?v=a98b1088b9c3";movie.setAttribute("aria-label",heading);const play=document.querySelector("#play");play.href="./?lang="+l;play.textContent={en:"Play",ja:"遊んでみる",ko:"게임 시작"}[l];</script></body>
 </html>
