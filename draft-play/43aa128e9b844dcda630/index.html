@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>網の上、全部いま！ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"1":"網の上、全部いま！"};
+(()=>{
+ const PI=Math.PI, xy=i=>[121+118*(i%2),112+88*Math.floor(i/2)];
+ const flip=['金色でタップして返す','Tap each cut on gold','노란색에서 뒤집기'];
+ function plate(s){
+  if(s.done)return;
+  s.done=true;s.age=0;s.n=0;let points=0;
+  for(const b of s.beef){
+   const a=b.first??-1,k=b.p;
+   b.ok=a>=.74&&a<=1.23&&k>=.74&&k<=1.23;
+   s.n+=+b.ok;points+=b.ok?100:Math.round(92*clamp(1-(Math.abs(a-1)+Math.abs(k-1))*.68))
+  }
+  sound('whoosh');fx(180,112,'#fff1ac');
+  finish(points/6,[s.n+'枚が食べごろ！',s.n+' perfect cuts',s.n+'장 성공!'],1.48)
+ }
+ function advance(s,i){
+   const b=s.beef[i];if(b.first!=null)return;
+   b.first=b.p;b.p=0;b.rate2=1/Math.max(3,9.4-s.elapsed);b.roll=.34;const good=b.first>=.74&&b.first<=1.23;
+   if(good)fx(...xy(i),'#ffe16d');sound(good?'good':'tap');
+ }
+ register(1,{en:'All Six at Once!',ko:'여섯 점을 한 번에!',bg:'#ffa65f',
+ hint:['金色で肉をタップして裏返し、裏も焼けたら上にスワイプ！','Tap to flip on gold. Swipe up when the backs turn gold.','노란색에서 눌러 뒤집고 양면이 익으면 위로 쓸어요!'],
+ init(){return {elapsed:0,beef:[.93,.72,.56,.38,.23,.10].map((p,i)=>({p,first:null,roll:0,rate:.188-.006*i})),active:false,age:0,done:false}},
+ down(s,x,y){
+  if(s.done)return;s.active=true;s.start=y;s.swipe=s.beef.every(b=>b.first!=null);
+  if(!s.swipe)for(let i=0;i<6;i++){const [a,b]=xy(i);if(Math.abs(a-x)<56&&Math.abs(b-y)<42){advance(s,i);break}}
+ },
+ move(s,x,y){if(s.swipe&&s.start-y>42)plate(s)},
+ up(s,x,y){if(s.swipe&&s.start-y>28)plate(s)},
+ step(s,dt){if(s.done){s.age+=dt;return}if(!s.active)return;s.elapsed+=dt;for(const b of s.beef){b.p+=dt*(b.first==null?b.rate:b.rate2);b.roll=Math.max(0,b.roll-dt)}
+ if(s.beef.every(b=>b.p>1.65))plate(s)},
+ draw(s,t){
+  let all=s.beef.every(b=>b.first!=null),n=s.beef.filter(b=>b.first!=null).length;
+  const f=clamp((s.age-.12)*2),ease=f*f*(3-2*f),cx=180,cy=200+410*ease;
+  ball(cx,cy+10,0,169,172,2,'#b65e2c');
+  for(const [r,z,c] of [[173,4,'#4c3630'],[170,7,'#a88b7c'],[164,10,'#57423b'],[151,13,'#271a1d'],[144,15,'#b73513']])disc(cx,cy,z,r,2,c);
+  for(let i=0;i<24;i++){
+   const a=i*PI/12;
+   box(cx+158*Math.cos(a),cy+158*Math.sin(a),12,6,25,2,i%6?'#251d1a':'#d5b599',3,a);
+  }
+  for(let i=0;i<50;i++){
+    let a=i*2.4,r=Math.sqrt(i)*17.4;
+    ball(cx+Math.cos(a)*r,cy+Math.sin(a)*r,19,14+6*(i%2),13,3,Math.sin(t*2+i)>0?'#f75a13':'#772218',a)
+  }
+  for(let i=-8;i<=8;i++){const p=i*17,r=Math.sqrt(144*144-p*p);bar(cx+p,cy-r,cx+p,cy+r,27,3,'#968481',3);bar(cx-r,cy+p,cx+r,cy+p,29,3,'#afa098',3)}
+  if(ease>0){const v=166-390*(1-ease);
+   ball(180,v+10,30,151,140,5,'#d1713c');disc(180,v,37,152,6,'#fff7e6');disc(180,v,42,136,3,'#e4d6b9');disc(180,v,46,131,3,'#fffaf2');
+   for(let i=0;i<15;i++){let a=i*2*PI/15;ball(180+96*Math.cos(a),v+96*Math.sin(a),52,18,29,4,i%2?'#75a746':'#428843',a-PI/2)}
+  }
+  for(let i=0;i<6;i++){
+   let b=s.beef[i],a=(i/3)*PI;
+   let [x,y]=xy(i);x=mix(x,180+76*Math.cos(a),ease);y=mix(y,166+76*Math.sin(a),ease)-Math.sin(f*PI)*44;
+   const c=s.done?Math.max(b.first??0,b.p):b.p;
+   let k=c>=1.34?2:c>=.74?1:0;if(s.done&&b.first!=null&&!b.ok&&b.p<.74)k=0;
+   const spin=Math.max(.075,Math.abs(Math.cos(PI*b.roll/.34)));
+   const angle=mix([-.13,.08,.08,-.05,-.09,.12][i],a+PI*(1-f)*2,ease)+Math.sin(f*PI)*PI;
+   ball(x,y+3,61,53,31*spin,3,'#4c2415',angle);
+   graphic(k,x,y,113-18*ease,(111-15*ease)*spin,angle);
+   if(!s.done){
+    box(x,y+35,68,89,10,2,'#301d24',5);box(x,y+35,70,24,7,1,'#ffbd0f',1);
+    box(x-40+clamp(b.p,0,2)*40,y+35,73,5,13,2,'#fffaf0',2);
+    if(b.first!=null){disc(x+42,y-24,75,11,2,'#166b4a');label(x+42,y-24,'✓',15,'#fff')}
+    if(c>.7)for(let j=0;j<2;j++){
+     const g=(t*.75+i*.23+j*.5)%1;dc.globalAlpha=(1-g)*.55;dc.fillStyle=c>=1.34?'#3e2d2c':'#fffaf2';dc.beginPath();dc.arc(x-20+j*25+Math.sin(t*4+i+j)*5,y-20-g*36,3+5*g,0,PI*2);dc.fill();dc.globalAlpha=1;
+    }
+   }
+  }
+  if(!s.done){label(180,16,all?['裏も金色で ↑','Gold again? Swipe ↑','뒷면도 노랗게 ↑']:flip,15,'#48270d')}
+  hud(s.done?s.n+' / 6':all?['上へスワイプ ↑','Swipe up ↑','위로 쓸기 ↑']:n+' / 6')
+ }
+ })
+})();</script>
+<script>start();</script>
+</body></html>

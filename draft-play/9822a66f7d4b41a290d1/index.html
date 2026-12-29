@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>ソースで書ける？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"16":"ソースで書ける？"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+const heart=Array.from({length:60},(_,i)=>{
+ const a=i*tau/60;
+ return [180+97*sin(a)**3,193-6*(13*cos(a)-5*cos(a*2)-2*cos(a*3)-cos(a*4))];
+});
+function pipe(s,x,y){
+  if(!s.trace||s.done)return;
+  const u=s.x,v=s.y,r=dist(u,v,x,y);if(r<.01)return;
+
+  for(let d=5-s.carry;d<=r&&s.path.length<260;d+=5)
+    s.path.push([mix(u,x,d/r),mix(v,y,d/r)]);
+  s.carry=(s.carry+r)%5;
+  s.dx=(x-u)/r;s.dy=(y-v)/r;s.x=x;s.y=y;
+}
+function sauceEnd(s,x,y){
+ if(!s.trace||s.done)return;pipe(s,x,y);s.trace=false;s.done=true;
+ const dx=s.dx||0,dy=s.dy||0;
+ s.tip=[s.x+dx*13,s.y+dy*13];s.path.push(s.tip);
+ const nearest=(pt,pts)=>pts.reduce((d,p)=>min(d,dist(...pt,...p)),1e5);
+ const avg=(a,b)=>a.reduce((sum,p)=>sum+clamp((28-nearest(p,b))/17),0)/a.length;
+ const score=pct((.72*avg(heart,s.path)+.28*avg(s.path,heart))*min(1,s.path.length/54)*min(1,145/s.path.length));
+ fx(s.tip[0],s.tip[1],'#A94720');
+ finish(score,score>85?['ソースの名人！','Sauce artist!','소스 아티스트!']:['味のある一枚','One of a kind','나만의 작품'],1.25);
+}
+register(16,{
+ en:'Sauce Sketch',ko:'소스로 그려요',bg:'#A5D9CD',
+ hint:['点線をなぞってソースでハートを一筆描き','Trace the heart in one stroke. Mind the last drop!','점선을 따라 소스로 하트를 한 번에 그려요'],
+ init(){return {path:[],tail:0,carry:0}},
+ down(s,x,y){if(s.done)return;s.x=x;s.y=y;s.path=[[x,y]];s.trace=true;sound('pop')},
+ move:pipe,up:sauceEnd,
+ step(s,dt){
+  if(s.done)s.tail=min(1,s.tail+dt*3.6);
+  if(s.trace&&s.path.length>=260)sauceEnd(s,s.x,s.y)
+ },
+ draw(s,t){
+  drop(181,219,163,159,'#69AAA3');
+  disc(180,204,11,164,17,'#FFFEF0');
+  disc(180,204,22,154,6,sea);
+  disc(180,204,29,149,7,ivory);
+  ball(180,206,53,134,129,20,'#AD5523');
+  ball(180,199,68,132,125,19,'#E98A2E');
+  for(let i=0;i<43;i++){
+    const a=2.4*i,r=122*sqrt((i+1)/43);
+    ball(180+r*cos(a),199+r*.92*sin(a),88,4+i%4,3,2,i%3?'#FFB648':'#C56828',a);
+  }
+  if(!s.done){
+    for(let i=0;i<60;i+=3)disc(...heart[i],96,3.4,3,ivory);
+    if(!s.trace)disc(...heart[floor((t*10)%60)],99,7,3,'#82311E');
+  }
+  const n=s.path.length-(s.done?1:0);
+  if(n){
+    const stride=max(1,Math.ceil(n/67));
+    let prev=s.path[0];
+    for(let i=1;i<n;i+=stride){
+      const pt=s.path[min(i+stride-1,n-1)];
+      if(dist(...prev,...pt)>.01)bar(...prev,...pt,117,12,'#752C21',8);
+      prev=pt;
+    }
+    const f=s.tail;
+    const x=s.done?mix(s.x,s.tip[0],f):s.x,y=s.done?mix(s.y,s.tip[1],f):s.y;
+    ball(x,y,132,7+5*f,7+5*f,6,'#752C21');
+    ball(x-2,y-3,140,3,2,1,'#F9B79C');
+    if(!s.done){
+      const k=x<190?1:-1;
+      bar(x+5*k,y-5,x+22*k,y-24,150,12,ivory,9);
+      box(x+42*k,y-47,164,35,65,22,berry,10,.7*k);
+      box(x+42*k,y-47,180,35,29,6,'#FFF3BC',3,.7*k);
+    }
+  }
+  if(s.done)chip(180,354,147,['できあがり！','Bon appétit!','완성!']);
+  hud(s.done?['一筆完成','All done','완성']:['ソース '+round(100*clamp(1-n/260))+'%','Sauce '+round(100*clamp(1-n/260))+'%','소스 '+round(100*clamp(1-n/260))+'%']);
+ }
+});
+
+
+})();</script>
+<script>start();</script>
+</body></html>

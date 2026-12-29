@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>朝のグリーンアート | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"23":"朝のグリーンアート"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const leaf=[[180,116],[155,126],[132,143],[118,164],[121,187],[139,206],[159,218],[180,224],
+      [201,218],[221,206],[239,187],[242,164],[228,143],[205,126],[180,116],[180,143],[180,168],[180,197],[180,224],[180,254]];
+    function paint(s,x,y){
+      if(dist(x,y,180,189)>111){s.pen=null;return}
+      const a=s.pen||[x,y],l=dist(...a,x,y);
+      if(s.pen&&l<5)return;
+      const width=clamp(7+80*s.dt/max(1,l)*9,8,18);
+      const count=max(1,Math.ceil(l/9));
+      for(let j=0;j<count&&s.lines.length<69;j++){
+        const b=s.pen||a, v=[mix(a[0],x,(j+1)/count),mix(a[1],y,(j+1)/count)];
+        const k=s.lines.length;s.lines.push([...b,...v,width]);
+        let near=1e3;
+        leaf.forEach(([u,w],i)=>{const d=dist(...v,u,w);near=min(near,d);if(d<15)s.hit.add(i)});
+        if(near>24)s.stray++;s.pen=v;
+        if(k%11===5)sound('pop');
+      }
+      s.dt=0;
+    }
+    function judge(s){end(s,100*s.hit.size/leaf.length-1.25*s.stray,s.hit.size+' / '+leaf.length,1.2)}
+    register(23,{en:'Morning Leaf',ko:'아침의 초록 라테',bg:'#E6C89F',
+      hint:P('白い点をなぞって葉を描き、茎を足して完成！','Trace the leaf and stem, then tap Done.','점을 따라 잎과 줄기를 그린 후 완성 버튼을 눌러요.'),
+      init:()=>({lines:[],hit:new Set(),stray:0,dt:.02}),
+      down(s,x,y){
+        if(s.done)return;
+        if(y>324&&abs(x-180)<95&&s.lines.length){judge(s);return}
+        s.pen=null;paint(s,x,y);sound('tap')
+      },
+      move(s,x,y){if(!s.done)paint(s,x,y)},
+      up(s){s.pen=null},
+      step(s,dt){s.dt+=dt;if(!s.done&&s.lines.length>=69)judge(s)},
+      draw(s,t){
+        box(178,190,6,298,296,6,'#D89362',15,-.08);
+        box(178,183,16,291,288,7,'#FFF1D7',15,-.08);
+        for(let j=0;j<5;j++)bar(31+j*8,61,50+j*8,322,23,3,'#D18A74');
+        disc(317,193,24,36,8,white);disc(317,193,33,20,6,'#C48C61');
+        ceramic(180,189,137,33,white);
+        disc(180,189,62,121,8,'#436B37');disc(180,190,68,114,4,'#7EAE48');
+        for(let i=0;i<13;i++)ball(180+103*cos(i*2.4),190+103*sin(i*2.4),74,2+i%4,2+i%4,1,'#C5DA87');
+        if(!s.done)leaf.forEach(([x,y],i)=>{if(!s.hit.has(i))disc(x,y,78,3+.6*sin(4*t-i),2,'#E1F1AB')});
+        for(const [x,y,u,v,w] of s.lines){
+          if(x===u&&y===v)disc(x,y,82,5,3,white);
+          else bar(x,y,u,v,82,w,white,3);
+        }
+        if(s.pen&&!s.done)ball(...s.pen,90,8,8,5,white);
+        if(!s.done)pill(180,359,154,46,s.lines.length?green:'#637B6B',P('完成','Done','완성'));
+        else label(180,358,s.hit.size+' / '+leaf.length,23);
+        hud(P('残りの泡 ','Foam left ','남은 거품 ').map(x=>x+round((69-s.lines.length)*100/69)+'%'));
+      }
+    });
+  }
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

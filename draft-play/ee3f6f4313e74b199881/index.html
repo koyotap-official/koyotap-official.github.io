@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>羽根ごと、ひっくり返せ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"25":"羽根ごと、ひっくり返せ"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const target=[180,104],pan=[180,288];
+    function dumpling(x,y,a,z,k,toasted){
+      const pt=(u,v)=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a)];
+      ball(x,y,z,18*k,10*k,5,toasted?'#D48132':'#FFEDBB',a);
+      ball(...pt(0,2*k),z+6,16*k,6*k,3,toasted?'#A55528':'#FFCF75',a);
+      for(const j of [-1,0,1])ball(...pt(j*8*k,-3*k),z+8,3*k,6*k,3,toasted?'#EC9A46':white,a+j*.32);
+    }
+    register(25,{en:'Crispy Flip',ko:'한 번에 뒤집기',bg:'#E5CBAB',
+      hint:P('フライパンを少し引いて、上のお皿へ短くフリック！','Pull the pan down a little and flick up to the plate.','팬을 살짝 당겼다가 위쪽 접시로 튕겨요!'),
+      init:()=>({phase:0,px:180,py:288,clock:0}),
+      down(s,x,y){
+        if(s.phase||y<192)return;
+        Object.assign(s,{hand:[x,y],start:[x,y],clock:0,back:0});sound('tap')
+      },
+      move(s,x,y){
+        if(s.phase||!s.hand)return;
+        if(y>s.start[1]){s.start=[x,y];s.clock=0}
+        s.back=max(s.back,y-s.hand[1]);
+        s.px=180+clamp((x-s.hand[0])*.25,-36,36);
+        s.py=288+clamp((y-s.hand[1])*.32,-30,21);
+      },
+      up(s,x,y){
+        if(!s.hand||s.phase)return;
+        const dx=x-s.start[0],dy=s.start[1]-y;
+        s.hand=null;
+        if(dy<18){s.px=180;s.py=288;return}
+        const speed=dy/max(.11,s.clock);
+        s.tx=clamp(180+1.15*dx,34,326);
+        s.ty=clamp(288-(dy*.88+clamp(speed*.065,0,44)+clamp(s.back*.65,0,22)),32,310);
+        const miss=dist(s.tx,s.ty,...target);
+        s.alive=7-min(7,floor(max(0,miss-20)/14));
+        s.phase=1;s.clock=0;sound('whoosh');
+      },
+      step(s,dt){
+        s.clock+=dt;
+        if(s.phase===1&&s.clock>.72){
+          s.phase=2;s.clock=0;fx(s.tx,s.ty,'#F2B65F');
+          end(s,100-min(50,dist(s.tx,s.ty,...target)*.88)-(7-s.alive)*7,s.alive+' / 7',1.08);
+        }
+      },
+      draw(s,t){
+        ceramic(180,104,88,4,'#275D7C');
+        for(let i=0;i<12;i++){let th=i*tau/12;disc(180+75*cos(th),104+75*sin(th),34,2.7,3,'#456B8C')}
+        const f=s.phase===1?clamp(s.clock/.72):s.phase===2?1:0,h=sin(PI*f);
+        const x=s.phase?mix(s.px,s.tx,f):s.px,y=s.phase?mix(s.py,s.ty,f)-51*h:s.py;
+        const px=mix(s.px,180,f),py=mix(s.py,288,f);
+        bar(px,py+59,px,398,16,31,'#854732',10);disc(px,383,27,5,4,ink);
+        disc(px,py,29,83,13,'#485061');disc(px,py,40,76,7,'#252E40');
+        for(let i=0;i<7;i++)disc(px+65*cos(i*2),py+65*sin(i*2),48,3,3,gold);
+        const k=1+.24*h,stretch=max(.065,abs(cos(f*PI))),cook=f>.5;
+        if(s.phase===1)ball(x,y+h*49,53,53,34,2,'#B18669');
+        ball(x,y,60,61*k,61*k*stretch,5,cook?'#EEB754':'#F7DC97');
+        for(let i=0;i<7;i++){
+          let a=i*tau/7,off=s.done&&i>=s.alive?clamp(s.clock*3.2)*(27+i*3):0;
+          const dx=cos(a)*(40*k+off),dy=sin(a)*(40*k+off)*stretch;
+          if(stretch>.24)dumpling(x+dx,y+dy,a+PI/2+off*.015,74,k*(.65+.35*stretch),cook);
+        }
+        for(let i=0;i<4;i++)bar(x-11+i*7,y-6*stretch,x-6+i*7,y+7*stretch,87,4,green);
+        if(!s.phase){
+          const a=201+4*sin(4*t);
+          bar(180,a+19,180,a-10,105,6,red);
+          for(let q of [-1,1])bar(180,a-10,180+q*11,a+1,105,6,red);
+        }
+        hud(s.done?s.alive+' / 7':s.hand?P('上へ！','Flick up!','위로!'):P('フライパンを引く','Pull back','팬 당기기'));
+      }
+    });
+  }
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

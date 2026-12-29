@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>あと1ミリ、押せ！ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"3":"あと1ミリ、押せ！"};
+(()=>{
+function block(x,y,z,w,h,d,col,r,a){
+ box(x,y,z,w,h,d,col,r,a)
+}
+register(3,{en:'One Last Push',ko:'마지막 1밀리!',bg:'#9bd9d7',
+ hint:['指で高さを合わせ、長押しで強さを調整。金色で離そう！','Aim up or down. Hold for power and release on gold.','위아래로 조준한 뒤 길게 눌러 노란색에서 놓아요!'],
+ init(){return {y:165,x:176,h:158,power:0,anchor:0,mode:0,age:0,offset:0,angle:0,dy:0,edge:194+Math.random()*9}},
+ down(s,x,y){if(!s.mode){s.mode=1;s.age=0;s.h=clamp(y,113,201);s.anchor=y;sound('tap')}},
+ move(s,x,y){if(s.mode===1)s.h=clamp(y,113,201)},
+ up(s){if(s.mode!==1)return;
+  s.mode=2;s.age=0;const aim=clamp(1-Math.abs(s.h-135)/50),strength=clamp(1-Math.abs(s.power-.77)*2.3);
+  s.push=3+27*strength*(.26+.74*aim);s.gap=s.edge-s.x-s.push;s.win=s.gap<=0;sound('whoosh')
+ },
+ step(s,dt,t){
+  s.age+=dt;
+  if(s.mode===1){s.power=1-Math.abs(1-s.age%2);return}
+  if(s.mode!==2)return;
+  if(s.age>=.2&&!s.hit){s.hit=true;sound('good');fx(129,s.h,'#fff4bd')}
+  const u=clamp((s.age-.2)*4);s.offset=s.push*(1-(1-u)**3);
+  if(s.age>.37){
+    const v=s.age-.37,angle=Math.sin(Math.min(v*4,Math.PI))*.19;
+    s.angle=angle+Math.sin(v*17)*.08*Math.exp(-3*v);
+    if(s.win){
+     const a=Math.max(0,v-.44);s.angle+=Math.min(1.57,a*a*4.9);
+     s.offset+=Math.min(88,a*a*245);
+     s.dy=Math.min(133,Math.max(0,a-.34)**2*720);
+     if(s.dy>=133){s.dy-=Math.abs(Math.sin((a-.77)*13))*Math.exp(-5*Math.max(0,a-.77))*13}
+    }
+    if(!s.win&&v>.6)s.angle=0
+    if(v>1.4){s.mode=3;if(s.win)fx(277,270,'#fffac4');
+     const mm=Math.max(1,Math.round(s.gap));
+     finish(s.win?100:92-2.7*mm,s.win?['落ちた！','Got it!','성공!']:['あと '+mm+' mm',mm+' mm to go',mm+' mm 남았어요'],.58)
+    }
+  }
+ },
+ draw(s,t){
+   box(180,198,0,332,372,10,'#fdf0cd',24);
+   box(180,196,9,311,351,6,'#388e9f',23);
+   box(180,194,15,294,336,4,'#59b5bb',15);
+   for(let j=0;j<16;j++){
+    const a=j/16*Math.PI*2;bar(184+44*Math.cos(a),184+44*Math.sin(a),184+133*Math.cos(a),184+133*Math.sin(a),19,8,'#69c3c0')
+   }
+   for(let i=0;i<9;i++)disc(52+i*32,17,23,5,5,(Math.floor(t*3)+i)%3?'#fffad7':'#ff9244');
+   box(116,275,27,s.edge-33,116,12,'#1d586d',4);
+   box((31+s.edge)/2,224,40,s.edge-31,20,9,'#fdf4d9',3);
+   for(let i=0;i<6;i++)box(44+i*25,224,48,12,14,4,'#ff6a3a',1,.3);
+   box(180,350,30,305,30,10,'#255169',8);bar(36,336,324,336,40,6,'#81eada');
+   for(let i=0;i<3;i++){bar(247,234+i*22,266,246+i*22,32,6,'#98e0ce');bar(285,234+i*22,266,246+i*22,32,6,'#98e0ce')}
+   let x=s.x+s.offset,y=s.y+s.dy,a=s.angle;
+   function part(dx,dy,z,w,h,c,r,ang=0){
+    block(x+dx*Math.cos(a)-dy*Math.sin(a),y+dy*Math.cos(a)+dx*Math.sin(a),z,w,h,5,c,r,ang+a)
+   }
+   part(0,2,70,100,94,'#c94225',7);part(0,-2,76,100,91,'#fa5440',7);part(0,-34,83,107,25,'#f87847',5);
+   part(0,-.5,87,20,93,'#ffcd3a',3);part(0,-33,92,106,13,'#ffd54d',4);
+   for(const b of [-1,1]){part(b*15,-54,92,35,18,'#ffb423',6,b*-.47);part(b*15,-55,98,18,7,'#c74719',3,b*-.47)}
+   part(0,-49,102,17,17,'#ffe25a',8);
+   let reach=s.mode===2?clamp(s.age*5)*clamp((.63-s.age)/.23):0;
+   let dx=78+reach*(48+Math.min(s.offset,s.push||0));
+   bar(29,s.h,dx,s.h,109,13,'#d5edec',8);box(38,s.h,117,49,40,12,'#204660',7);
+   disc(40,s.h,130,10,4,'#f38638');box(dx,s.h,122,14,29,7,'#ff893d',7);
+   if(s.mode<2){
+    for(let i=0;i<5;i++)disc(91+i*7,s.h,109,1.7,1,'#fcfff4');
+    bar(100,135,119,135,104,5,'#ffe243');
+    label(64,94,'↕',27,'#102938');
+   }
+   box(180,59,140,222,28,7,'#173653',8);box(238,59,150,52,19,3,'#ffd437',4);
+   box(77+s.power*206,59,159,7,32,4,'#ffffff',3);
+   if(s.mode===0)label(180,349,['長押しでパワーをためる','Hold for power','길게 눌러 충전'],15,'#ffffff');
+   hud(s.mode>=2?(s.win&&s.mode===3?'GET!':'1 / 1'):s.mode===1?Math.round(s.power*100)+'%':['チャンスは1回','One try','기회는 한 번'])
+ }})
+})();</script>
+<script>start();</script>
+</body></html>

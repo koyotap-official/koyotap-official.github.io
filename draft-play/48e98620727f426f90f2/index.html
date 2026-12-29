@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>冷凍庫、あと一食！ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"4":"冷凍庫、あと一食！"};
+(() => {
+  'use strict';
+  const {cos,sin,abs,PI,round,floor,min,max,random}=Math;
+  const tau=2*PI, ink='#293045', cream='#fff6db', white='#fffdf4', gold='#ffbd37',
+    coral='#ef604c', mint='#50d2a7', brown='#744131', dark='#3c2731';
+  const score=v=>round(100*clamp(v));
+  const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  function group(x,y,z,a=0,k=1){
+    const c=cos(a)*k, s=sin(a)*k;
+    const X=(u,v)=>x+c*u-s*v, Y=(u,v)=>y+s*u+c*v;
+    return {
+      b:(u,v,w,h,d,col,r=3,rot=0,dz=0)=>box(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,r*k,a+rot),
+      e:(u,v,w,h,d,col,rot=0,dz=0)=>ball(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,a+rot),
+      l:(i,j,u,v,w,col,dz=0)=>bar(X(i,j),Y(i,j),X(u,v),Y(u,v),z+dz,w*k,col,3*k)
+    };
+  }
+  function eyes(g,r,y,z,wink=false){
+    for(let i of [-1,1]){
+      g.e(i*r,y,3.3,wink?1.35:4.2,2.6,dark,0,z);
+      if(!wink)g.e(i*r+1,y-1.5,1,1,.8,white,0,z+2);
+      g.e(i*(r+5),y+6,4.8,2.3,1.5,'#ff998a',0,z);
+    }
+  }
+  function key(x,y,w,txt,fill=ink){
+    box(x,y+4,192,w,40,10,'#664742',7);
+    box(x,y,204,w,40,10,fill,7);
+    label(x,y,txt,16,white);
+  }
+  function arrow(x,y,z,c){
+    bar(x,y+9,x,y-8,z,4,c);bar(x-7,y-1,x,y-8,z,4,c);bar(x+7,y-1,x,y-8,z,4,c);
+  }
+
+  const gx=i=>66+57*i,gy=j=>66+57*j;
+  function freezerSlot(s,p,x,y){
+    const w=p.v?1:p.w,h=p.v?p.w:1;
+    const i=round((x-66)/57-(w-1)/2),j=round((y-66)/57-(h-1)/2);
+    const ok=i>=0&&j>=0&&i+w<=5&&j+h<=4&&!s.items.some(q=>q!==p&&q.i>=0&&i<q.i+(q.v?1:q.w)&&q.i<i+w&&j<q.j+(q.v?q.w:1)&&q.j<j+h);
+    return {i,j,ok,x:gx(i+(w-1)/2),y:gy(j+(h-1)/2)};
+  }
+  function place(p){
+    if(p.i<0)return [91,331];
+    return [gx(p.i+(p.v?0:(p.w-1)/2)),gy(p.j+(p.v?(p.w-1)/2:0))];
+  }
+  function closeFreezer(s){
+    if(s.items[0].i<0){s.bump=.45;s.shut=0;s.alert=true;sound('bad');return;}
+    s.done=true;sound('good');fx(180,287,mint);
+    finish(max(65,100-max(0,s.moves-3)*5),['ぴったり閉まった！','Perfect fit!','깔끔하게 닫혔어요!'],.85);
+  }
+  register(4,{
+    en:'One More Meal',ko:'냉동실에 한 끼 더',bg:'#b8e1ed',
+    hint:['氷を動かし、弁当をタップで回して収納。取っ手を上へ','Slide ice. Tap to turn the meal, drag it in. Handle up!','얼음을 옮겨요. 도시락은 탭으로 돌려 넣고 손잡이는 위로!'],
+    init(){return {moves:0,shut:0,bump:0,items:[
+      {i:-1,j:0,w:2,meal:true,v:false},
+      {i:0,j:0,w:3},{i:3,j:0,w:2},{i:0,j:1,w:2},{i:2,j:1,w:2},{i:4,j:1,w:1},
+      {i:0,j:2,w:1},{i:1,j:2,w:2},{i:4,j:2,w:1},{i:0,j:3,w:2},{i:2,j:3,w:2}
+    ]}},
+    down(s,x,y){
+      if(s.done)return;
+      s.alert=false;
+      if(y>284&&x>163){s.handle=y;return}
+      let p=s.items.find(o=>{
+        let [u,v]=place(o);
+        return abs(u-x)<(o.v?1:o.w)*29&&abs(v-y)<(o.v?o.w:1)*29
+      });
+      if(!p)return;
+      let [u,v]=place(p);
+      s.drag={p,x:u,y:v,ox:x-u,oy:y-v,startX:x,startY:y};
+      sound('tap');
+    },
+    move(s,x,y){
+      if(s.handle){s.shut=clamp((s.handle-y)/170,0,.48);return;}
+      let d=s.drag;if(!d)return;
+      d.x=clamp(x-d.ox,35,325);d.y=clamp(y-d.oy,35,350);
+      d.slot=freezerSlot(s,d.p,d.x,d.y);
+    },
+    up(s,x,y){
+      if(s.done)return;
+      if(s.handle){if(s.handle-y>23)closeFreezer(s);else s.shut=0;s.handle=0;return}
+      let d=s.drag;if(!d)return;
+      let p=d.p;
+      if(dist(d.startX,d.startY,x,y)<12){
+        if(p.meal){
+          if(p.i>=0)p.i=-1;
+          p.v=!p.v;s.moves++;sound('pop');
+        }
+      }else{
+        let q=freezerSlot(s,p,x-d.ox,y-d.oy);
+        if(q.ok){p.i=q.i;p.j=q.j;s.moves++;sound('pop');fx(q.x,q.y,white)}
+        else {s.bump=.26;sound('bad')}
+      }
+      s.drag=null;
+    },
+    step(s,dt){s.bump=max(0,s.bump-dt);if(s.done)s.shut=clamp(s.shut+dt*1.9)},
+    draw(s,t){
+      box(180,158,9,331,280,17,'#6b97ac',8);
+      box(180,153,20,325,274,10,white,5);
+      box(180,151,30,298,241,10,'#588399',5);
+      for(let i=0;i<5;i++)for(let j=0;j<4;j++)
+        box(gx(i),gy(j),39,53,53,5,'#83b5c9',2);
+      const d=s.drag;
+      if(d&&d.slot){
+        const {x,y,ok}=d.slot,p=d.p;
+        box(x,y,66,(p.v?1:p.w)*56,(p.v?p.w:1)*56,4,ok?mint:coral,2)
+      }
+      s.items.forEach((p,i)=>{
+        const held=d&&d.p===p;
+        const [x,y]=held?[d.x,d.y]:place(p);
+        const g=group(x,y,held?117:53,p.v?PI/2:0,held?1.04:1);
+        if(p.meal){
+          g.b(0,0,109,52,17,'#c34330',8);
+          g.b(0,0,101,45,8,cream,4,0,10);
+          g.b(-23,0,48,38,6,white,3,0,16);
+          g.e(-20,-1,7,7,5,coral,0,21);
+          g.b(21,-6,38,22,9,'#df733c',4,-.12,17);
+          for(let j=0;j<3;j++)g.b(10+j*10,-6,3,16,3,'#a94830',1,.3,23);
+          for(let j=0;j<3;j++)g.e(8+j*14,11,7,7,6,j===1?gold:'#50a353',0,20);
+        }else if(p.w===1){
+          g.b(0,0,52,52,17,'#d8f9ff',8);
+          g.b(0,2,42,41,6,'#93def2',3,0,9);
+          g.l(-13,-4,-4,-13,5,white,15);g.e(10,9,4,4,2,white,0,15);
+        }else{
+          const c=['#498ecb','#27b1b4','#6479ba'][i%3];
+          g.b(0,0,p.w*57-5,51,16,c,8);
+          g.b(0,-1,p.w*57-15,42,8,'#81d0e6',4,0,9);
+          for(let j=0;j<3;j++)g.b((j-1)*19,0,9,29,6,c,3,0,14);
+          g.e(-p.w*28+12,0,5,6,4,white,0,12);
+        }
+      });
+      const dy=159*s.shut+sin(s.bump*36)*s.bump*12;
+      if(s.shut>.03)box(180,18+s.shut*139,164,328,277*s.shut,8,'#effbff',3);
+      const hc=s.alert?coral:s.items[0].i>=0?'#108571':ink;
+      box(246,335-dy,180,154,50,16,hc,8);
+      arrow(192,335-dy+3*sin(5*t),192,white);
+      label(255,335-dy,['閉める','CLOSE','닫기'],16,white);
+      if(!d&&s.items[0].i<0&&!s.items[0].v)label(92,377,['タップで回転','Tap to turn','탭하여 회전'],15);
+      hud(s.done?['収納完了','Packed!','정리 완료']:s.alert?['弁当がまだ外に！','Meal still outside!','도시락이 밖에 있어요!']:s.items[0].i>=0?['取っ手を上に！','Slide handle up!','손잡이를 위로!']:[s.moves+' 手',s.moves+' moves',s.moves+' 회']);
+    }
+  });
+
+
+})();</script>
+<script>start();</script>
+</body></html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>幹事、席足りる？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"18":"幹事、席足りる？"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+const seatX=i=>70+i*70,seatY=i=>95+i*68;
+function seats(p){
+ const out=[[p.i,p.j]];
+ if(p.long)out.push([p.i+Number(!p.v),p.j+Number(!!p.v)]);
+ return out;
+}
+function okay(s,p,moving=p){
+ const rest=s.pieces.filter(a=>a!==moving).flatMap(seats);
+ return seats(p).every(([i,j])=>i>=0&&i<=3&&j>=0&&j<=3&&!rest.some(([x,y])=>x===i&&y===j));
+}
+function seated(s){
+ const placed=s.pieces.flatMap(seats).filter(([i,j])=>i<3&&j<3);
+ if(!placed.length)return 0;
+ const group=new Set([placed[0]]);
+ for(let k=0;k<placed.length;k++)for(const p of placed)
+   if(Array.from(group).some(q=>abs(p[0]-q[0])+abs(p[1]-q[1])===1))group.add(p);
+ return group.size;
+}
+function seatDrag(s,x,y){
+ if(!s.held)return;
+ s.dx=x-s.sx;s.dy=y-s.sy;
+}
+register(18,{
+ en:'One More Guest',ko:'한 자리 더!',bg:'#F5E7C6',
+ hint:['木の床で全卓をつなげ、右の通路を空けよう。タップで回転','Join all tables on wood. Tap to turn. Clear the lane.','나무 바닥에 탁자를 붙이고 통로를 비워요. 탭으로 회전'],
+ init(){return {pieces:[{i:0,j:0,long:true},{i:1,j:2,long:true},{i:3,j:1},{i:0,j:3}],moves:0,extra:false,invalid:0}},
+ down(s,x,y){
+   if(s.done)return;
+   s.held=s.pieces.find(a=>seats(a).some(([i,j])=>abs(x-seatX(i))<=34&&abs(y-seatY(j))<=34));
+   s.sx=x;s.sy=y;s.dx=0;s.dy=0;
+   if(s.held)sound('tap')
+ },
+ move:seatDrag,
+ up(s,x,y){
+  if(!s.held||s.done)return;
+  seatDrag(s,x,y);
+  const p=s.held,last={...p};s.held=null;
+  if(abs(s.dx)+abs(s.dy)<17){if(!p.long)return;p.v=!p.v}
+  else{p.i+=round(s.dx/70);p.j+=round(s.dy/68)}
+  if(!okay(s,p)){
+    Object.assign(p,last);s.invalid=.34;sound('bad');return;
+  }
+  if(last.i===p.i&&last.j===p.j&&last.v===p.v)return;
+  s.moves++;sound('pop');
+  if(seated(s)<(s.extra?7:6))return;
+  if(!s.extra){
+   s.extra=true;s.pieces.push({i:2,j:3});fx(210,297,gold);sound('good');
+  }else{
+    s.done=true;
+    const count=s.moves;
+    finish(max(50,100-4*max(0,count-3)),['全員着席！ '+count+'手',count+' moves. All seated!',count+'번 만에 전원 착석!']);
+  }
+ },
+ step(s,dt){s.invalid=max(0,s.invalid-dt)},
+ draw(s,t){
+  const size=s.extra?7:6;
+  chip(143,29,202,s.extra?['もう1人追加！','One more guest!','한 명 더!']:['ひとつのテーブルに','One big table','한 테이블로']);
+  chip(285,29,73,seated(s)+' / '+size,ink,ivory);
+  box(140,163,8,214,208,10,'#B77B53');
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+   const x=seatX(i),y=seatY(j);
+   box(x,y,18,67,65,5,(i+j)%2?'#DFAB78':'#EABC88');
+   for(let k of [-1,1])dash(x+7*k,y-21*k,24,14,'#D39D68');
+  }
+  box(280,163,11,61,204,6,'#A3D4B7');
+  for(let j=0;j<=2;j++)arrow(280,seatY(j)+14,20,0,-27,sea,5);
+  box(175,301,10,284,68,8,'#E0CFAB');
+  if(!s.extra&&!s.held&&!s.pieces.some(p=>seats(p).some(([i,j])=>i>=1&&j===3)))
+    label(201,301,['待機中','Waiting','대기'],15,'#66423A');
+  if(s.held){
+    const p={...s.held,i:s.held.i+round(s.dx/70),j:s.held.j+round(s.dy/68)};
+    const c=okay(s,p,s.held)?mint:berry;
+    for(const [i,j] of seats(p))if(i>=0&&i<=3&&j>=0&&j<=3)
+      box(seatX(i),seatY(j),29,69,67,5,c,2);
+  }
+  if(s.invalid>0)chip(180,366,158,['重ならない場所へ','Needs space!','빈자리에 놓기'],berry,ivory);
+  else label(180,366,['右側は通路','Keep the right lane free','오른쪽은 통로'],16,sea);
+  for(const p of s.pieces){
+   const held=p===s.held,n=seats(p),a=n[0],b=n[n.length-1];
+   const ox=held?s.dx:0,oy=held?s.dy:0;
+   const x=seatX((a[0]+b[0])/2)+ox,y=seatY((a[1]+b[1])/2)+oy;
+   const z=held?151:38,danger=n.some(([i,j])=>i===3&&j<3),c=danger?berry:p.long?sea:'#EF8D41';
+   const w=a[0]!==b[0]?136:66,h=a[1]!==b[1]?132:64;
+   if(p.long){
+     box(x,y+4,z,w,h,12,ink,6);box(x,y,z+10,w,h,11,c,5);
+   }else{
+     disc(x,y+4,z,32,9,ink);disc(x,y,z+9,32,10,c);
+   }
+   for(const [i,j] of n){
+     let u=seatX(i)+ox,v=seatY(j)+oy;
+     disc(u,v,z+18,18,4,'#EACDAA');
+     disc(u,v,z+21,15,3,ivory);
+     disc(u,v,z+24,9,2,'#FFDC93');
+     bar(u-23,v-12,u-23,v+13,z+20,3,ivory);
+     bar(u+22,v-8,u+22,v+13,z+20,3,ivory);
+     ball(u+22,v-9,z+23,4,6,3,ivory);
+   }
+   if(!held&&danger)arrow(x-38,y,142,-22+4*sin(5*t),0,ink);
+  }
+  hud([s.moves+'手',s.moves+' moves',s.moves+'회']);
+ }
+});
+
+
+})();</script>
+<script>start();</script>
+</body></html>

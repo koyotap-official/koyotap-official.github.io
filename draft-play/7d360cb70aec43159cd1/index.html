@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>海苔の切れ目はどこ？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"10":"海苔の切れ目はどこ？"};
+(() => {
+  'use strict';
+  const {cos,sin,abs,PI,round,floor,min,max,random}=Math;
+  const tau=2*PI, ink='#293045', cream='#fff6db', white='#fffdf4', gold='#ffbd37',
+    coral='#ef604c', mint='#50d2a7', brown='#744131', dark='#3c2731';
+  const score=v=>round(100*clamp(v));
+  const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  function group(x,y,z,a=0,k=1){
+    const c=cos(a)*k, s=sin(a)*k;
+    const X=(u,v)=>x+c*u-s*v, Y=(u,v)=>y+s*u+c*v;
+    return {
+      b:(u,v,w,h,d,col,r=3,rot=0,dz=0)=>box(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,r*k,a+rot),
+      e:(u,v,w,h,d,col,rot=0,dz=0)=>ball(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,a+rot),
+      l:(i,j,u,v,w,col,dz=0)=>bar(X(i,j),Y(i,j),X(u,v),Y(u,v),z+dz,w*k,col,3*k)
+    };
+  }
+  function eyes(g,r,y,z,wink=false){
+    for(let i of [-1,1]){
+      g.e(i*r,y,3.3,wink?1.35:4.2,2.6,dark,0,z);
+      if(!wink)g.e(i*r+1,y-1.5,1,1,.8,white,0,z+2);
+      g.e(i*(r+5),y+6,4.8,2.3,1.5,'#ff998a',0,z);
+    }
+  }
+  function key(x,y,w,txt,fill=ink){
+    box(x,y+4,192,w,40,10,'#664742',7);
+    box(x,y,204,w,40,10,fill,7);
+    label(x,y,txt,16,white);
+  }
+  function arrow(x,y,z,c){
+    bar(x,y+9,x,y-8,z,4,c);bar(x-7,y-1,x,y-8,z,4,c);bar(x+7,y-1,x,y-8,z,4,c);
+  }
+
+  const riceSide=106,wrapGoal=riceSide*3;
+  function drawRice(x,y,turn,amount){
+    const g=group(x,y,63,turn),r=riceSide/Math.sqrt(3);
+    for(let j=0;j<10;j++){
+      const h=j/9,w=15+94*h;
+      g.b(0,-55+85*h,w,21,13,'#fff8df',6,0,3+j);
+    }
+    for(let i=0;i<24;i++){
+      const v=Math.sqrt((i+1)/24);
+      g.e((i*2.42%2-1)*46*v,-48+76*v,4.8,3.1,2,i%3?white:'#ebdeb6',i,22);
+    }
+    g.e(0,2,19,18,6,'#dc5d44',0,26);
+    g.e(-3,-3,9,9,4,'#f78a60',0,32);
+    for(let i=0;i<3;i++){
+      const v=clamp(amount/riceSide-i);
+      if(!v)continue;
+      const a=PI/2+PI/3+i*tau/3,b=a-tau/3;
+      const x1=cos(a)*r,y1=sin(a)*r,x2=cos(b)*r,y2=sin(b)*r;
+      const x3=mix(x1,x2,v),y3=mix(y1,y2,v);
+      g.l(x1,y1,x3,y3,18,'#174945',41);
+      if(v>.15)g.l(x1,y1,x3,y3,4,'#36776b',45);
+    }
+    if(amount>wrapGoal){
+      const k=clamp((amount-wrapGoal)/75);
+      for(let i=0;i<9;i++){
+        let p=i/8;
+        if(p>k)break;
+        g.b(0,29-p*74,100-83*p,17,10,'#193d37',5,0,53+i);
+        g.b(0,28-p*74,94-83*p,2,2,'#33665a',1,0,62+i);
+      }
+    }
+    eyes(g,26,-3,81,amount>wrapGoal+30);
+  }
+  register(10,{
+    en:'One Wrap Wonder',ko:'김 한 바퀴',bg:'#f6deac',
+    hint:['長押しで海苔を送る。おむすびが1回転したら離す！','Hold to feed seaweed. Release after one full roll!','꾹 눌러 김을 보내고 한 바퀴 돌면 놓으세요!'],
+    init(){return {t:0,amount:0,after:0,speed:94+random()*30}},
+    down(s){if(!s.done&&!s.started){s.started=true;sound('whoosh')}},
+    up(s){
+      if(s.done||!s.started)return;
+      s.done=true;const error=round(s.amount-wrapGoal),good=abs(error)<=13;
+      sound(good?'good':'pop');fx(289,235,good?gold:cream);
+      const gap=abs(error)+' mm';
+      finish(score(1-abs(error)/165),good?['ぴったり一周！','Perfect wrap!','딱 한 바퀴!']:error>0?[gap+' 長い！',gap+' too long!',gap+' 길어요!']:[gap+' 足りない！',gap+' too short!',gap+' 짧아요!'],1.15);
+    },
+    step(s,dt){
+      if(s.done){s.after+=dt;return}
+      if(!s.started)return;
+      s.t+=dt;
+      let old=floor(s.amount/riceSide);
+      s.amount+=s.speed*dt*(1+.23*sin(4.9*s.t));
+      if(old!==floor(s.amount/riceSide))sound('tap');
+      if(s.amount>wrapGoal*1.65){
+        s.done=true;finish(0,['海苔だらけ！','Lost in seaweed!','온통 김투성이!'],1.2)
+      }
+    },
+    draw(s,t){
+      label(180,32,['1 周  =  318 mm','1 wrap  =  318 mm','한 바퀴  =  318 mm'],17);
+      for(let i=0;i<3;i++){
+        let u=74+i*106,p=clamp(s.amount/riceSide-i);
+        box(u,62,18,101,13,5,cream,2);
+        if(p)box(u-50+50*p,62,24,100*p+.1,12,5,s.amount>wrapGoal+10?coral:'#2c8969',2);
+      }
+      let f=s.amount/riceSide%1,a=f*tau/3,turn=(s.amount/riceSide)*tau/3;
+      const r=riceSide/Math.sqrt(3);
+      let y=233-r*cos(a-PI/3)-8;
+      let x=161+sin(a-PI/3)*10;
+      box(180,273,10,326,70,16,'#805044',8);
+      box(180,265,22,322,58,9,'#b07951',4);
+      for(let i=0;i<6;i++){
+        const u=48+52*i;
+        disc(u,264,30,19,8,'#633d37');disc(u,264,39,14,6,'#fce0a8');
+        box(u,264,46,23,5,3,'#b88158',1,-s.amount/28);
+      }
+      box(180,238,43,335,16,9,'#254d3c');
+      for(let i=0;i<9;i++)box(24+(i*36+648-s.amount)%324,236,51,4,10,3,'#51775b',1);
+      drawRice(x,y,-turn,s.amount);
+      const tilt=s.done?.05: .34+.05*sin(t*6);
+      for(let i of [-1,1]){
+        const g=group(284,226,146,i*tilt);
+        g.b(0,-23,8,55,5,'#d9dfdc',2);
+        g.b(0,17,7,43,5,coral,2);
+        g.e(0,42,10,13,4,coral,0,6);g.e(0,42,5,7,2,'#824938',0,10);
+      }
+      disc(284,226,165,6,4,ink);
+      label(180,329,round(s.amount)+' mm',26,ink);
+      label(180,369,s.done?['カット！','SNIP!','싹둑!']:s.started?['離して切る','Release to cut','놓아서 자르기']:['長押し','HOLD','길게 누르기'],17);
+      hud((s.amount/wrapGoal).toFixed(2)+' / 1.00');
+    }
+  });
+
+
+})();</script>
+<script>start();</script>
+</body></html>

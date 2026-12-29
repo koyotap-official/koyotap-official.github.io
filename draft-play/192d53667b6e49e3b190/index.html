@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>クリーム、あと何秒？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"2":"クリーム、あと何秒？"};
+(()=>{
+const gold='#df812c',cream='#fff6de';
+function cut(s){
+ if(!s.down||s.done)return;s.down=false;s.done=true;s.clock=0;
+ let g=Math.round(s.g*10)/10,err=Math.abs(g-50);
+ sound('whoosh');if(err<=5)fx(180,120,'#fffbe6');
+ const st=err<1?['ぴったり！','Perfect!','정확해요!']:g>65?['あふれた！','Overflow!','넘쳤다!']:g<35?['まだ空っぽ…','Keep filling!','더 채워요!']:g>50?['ちょっと多い','A little over','조금 많아요']:['あと少し！','Almost!','조금 더!'];
+ finish(100-err*2.25,st.map(v=>v+'  '+g.toFixed(1)+' g'),1.4)
+}
+register(2,{en:'Cream Stop!',ko:'크림, 몇 초 더?',bg:'#ffd16d',
+ hint:['長押しで注入。ふくらみと音で50gを狙って離そう。','Hold to fill. Watch it swell, then release at 50 g.','꾹 누르고 부풀어 오르면 50g에 맞춰 손을 떼세요.'],
+ init(){return {g:0,clock:0,down:false,rate:16+Math.random()*3,last:0}},
+ down(s){if(!s.done){s.down=true;sound('tap')}},
+ up:cut,
+ step(s,dt){
+  if(s.done){s.clock+=dt;return}
+  if(!s.down)return;s.g+=dt*s.rate;
+  const count=Math.floor(s.g/10);if(count>s.last){sound('pop');s.last=count}
+  if(s.g>=80)cut(s)
+ },
+ draw(s,t){
+  let k=clamp(s.g/50,0,1.6),bob=s.down?Math.sin(t*22)*k*1.9:0, open=clamp((s.clock-.3)*3.5),snap=Math.sin(clamp(s.clock*2)*Math.PI);
+  ball(181,303,2,140,42,4,'#dc9436');ball(180,287,10,145,49,14,'#4d9389');
+  ball(180,281,18,146,47,15,'#f9fff1');ball(180,278,32,130,40,7,'#97ccc3');ball(180,277,38,122,38,6,'#fff7df');
+  ball(181,281,46,92+k*22,20,1,'#deb98a');
+  let y=225-19*k+snap*7;
+  const nozzleY=135-k*27-200*open;
+  bar(286,nozzleY-151,220,nozzleY-43,70,88,'#f17444',29);
+  ball(265,nozzleY-125,88,40,95,9,'#fff4dc',.56);
+  for(let j=0;j<4;j++)ball(225-j*8,nozzleY-49+j*13,94,35-j*6,28-j*5,13,cream,.5);
+  bar(212,nozzleY-30,180,nozzleY+19,120,20,'#848e9b',20);
+  bar(214,nozzleY-37,191,nozzleY-6,133,5,'#f0f2ff',4);
+  if(s.down)bar(180,nozzleY+14,180,177,111,11,cream);
+  if(s.clock<=.3){
+   graphic(3,180+bob,y,191+k*54+snap*36,182+k*49-snap*27,bob*.014);
+  }else{
+   const full=s.g>65;
+   graphic(full?5:s.g<10?3:4,180,209-10*k,243+open*20,176+Math.min(s.g,75)*1.28,0);
+   if(full)for(let i=0;i<16;i++){
+    const a=Math.PI+i*.2,v=(s.clock-.3),x=180+Math.cos(a)*v*(148+i*14);
+    let dy=195+Math.sin(a)*v*(360-9*i)+240*v*v;
+    dc.beginPath();dc.fillStyle='#fffbed';dc.arc(x,dy,6+i%6,0,Math.PI*2);dc.fill()
+   }
+  }
+  if(s.done){box(180,44,132,146,48,4,'#fff9ea',10);label(180,44,(s.g*clamp((s.clock-.23)*2)).toFixed(1)+' g',25)}
+  else {
+   box(72,49,110,110,54,7,'#fff5df',11);label(72,49,'50 g',28);
+   for(let i=0;i<5;i++){const a=s.last>i;disc(120+i*30,345,72,9,3,a?'#ba551e':'#f6a432');disc(120+i*30,345,76,a?7:5,2,a?'#fffcde':'#ffdc8b')}
+   label(180,375,s.down?['離してストップ','Release to stop','손을 떼면 멈춰요']:['ここを長押し','Hold to fill','길게 누르세요'],16,'#57271b')
+  }
+  hud(s.done?s.g.toFixed(1)+' g':s.down?'? / 50 g':'0 / 50 g')
+ }})
+})();</script>
+<script>start();</script>
+</body></html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>その服、散歩の合図？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"12":"その服、散歩の合図？"};
+(() => {
+  'use strict';
+  const {cos,sin,abs,PI,round,floor,min,max,random}=Math;
+  const tau=2*PI, ink='#293045', cream='#fff6db', white='#fffdf4', gold='#ffbd37',
+    coral='#ef604c', mint='#50d2a7', brown='#744131', dark='#3c2731';
+  const score=v=>round(100*clamp(v));
+  const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  function group(x,y,z,a=0,k=1){
+    const c=cos(a)*k, s=sin(a)*k;
+    const X=(u,v)=>x+c*u-s*v, Y=(u,v)=>y+s*u+c*v;
+    return {
+      b:(u,v,w,h,d,col,r=3,rot=0,dz=0)=>box(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,r*k,a+rot),
+      e:(u,v,w,h,d,col,rot=0,dz=0)=>ball(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,a+rot),
+      l:(i,j,u,v,w,col,dz=0)=>bar(X(i,j),Y(i,j),X(u,v),Y(u,v),z+dz,w*k,col,3*k)
+    };
+  }
+  function eyes(g,r,y,z,wink=false){
+    for(let i of [-1,1]){
+      g.e(i*r,y,3.3,wink?1.35:4.2,2.6,dark,0,z);
+      if(!wink)g.e(i*r+1,y-1.5,1,1,.8,white,0,z+2);
+      g.e(i*(r+5),y+6,4.8,2.3,1.5,'#ff998a',0,z);
+    }
+  }
+  function key(x,y,w,txt,fill=ink){
+    box(x,y+4,192,w,40,10,'#664742',7);
+    box(x,y,204,w,40,10,fill,7);
+    label(x,y,txt,16,white);
+  }
+  function arrow(x,y,z,c){
+    bar(x,y+9,x,y-8,z,4,c);bar(x-7,y-1,x,y-8,z,4,c);bar(x+7,y-1,x,y-8,z,4,c);
+  }
+  function dog(x,y,z,k,bob,wet=false){
+    let g=group(x,y,z,0,k),fur=wet?'#ad7954':'#dd944d';
+    g.e(-20,10,15,12,7,fur,bob*.4);
+    g.e(-21,10,8,6,3,cream,.2,7);
+    g.e(0,17,21,15,11,fur,0,5);
+    for(let i of [-1,1]){
+      g.e(i*11+4*bob*i,28,6,9,5,cream,0,7);
+      g.e(i*15,-12,8,14,6,fur,i*.32,8);
+      g.e(i*15,-12,4,9,3,'#fdba9c',i*.32,14);
+    }
+    g.e(0,0,24,20,12,fur,0,14);g.e(0,9,19,12,8,cream,0,20);
+    for(let i of [-1,1])g.e(10*i,-3,2.6,wet?1:3,2,dark,0,28);
+    g.e(0,13,4,5,1.8,'#ef635d',0,28);g.e(0,6,5,3,2,dark,0,29);
+    return g;
+  }
+
+  const dogColors=['#ec694f','#3798b8','#febc29'];
+  function dressPart(kind,id,x,y,z,k){
+    const g=group(x,y,z,0,k),c=dogColors[id];
+    if(kind===0){
+      if(id===0){
+        g.e(0,2,21,11,6,c,-.08);
+        g.e(0,-10,4,5,3,c);
+        g.b(0,10,36,6,4,'#b5403e',2,0,7);
+      }else if(id===1){
+        g.e(0,2,18,15,6,c);g.e(7,10,23,5,5,'#1a657d',-.09,7);
+        g.e(-2,-1,4,4,2,cream,0,7);
+      }else{
+        g.b(0,-3,32,18,9,c,4);g.b(0,4,32,5,4,coral,2,0,7);
+        g.e(0,10,26,5,4,'#d99133',0,6);
+      }
+    }else if(kind===1){
+      for(let i of [-1,1])g.b(i*16,-7,13,18,7,c,3,-i*.6);
+      g.b(0,0,30,35,9,c,4,0,5);
+      if(id===0){g.e(0,3,8,7,3,cream,0,11);g.e(0,1,4,4,2,'#ff963f',0,13)}
+      if(id===1)for(let j=0;j<3;j++)g.b(0,j*8-6,28,4,3,white,1,0,11);
+      if(id===2)for(let j=0;j<4;j++)g.e(j%2?7:-7,-7+floor(j/2)*14,3,3,2,coral,0,11);
+    }else if(id===0){
+      for(let i of [-1,1])g.e(i*10,0,10,12,4,c,.23*i);
+      g.e(0,0,6,6,3,'#bd2745',0,6);
+    }else if(id===1){
+      g.b(0,3,19,19,8,c,4,PI/4);g.b(0,-4,42,9,7,c,3,0,8);
+      g.e(0,2,4,4,2,cream,0,13);
+    }else{
+      g.b(0,0,42,9,5,'#86532f',2);
+      g.e(0,6,10,10,5,c,0,8);g.e(-3,2,4,3,2,white,0,13);
+    }
+  }
+  register(12,{
+    en:'Walkies Wardrobe',ko:'산책 준비 됐니?',bg:'#d1e6e0',
+    hint:['服を覚えてタップ。帽子・服・首飾りを1つずつ選ぶ','Tap to start. Match one item from each row!','옷을 외우고 탭! 모자와 옷, 목걸이를 하나씩 골라요'],
+    init(){return {target:[0,1,2].map(()=>floor(random()*3)),picked:[-1,-1,-1],time:0,run:0}},
+    down(s,x,y){
+      if(s.done)return;
+      if(!s.started){s.started=true;sound('pop');return}
+      let i=round((y-211)/68),j=round((x-78)/102);
+      if(i<0||i>2||j<0||j>2||abs(211+68*i-y)>32||abs(78+102*j-x)>48)return;
+      s.picked[i]=j;sound('tap');
+      if(!s.picked.includes(-1)){
+        const correct=s.picked.filter((id,i)=>id===s.target[i]).length;
+        s.done=true;s.correct=correct;
+        if(correct===3)fx(180,98,gold);
+        finish(round(correct*30+(correct===3?10*clamp((10-s.time)/6):0)),
+          [correct+' / 3 正解',correct+' / 3 matched',correct+' / 3 정답'],1.45);
+      }
+    },
+    step(s,dt){
+      if(!s.started)return;
+      if(s.done){s.run=clamp(s.run+dt*.8);return}
+      s.time+=dt;
+      if(s.time>12){
+        s.done=true;s.correct=s.picked.filter((id,i)=>id===s.target[i]).length;
+        finish(s.correct*30,['もう玄関で待ってる！','Waiting at the door!','벌써 현관에서 기다려요!'],1.3)
+      }
+    },
+    draw(s,t){
+      const k=s.started?1.28:2.8;
+      const x=180+109*ease(s.run*1.5),y=(s.started?81:159)+sin(3*t)*2-12*abs(sin(s.run*PI*3));
+      if(s.started){
+        box(287,81,9,95,146,9,'#875447',4);
+        box(287,84,18,80,140,6,'#d5805d');
+        disc(314,89,29,6,6,gold);
+        label(72,37,max(0,12-s.time).toFixed(1)+' s',17);
+        bar(31,63,31+max(1,82*(1-s.time/12)),63,14,7,s.time>8?coral:'#2c8974');
+      }
+      ball(x,y+37*k,24,43*k,8*k,3,'#8eb9ac');
+      dog(x,y,49,k,sin(t*7));
+      const set=s.started?s.picked:s.target;
+      if(set[0]>=0)dressPart(0,set[0],x,y-25*k,164,k*.91);
+      if(set[1]>=0)dressPart(1,set[1],x,y+23*k,121,k*.86);
+      if(set[2]>=0)dressPart(2,set[2],x,y+15*k,183,k*.75);
+      if(!s.started){
+        key(180,339,208,['覚えた！','Got it!','외웠어요!'],'#2e6066');
+        hud(['じっくり覚えよう','Memorize the look','옷차림을 외워요']);return;
+      }
+      box(180,278,12,327,211,11,'#b57855',5);
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+        let u=78+j*102,v=211+i*68,chosen=s.picked[i]===j;
+        const c=s.done?(s.target[i]===j?mint:chosen?coral:'#efd9be'):chosen?'#ffca47':'#f5debf';
+        box(u,v,24,96,61,11,c,5);
+        box(u,v,35,81,48,6,chosen?white:'#f7edd9');
+        dressPart(i,j,u,v,51,chosen?1.2:1.02);
+      }
+      hud(s.done?s.correct+' / 3':s.picked.filter(id=>id>=0).length+' / 3');
+    }
+  });
+
+})();</script>
+<script>start();</script>
+</body></html>

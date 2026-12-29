@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>帽子が先に着いた | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"19":"帽子が先に着いた"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+function hatHeight(p){return 172+29*sin(p*PI*3)-33*p+20*sin(2*PI*p)}
+function brim(x,y,z,r){
+  ball(x,y-11,z,27,19,12,'#D3435C',r);
+  box(x,y-6,z+14,53,7,4,'#7F2552',2,r);
+  ball(x,y,z+19,41,7,6,'#FF6F70',r);
+  for(let i of [-1,1])ball(x-18+i*5,y-13,z+24,7,5,3,'#FFD67B',i*.5);
+  disc(x-18,y-13,z+29,4,2,ivory);
+}
+function rider(y,open,t){
+ const h=sin(t*7);
+
+ bar(96,y+72,69,y-19,77,4,'#81494F');
+ bar(69,y-19,65,y-33,77,4,ink);
+ if(open){
+   ball(67,y-18,93,60,28,10,berry);
+   box(67,y-4,108,119,14,6,'#DA3B56');
+   for(let i=0;i<5;i++)ball(19+i*24,y-1,114,12,8,4,i%2?ivory:'#F35562');
+   for(const i of [-1,0,1])bar(66,y-43,66+i*33,y-8,118,2,ivory);
+ }else ball(71,y-15,95,8,25,5,berry,-.29);
+ for(const i of [-1,1]){
+   const x=150+13*i+i*5*h;
+   bar(150+i*7,y+81,x,y+104-i*4*h,95,8,'#82485B',6);
+   ball(x+3,y+104-i*4*h,103,10,5,4,ink);
+ }
+ bar(149,y+59,98,y+66,104,11,'#FCE0B4');
+ bar(162,y+57,188,y+64+6*h,104,11,'#FCE0B4');
+ ball(151,y+72,114,28,25,16,'#9B4462');
+ ball(151,y+68,125,26,25,16,'#F2747B');
+ for(let i of [-1,1])ball(150+i*8,y+56,151,9,5,4,ivory,-i*.4);
+ ball(150,y+27,137,28,27,12,'#72333E');
+ ball(153,y+30,150,24,23,11,'#FFD9AF');
+ ball(142,y+11,166,20,9,5,'#72333E',-.38);
+ for(let i of [-1,1])eye(155+i*10,y+30,168,3.2);
+ ball(177,y+39,170,4,3,2,'#FA9383');
+}
+register(19,{
+ en:'Catch My Hat',ko:'날아간 내 모자!',bg:'#A9DBF0',
+ hint:['長押しで上昇、離して下降。帽子を頭にのせよう','Hold to rise. Release to sink. Catch the flying hat!','누르면 올라가고 떼면 내려가요. 머리로 모자를 받으세요'],
+ init(){return {y:224,p:0,vy:0,after:0}},
+ down(s){if(!s.done){s.running=true;s.open=true;sound('whoosh')}},
+ up(s){s.open=false},
+ step(s,dt){
+  if(s.done){s.after=min(1,s.after+dt*1.1);return}
+  if(!s.running)return;
+  s.p=min(1,s.p+dt/5.6);
+  s.vy+=dt*((s.open?-520:420)-s.vy*2.4);
+  s.y=clamp(s.y+dt*s.vy,68,260);
+  if(s.y<=68||s.y>=260)s.vy=0;
+  if(s.p>=1){
+    s.done=true;
+    const d=abs(s.y-hatHeight(1));s.hit=d<27;
+    if(s.hit)fx(150,s.y,gold);
+    finish(s.hit?100:pct(.85-d/185),s.hit?['ぴったり！','A perfect fit!','딱 맞아요!']:['銅像がおしゃれに！','A hat for the statue!','동상이 멋쟁이로!'],1.28)
+  }
+ },
+ draw(s,t){
+   const p=s.p,f=s.after;
+   for(let i=0;i<4;i++){
+    const cx=460-((i*134+p*244)%574),cy=41+(i%3)*62;
+    for(let j of [-1,0,1])ball(cx+j*24,cy+abs(j)*8,8,27,15,5,'#EAF8F9');
+   }
+   for(let i=0;i<7;i++){
+     const x=425-((i*75+p*620)%529),h=50+(i%4)*19;
+     box(x,364-h*.5,22,70,h,7,i%2?'#71ACC6':'#79BCD4');
+     for(let j of [-1,1])box(x+16*j,387-h,29,15,22,5,'#B5DAE3');
+   }
+   box(180,382,34,354,34,8,'#DFAF81');
+   const sx=278+(1-p)*650;
+   if(sx<411){
+    box(sx,326,51,61,78,13,'#A9ABAF');
+    box(sx,294,65,83,19,13,'#D6C9AF');
+    ball(sx,278,76,33,22,10,'#36817A');
+    ball(sx,237,82,22,23,12,'#468D84');
+    for(let i of [-1,1])bar(sx+10*i,219,sx+14*i,207,86,7,'#468D84');
+    for(let i of [-1,1])eye(sx+9*i,237,100,3);
+   }
+   if(!s.done){
+    for(let i=0;i<8;i++)bar(150,44+i*40,150,56+i*40,55,3,ivory);
+    bar(40,17,40+280*(1-p),17,88,7,sea);
+   }
+   drop(150,373,37,6,'#AE8169',40);
+   rider(s.y,s.open&&!s.done,t);
+   let hx=150+164*(1-p),hy=hatHeight(p);
+   if(s.done){
+     hx=s.hit?150:mix(150,sx,f);
+     hy=s.hit?s.y+5:mix(139,209,f)-sin(f*PI)*66;
+   }
+   brim(hx,hy,196,s.done?0:.13*sin(t*6));
+   if(!s.running)arrow(108,266,185,0,-89,ivory);
+   hud((5.6*(1-p)).toFixed(1)+' s');
+ }
+});
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

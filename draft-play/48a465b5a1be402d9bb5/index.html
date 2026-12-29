@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>端っこ争奪戦 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"22":"端っこ争奪戦"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const n=36, xx=i=>36+i*8;
+    const heights=seq(n).map(i=>round(64+83*Math.pow(sin(PI*(i+.5)/n),.76)+3*sin(i*1.3)));
+    const sum=(a,b)=>heights.slice(a,b).reduce((x,y)=>x+y,0), g=(a,b)=>round(300*sum(a,b)/sum(0,n));
+    const guide=(s,x)=>{let a=clamp(round((x-36)/8),2,34);
+      if(s.cuts.length&&abs(a-s.cuts[0])<2)a+=a<s.cuts[0]?-2:2;
+      return clamp(a,1,35)};
+    register(22,{en:'The End Slice',ko:'끝 조각 쟁탈전',bg:'#F8E4C5',
+      hint:P('ケーキに指で2本切れ目を入れて、各100gに！','Cut twice. Can you get three 100 g slices?','두 번 잘라서 세 조각을 각각 100g으로 맞춰요!'),
+      init:()=>({cuts:[],blade:null}),
+      down(s,x){if(!s.done){s.blade=guide(s,x);sound('tap')}},
+      move(s,x){if(!s.done)s.blade=guide(s,x)},
+      up(s,x){
+        if(s.done||s.blade===null)return;
+        const p=guide(s,x);s.blade=null;
+        if(abs(p-s.cuts[0])<2){sound('bad');return}
+        s.cuts.push(p);fx(xx(p),170,'#FFE896');sound('whoosh');
+        if(s.cuts.length===2){
+          s.cuts.sort((a,b)=>a-b);let [a,b]=s.cuts;
+          let A=g(0,a),B=g(a,b);s.mass=[A,B,300-A-B];
+          end(s,100-1.05*s.mass.reduce((k,v)=>k+abs(100-v),0),s.mass.join(' / ')+' g',1.65);
+        }
+      },
+      step(s,dt){if(s.done)s.since+=dt},
+      draw(s,t){
+        box(180,199,10,346,243,12,'#B37B57',24);
+        box(180,193,21,346,240,9,'#DBA170',24);
+        box(180,194,30,325,217,6,'#E9B983',20);
+        for(let j=0;j<5;j++)bar(42,103+44*j,310,103+44*j,35,2,'#DAA26A');
+        const reveal=s.done?1-Math.pow(1-clamp(s.since/.43),3):0;
+        for(let i=0;i<n;i++){
+          const part=s.cuts.filter(c=>c<=i).length;
+          const x=xx(i)+4+14*(part-1)*reveal,y=268-10*(part===1?reveal:0),h=heights[i];
+          box(x,y-h/2,48,8.35,h,19,'#A75528',1);
+          box(x,y-h/2+2,61,8.4,h-16,8,'#F8C568',1);
+          ball(x,y-h+4,67,5,8,4,i%4?'#C3702B':'#D78639');
+          if(i%2===0)ball(x,y-h*(.35+.2*sin(i)),69,2+i%3,4,2,'#D99142');
+          if(i%3===1)ball(x,y-h+3,76,5,2.5,1,white,.4*sin(i));
+        }
+        for(const p of s.cuts)if(!s.done)bar(xx(p),97,xx(p),282,85,4,'#7A3E29');
+        if(!s.done){
+          const x=s.blade===null?xx(s.cuts.length?24:12):xx(s.blade);
+          const yy=s.blade===null?72+3*sin(t*3):91;
+          box(x,yy-20,97,19,45,9,'#85442F',7);
+          disc(x,yy-21,105,3,3,gold);
+          box(x,yy+8,99,29,9,5,ink,4);
+          bar(x,yy+12,x,yy+93,101,6,'#D8E8F6');
+          if(s.blade!==null)bar(x,99,x,282,110,3,white);
+          label(180,356,'100 g    /    100 g    /    100 g',22,'#733E31');
+        }else s.mass.forEach((m,i)=>pill(64+116*i,353,99,43,abs(m-100)<10?green:'#944F37',m+' g'));
+        hud(s.done?s.mass.join(' • ')+' g':s.cuts.length+' / 2');
+      }
+    });
+  }
+
+
+})();</script>
+<script>start();</script>
+</body></html>

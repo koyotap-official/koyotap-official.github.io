@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>熱波師のうちわ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"14":"熱波師のうちわ"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+function fanStroke(s,x,y){
+  const dx=x-s.sx,dy=y-s.sy,mid=s.sy+dy/2;
+  const level=clamp((182-mid-dy*.7)/100,-1,1);
+  return [1+level,1-level].map(f=>f*clamp(dx/360,0,.83));
+}
+register(14,{
+ en:'Sauna Fan Master',ko:'사우나 부채의 달인',bg:'#EEB582',
+ hint:['右に3回あおいで上下の吹き流しを水平に','Swipe right 3 times. Level both windsocks.','오른쪽으로 세 번 부쳐 두 깃발을 수평으로!'],
+ init(){return {power:[0,0],angle:[0,0],v:[0,0],n:0,x:67,y:183,whip:0}},
+ down(s,x,y){if(s.done)return;s.hold=true;s.sx=s.x=x;s.sy=s.y=y;sound('tap')},
+ move(s,x,y){if(s.hold){s.x=x;s.y=y}},
+ up(s,x,y){
+  if(!s.hold)return;s.hold=false;
+  if(x-s.sx<20){s.whip=0;return}
+  const val=fanStroke(s,x,y);
+  for(let i=0;i<2;i++){s.power[i]+=val[i];s.v[i]+=val[i]*5}
+  s.n++;s.whip=1;sound('whoosh');fx(x,y,'#FFFFFF');
+  if(s.n===3){
+    s.done=true;
+    let score=pct(1-(abs(1-s.power[0])+abs(1-s.power[1]))*.5);
+    s.towel=max(...s.power)>1.34;
+    finish(score,s.towel?['タオルが飛んだ！','Flying towel!','수건이 날아갔어요!']:
+      score>=88?['見事な熱波！','Perfect breeze!','완벽한 열풍!']:['風を均等に','Share the breeze','골고루 부쳐 보세요'],1.25)
+  }
+ },
+ step(s,dt){
+  s.whip=max(0,s.whip-dt*1.7);
+  if(!s.hold){s.x=mix(s.x,67,dt*7);s.y=mix(s.y,183,dt*7)}
+  for(let i=0;i<2;i++){
+    s.v[i]+=((clamp(s.power[i],0,1.38)-s.angle[i])*76-10*s.v[i])*dt;
+    s.angle[i]+=s.v[i]*dt;
+  }
+ },
+ draw(s,t){
+  for(let i=0;i<6;i++)box(30+i*60,191,3,57,364,5,i%2?'#CF865B':'#D99460',2);
+  for(let i=0;i<2;i++){
+    const y=79+153*i,p=s.power[i],a=s.angle[i];
+    box(228,y+92,10,241,14,9,'#925031');
+    bar(211,y-15,211,y+85,19,8,'#653728');
+    for(let k=0;k<5;k++)dash(232+24*k,y,22,7,ivory);
+    let x0=211,y0=y;
+    for(let k=0;k<6;k++){
+      const rot=(1-a)*1.38+.07*sin(t*8-k+s.n)+.07*k*(1-a);
+      let x1=x0+19*cos(rot),y1=y0+16*sin(rot);
+      box((x0+x1)/2,(y0+y1)/2,30+k*5,21,30-3*k,4,k%2?ivory:i?sea:berry,1.6,rot);
+      x0=x1;y0=y1;
+    }
+    disc(211,y,69,7,5,'#F6C945');
+    chip(281,y-39,82,round(p*100)+'%',abs(p-1)<.1?mint:ivory);
+  }
+  box(63,332,24,80,37,17,'#894838',7);
+  for(let i=0;i<4;i++)ball(37+i*17,310-7*sin(i),41,14,15,10,'#594042');
+  for(let i=0;i<5;i++)drop(36+15*i+sin(3*t+i)*6,296-((i*14+t*27)%69),5,9,'#F5C898',49);
+  if(s.hold&&dist(s.sx,s.sy,s.x,s.y)>1)bar(s.sx,s.sy,s.x,s.y,84,8,ivory);
+  else if(!s.done)arrow(65,183,83,121,0,ivory);
+  for(let i=0;i<4;i++)if(s.whip>.1)bar(128+136*(1-s.whip),118+i*39,157+175*(1-s.whip),118+i*39+sin(i*3+t*6)*7,95,4,ivory);
+  const x=clamp(s.x,42,321),y=clamp(s.y,41,327);
+  bar(x-31,y+68,x,y,110,11,'#794632');
+  ball(x,y,120,39,43,8,'#FAE8BF',.38);
+  for(let j=-2;j<=2;j++)bar(x-11,y+31,x+13*j,y-29+3*j*j,131,2,'#CB8A4B');
+  disc(x,y,139,14,4,berry);
+  if(s.towel){
+    let f=1-s.whip,sz=40+f*165;
+    box(180,300-131*f,210,sz,sz*.76,15,'#FFFBF0',7,.27*f);
+    box(180,300-167*f,222,sz*.9,6,3,sea,1,.27*f);
+  }
+  hud(s.n+' / 3   ·   100% + 100%');
+ }
+});
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

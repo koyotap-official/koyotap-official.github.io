@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>最後の一個、だれの？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"8":"最後の一個、だれの？"};
+(() => {
+  'use strict';
+  const {cos,sin,abs,PI,round,floor,min,max,random}=Math;
+  const tau=2*PI, ink='#293045', cream='#fff6db', white='#fffdf4', gold='#ffbd37',
+    coral='#ef604c', mint='#50d2a7', brown='#744131', dark='#3c2731';
+  const score=v=>round(100*clamp(v));
+  const ease=v=>clamp(v)**2*(3-2*clamp(v));
+  function group(x,y,z,a=0,k=1){
+    const c=cos(a)*k, s=sin(a)*k;
+    const X=(u,v)=>x+c*u-s*v, Y=(u,v)=>y+s*u+c*v;
+    return {
+      b:(u,v,w,h,d,col,r=3,rot=0,dz=0)=>box(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,r*k,a+rot),
+      e:(u,v,w,h,d,col,rot=0,dz=0)=>ball(X(u,v),Y(u,v),z+dz,w*k,h*k,d*k,col,a+rot),
+      l:(i,j,u,v,w,col,dz=0)=>bar(X(i,j),Y(i,j),X(u,v),Y(u,v),z+dz,w*k,col,3*k)
+    };
+  }
+  function eyes(g,r,y,z,wink=false){
+    for(let i of [-1,1]){
+      g.e(i*r,y,3.3,wink?1.35:4.2,2.6,dark,0,z);
+      if(!wink)g.e(i*r+1,y-1.5,1,1,.8,white,0,z+2);
+      g.e(i*(r+5),y+6,4.8,2.3,1.5,'#ff998a',0,z);
+    }
+  }
+  function key(x,y,w,txt,fill=ink){
+    box(x,y+4,192,w,40,10,'#664742',7);
+    box(x,y,204,w,40,10,fill,7);
+    label(x,y,txt,16,white);
+  }
+  function arrow(x,y,z,c){
+    bar(x,y+9,x,y-8,z,4,c);bar(x-7,y-1,x,y-8,z,4,c);bar(x+7,y-1,x,y-8,z,4,c);
+  }
+
+  function ingredient(type,x,y,z,k=1,a=0){
+    let g=group(x,y,z,a,k);
+    if(type===0){
+      g.e(0,0,31,26,10,'#fcf0d7',0,1);
+      g.e(0,-1,25,20,9,white,0,7);
+      g.e(3,-2,15,15,8,'#ffa821',0,14);
+      g.e(-1,-8,5,3,2,'#ffdc62',-.5,21);
+    }else if(type===1){
+      g.e(0,0,28,26,13,'#68351f');
+      g.e(0,-2,26,24,10,'#a55732',0,6);
+      for(let i=0;i<3;i++)g.b(0,-2,40,5,4,cream,2,i*PI/3,17);
+    }else if(type===2){
+      g.b(0,0,47,43,16,'#f8d89d',7,-.2);
+      g.b(-2,-3,43,37,10,white,5,-.2,9);
+      g.e(9,1,6,4,3,'#eacca2',.3,15);
+      g.e(-12,-9,4,3,2,'#eacca2',0,15);
+    }else if(type===3){
+      g.e(0,0,24,25,8,'#ec6533');
+      for(let i=0;i<5;i++)g.e(17*cos(i*tau/5),17*sin(i*tau/5),13,12,8,'#ff8831',i,6);
+      g.e(0,0,12,12,7,gold,0,10);
+    }else if(type===4){
+      g.e(0,0,29,27,8,white);
+      for(let i=0;i<9;i++)g.e((19-i*1.6)*cos(i*.84),(19-i*1.6)*sin(i*.84),6,6,2,'#f78d99',i,10);
+    }else if(type===5){
+      g.b(0,7,18,42,8,'#b0cd57',4);
+      for(let i=-1;i<=1;i++)g.e(i*15,abs(i)*7-13,15,16,9,i===0?'#62af4c':'#4c8a41',0,8);
+      for(let i=0;i<3;i++)g.e(i*12-16,-15+sin(i*3)*8,5,4,2,'#9bc941',0,17);
+    }else{
+      g.e(0,0,29,24,12,'#ffdda0');eyes(g,10,1,14);
+      g.e(0,8,4,2,2,brown,0,14);
+    }
+  }
+  const foodNames=[
+    ['卵','Egg','달걀'],['しいたけ','Shiitake','표고버섯'],['豆腐','Tofu','두부'],
+    ['にんじん','Carrot','당근'],['なると','Fish cake','어묵'],['ブロッコリー','Broccoli','브로콜리']
+  ];
+  function potPoint(i,angle){
+    let a=i*PI/3-PI/2+angle;
+    return [180+cos(a)*88,226+sin(a)*88];
+  }
+  register(8,{
+    en:'Hot Pot Hideout',ko:'전골 속 숨바꼭질',bg:'#ebbf8b',
+    hint:['上の具を覚えてタップ。回った後の位置を当てよう','Tap to start. Find the pictured bite after the spin!','위 재료를 외우고 탭! 회전한 뒤 위치를 맞혀요'],
+    init(){
+      const food=[0,1,2,3,4,5];
+      for(let i=5;i>0;i--){let j=floor(random()*(i+1));[food[i],food[j]]=[food[j],food[i]]}
+      return {food,target:floor(random()*6),t:0,a:0,turn:(random()<.5?1:-1)*(2+floor(random()*2)),lift:0}
+    },
+    down(s,x,y){
+      if(s.done)return;
+      if(!s.started){s.started=true;sound('whoosh');return;}
+      if(s.t<2.2)return;
+      const found=s.food.findIndex((_,i)=>dist(...potPoint(i,s.a),x,y)<44);
+      if(found<0)return;
+      s.picked=found;s.done=true;const ok=found===s.target;
+      sound(ok?'good':'bad');fx(...potPoint(found,s.a),ok?gold:coral);
+      finish(ok?100:0,ok?['おまけも取れた！','Two in one!','두 개를 한 번에!']:foodNames[s.food[found]],1.42);
+    },
+    step(s,dt){
+      if(!s.started)return;
+      if(s.done){s.lift=clamp(s.lift+dt*1.75);return;}
+      s.t+=dt;s.a=s.turn*PI/3*ease((s.t-.5)/1.64);
+      if(s.t>=2.2&&!s.ready){s.ready=true;sound('pop')}
+    },
+    draw(s,t){
+      let x=180,y=226;
+      box(180,40,18,286,62,12,cream,6);
+      ingredient(s.food[s.target],75,40,45,.88);
+      label(147,40,foodNames[s.food[s.target]],17);
+      label(258,40,!s.started?['開始 ▶','GO ▶','시작 ▶']:s.ready?['どこ？','Where?','어디?']:(s.turn>0?'↻ ':'↺ ')+abs(s.turn)*60+'°',17,'#a63028');
+      box(x,y,11,350,52,17,'#422f32',8);
+      for(let side of [-1,1])box(180+side*158,y,27,18,27,6,'#ebbf8b');
+      disc(x,y+4,23,150,15,'#3b2732');disc(x,y,38,145,12,'#713c33');
+      disc(x,y,48,136,7,'#d88839');disc(x,y,55,127,6,'#b75926');
+      for(let i=0;i<17;i++){
+        const a=i*2.4+t*.06,r=i%2?119:42;
+        const xx=x+cos(a)*r,yy=y+sin(a)*r;
+        if(i%3)ball(xx,yy,62,5+sin(t*5+i),5,2,'#ffc673');
+        else box(xx,yy,64,7,18,5,'#81ac51',2,a);
+      }
+      for(let i=0;i<6;i++){
+        const [u,v]=potPoint(i,s.a),show=s.t<.44||s.done;
+        if((!s.started||s.done)&&i===s.target)disc(u,v,68,39,6,'#ffe058');
+        if(i===s.picked)continue;
+        if(show)ingredient(s.food[i],u,v+sin(t*2+i),79,1,.12*sin(i+t));
+        else{
+          disc(u,v,84,35,9,'#cfdfd9');disc(u,v,91,30,6,'#92b6ac');
+          label(u,v,'?',22,white);
+        }
+      }
+      const p=potPoint(0,s.a);
+      ball(180+(p[0]-180)*1.61,226+(p[1]-226)*1.61,90,10,10,5,'#ffdf54');
+      if(s.started&&!s.ready){
+        for(let i=0;i<13;i++){
+          const a=i*2.41+s.a,r=(i%2?48:91),k=sin(PI*clamp(s.t/2.2));
+          if(k>.045)ball(x+r*cos(a),y+r*sin(a),107,34*k,32*k,8*k,'#ffecd0');
+        }
+      }
+      if(s.done){
+        const [u,v]=potPoint(s.picked,s.a),p=ease(s.lift);
+        if(s.picked===s.target)ingredient(6,u,v,100,.83);
+        const tx=mix(u,180,p),ty=mix(v,211,p);
+        ingredient(s.food[s.picked],tx,ty,150,1+p*.45);
+        for(const j of [-1,1])bar(tx+j*22,ty+17,tx+76+j*32,ty-119,200,7,'#78301c');
+      }
+      hud(s.done?foodNames[s.food[s.picked]]:s.ready?['具を選んで！','Pick one!','골라요!']:s.started?['目で追おう','Track the spin','회전을 따라가요']:['位置を覚えてタップ','Memorize, then tap','위치를 외우고 탭']);
+    }
+  });
+
+})();</script>
+<script>start();</script>
+</body></html>

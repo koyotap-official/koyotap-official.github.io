@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>茶せんで満月 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"28":"茶せんで満月"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const centre=[180,204],span=1120;
+    function whisk(s,x,y){
+      if(dist(x,y,...centre)>130){s.last=null;return}
+      if(s.last!==null){
+        const l=x-s.last;
+        const gain=abs(l)-.55*abs(y-s.y);
+        if(gain>0){
+          s.travel=min(span,s.travel+gain);
+          if(abs(l)>2&&s.direction!==Math.sign(l)){
+            s.direction=Math.sign(l);sound('whoosh')
+          }
+        }
+      }
+      s.last=s.x=x;s.y=y;
+      if(s.travel===span&&!s.foam){
+        s.foam=true;sound('pop');fx(180,204,'#D3E990');
+      }
+    }
+    register(28,{en:'Moonlit Matcha',ko:'보름달 말차',bg:'#D7B881',
+      hint:P('お茶を左右にこすり、泡立ったら大きな泡だけタップ！','Whisk side to side, then tap the big bubbles!','좌우로 저어 거품을 내고 큰 거품만 터뜨려요!'),
+      init:()=>({clock:11,x:171,y:200,last:null,travel:0,popped:0,phase:random()*tau,
+        bubbles:[[180,204],...seq(6).map(i=>[180+82*cos(tau*i/6),204+82*sin(tau*i/6)])]}),
+      down(s,x,y){
+        if(s.done)return;
+        if(s.foam){
+          const idx=s.bubbles.findIndex(p=>p&&dist(...p,x,y)<30);
+          if(idx===-1){s.clock=max(0,s.clock-.35);sound('bad');return}
+          fx(...s.bubbles[idx],'#FEFFE0');s.popped++;s.bubbles[idx]=null;sound('pop');
+          if(s.popped===7)end(s,100,P('お見事、満月！','A perfect moon!','보름달 완성!'),1.15);
+        }else if(dist(x,y,...centre)<130){s.active=true;s.last=null;whisk(s,x,y)}
+      },
+      move(s,x,y){if(s.active&&!s.foam&&!s.done)whisk(s,x,y)},
+      up(s){s.last=null},
+      step(s,dt){
+        if(s.done||!s.active)return;
+        s.clock=max(0,s.clock-dt);
+        if(!s.clock)end(s,48*s.travel/span+s.popped*7,s.popped+' / 7');
+      },
+      draw(s,t){
+        const k=s.travel/span;
+        for(let i=0;i<4;i++)bar(0,82+i*86,360,82+i*86,5,2,'#C8A26C');
+        gauge(180,26,277,s.foam?s.popped/7:k,s.foam?gold:'#79BF6A');
+        ceramic(180,204,148,17,'#354759');
+        disc(180,204,46,126,7,'#416324');
+        disc(180,204,54,10+111*sqrt(k),5,s.popped===7?'#D1E773':'#8FBF40');
+        for(let i=0;i<Math.ceil(59*k);i++){
+          let r=sqrt(i+1)*15,a=2.39996*i+s.phase;
+          const x=180+r*cos(a),y=204+r*sin(a);
+          ball(x,y,60,2+i%5,2+i%5,2,i%3?'#ACD45A':'#D0E880');
+        }
+        if(!s.foam){
+          const x=s.active?s.x:180+28*sin(3*t),y=s.active?s.y:215;
+          for(let j=0;j<10;j++){
+            let th=tau*j/10+.38*sin(t*7);
+            ball(x+cos(th)*26,y+sin(th)*21,64,3,6,2,'#CBE789',th);
+          }
+          for(let j=-7;j<=7;j++){
+            const u=x+.33*j*3,v=y-25;
+            bar(u,v,x+j*3.5,y+20-.08*j*j,78,3,'#F5D382');
+          }
+          bar(x,y-91,x,y-23,82,23,'#BC7D37',10);
+          bar(x-4,y-88,x-4,y-27,90,5,'#F5C363');
+          bar(x-15,y-25,x+15,y-25,92,9,'#774633');
+          disc(x,y-90,92,12,5,'#FAD99F');disc(x,y-90,96,8,4,'#875729');
+          if(!s.active)label(180,286,'←     →',27,white);
+        }else{
+          s.bubbles.forEach((p,i)=>{
+            if(!p)return;
+            const [x,y]=p,r=20+2*sin(i+t*3);
+            ball(x,y,66,r,r,6,'#EDF2A2');ball(x,y+1,72,r-3,r-3,5,'#5B941D');
+            ball(x-6,y-8,78,6,3,2,white,-.68);
+          });
+          if(s.popped===7)for(let j=0;j<2;j++)bar(163+j*29,196,170+j*29,196,98,3,'#48732E');
+        }
+        label(180,372,s.foam?s.popped+' / 7':round(k*100)+'%',20);
+        hud(s.clock.toFixed(1)+' s');
+      }
+    });
+  }
+
+
+})();</script>
+<script>start();</script>
+</body></html>

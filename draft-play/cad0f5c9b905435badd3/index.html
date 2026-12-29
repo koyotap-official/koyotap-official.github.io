@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>あと一滴で大洪水 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"26":"あと一滴で大洪水"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const lanes=[69,180,291];
+    function cup(x,y,k,amt,shade){
+      box(x,y+2,76,73*k,75*k,9,shade,13);
+      box(x,y-1,85,62*k,66*k,6,'#EAF9FC',8);
+      if(amt)box(x,y+29*k-7.5*amt*k,92,56*k,15*amt*k,6,'#45B5DA',7);
+      for(let i=0;i<4;i++)bar(x-28*k,y+(14-i*15)*k,x-16*k,y+(14-i*15)*k,102,3,shade);
+      bar(x-36*k,y-36*k,x+36*k,y-36*k,104,8,shade);
+      ball(x+18*k,y-7*k,111,3*k,19*k,2,white);
+    }
+    function spawn(s){
+      let i=s.count?floor(random()*3):1;
+      s.drops.push({x:lanes[i],y:79,v:82,idx:i});s.count++;
+    }
+    register(26,{en:'One Drop Too Many',ko:'딱 한 방울만 더',bg:'#B4DED7',
+      hint:P('横に動かして水滴をキャッチ。4滴で下のカップをタップして交換','Slide to catch drops. Tap the spare after four.','옆으로 움직여 물을 받고 네 방울마다 아래 컵을 눌러요.'),
+      init:()=>({count:0,drops:[],x:180,to:180,timer:0,amt:0,caught:0,swap:0,spills:0}),
+      down(s,x,y){
+        if(s.done)return;
+        if(!s.count)spawn(s);
+        if(y>=330){
+          if(s.swap<=0&&s.amt>0){s.amt=0;s.swap=.28;sound('whoosh')}
+          return;
+        }
+        s.to=clamp(x,39,321);
+      },
+      move(s,x,y){if(!s.done&&y<330)s.to=clamp(x,39,321)},
+      step(s,dt){
+        if(s.done||!s.count)return;
+        s.swap=max(0,s.swap-dt);s.x=mix(s.x,s.to,1-Math.exp(-20*dt));s.timer+=dt;
+        if(s.count<15&&s.timer>1.18-.032*s.count){s.timer=0;spawn(s)}
+        for(const d of s.drops){
+          d.v+=dt*169;d.y+=dt*d.v;
+          if(d.y<250)continue;
+          if(abs(s.x-d.x)<38&&s.amt<4&&s.swap<.10){
+            s.amt++;s.caught++;fx(d.x,258,'#5EB4EC');sound('pop');
+          }else{
+            s.spills++;fx(d.x,310,red);sound('bad');
+          }
+          if(s.spills===3||s.caught+s.spills===15){end(s,s.caught/15*100,s.caught+' / 15');break}
+        }
+        s.drops=s.drops.filter(d=>d.y<250);
+      },
+      draw(s,t){
+        for(let i=0;i<5;i++)bar(0,39+64*i,360,39+64*i,3,2,'#8DC0BA');
+        for(let i=0;i<5;i++)bar(31+68*i,0,31+68*i,327,4,2,'#91C5BD');
+        bar(0,24,360,24,15,21,'#45748B',12);
+        lanes.forEach((x,i)=>{
+          bar(x,25,x,63,26,24,'#577B90',12);
+          box(x,63,40,39,18,10,'#43647B',6);
+          bar(x-13,60,x+13,60,52,3,'#B6D9DE');
+          const next=(!s.count&&i===1)||s.drops.some(d=>d.idx===i&&d.y<125);
+          disc(x,24,48,13,7,next?gold:'#276078');disc(x,24,58,6,5,'#D6E4EC');
+          if(!s.count&&i===1)ball(x,94+5*sin(t*4),61,10,15,6,'#1384D2');
+        });
+        for(const d of s.drops){
+          ball(d.x,d.y,61,11,14,9,'#1384D2');
+          ball(d.x,d.y-10,62,5,12,4,'#1384D2');
+          ball(d.x-4,d.y,72,3,5,1,white);
+        }
+        box(180,353,27,350,77,6,'#FAE2B6',14);
+        for(let i=0;i<3;i++)disc(47+i*23,355,53,8,4,i<s.spills?red:'#BE987E');
+        const q=s.swap/.28;
+        cup(mix(s.x,271,q),mix(285,356,q),1-.36*q,s.amt,s.amt===4?red:'#167792');
+        if(!q)cup(271,356,.64,0,'#AE6A3D');
+        label(179,357,P('交換 →','Swap →','교환 →'),18,s.amt===4?red:ink);
+        if(s.amt===4&&!s.done)label(s.x,224,P('満杯！','FULL','가득!'),19,'#93352C');
+        hud(s.caught+' / 15');
+      }
+    });
+  }
+
+
+})();</script>
+<script>start();</script>
+</body></html>

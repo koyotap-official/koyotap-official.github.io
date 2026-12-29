@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>ラケットの真ん中だけ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"17":"ラケットの真ん中だけ"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+function steer(s,x){if(!s.done){s.target=clamp(x,52,308);s.running=true}}
+register(17,{
+ en:'Sweet Spot Rally',ko:'라켓 정중앙!',bg:'#469E8B',
+ hint:['左右に動かし、ラケットの真ん中で8球返そう','Slide sideways for 8 returns. Watch the shadow!','좌우로 움직여 라켓 중앙으로 8번 받아치세요'],
+ init(){return {x:180,target:180,bx:180,y:95,vx:49,vy:112,hits:0,clean:0,jerk:0}},
+ down:steer,move:steer,
+ step(s,dt){
+  if(s.done||!s.running)return;
+  s.x=mix(s.x,s.target,1-exp(-22*dt));s.jerk=max(0,s.jerk-dt*6);
+  const old=s.y;
+  s.bx+=s.vx*dt;s.vy+=dt*605;s.y+=dt*s.vy;
+  if(s.bx>328||s.bx<32){
+    s.bx=clamp(s.bx,32,328);s.vx*=-1;sound('tap');
+  }
+  if(s.vy>0&&old<300&&s.y>=300){
+    const off=(s.bx-s.x)/47;
+    if(abs(off)<=1){
+      s.hits++;s.jerk=1;
+      if(abs(off)<.47)s.clean++;
+      sound('pop');fx(s.bx,s.y,abs(off)<.47?ivory:gold);
+      s.vy=-518+14*s.hits;s.y=298;
+      s.vx=clamp(s.vx*.78+off*132+(s.hits%2?-81:81),-218,218);
+      if(s.hits===8){s.done=true;finish(68+4*s.clean,['8球達成！','Eight returns!','8회 성공!'])}
+    }
+  }
+  if(s.y>400){
+    s.done=true;
+    finish(8*s.hits+4*s.clean,[s.hits+'球ラリー',s.hits+' returns',s.hits+'회 랠리']);
+  }
+ },
+ draw(s,t){
+  for(const x of [21,339,180])bar(x,27,x,306,5,3,'#BDE4D1');
+  for(const y of [27,306,170])bar(21,y,339,y,5,3,'#BDE4D1');
+  for(let i=0;i<21;i++)bar(20+i*16,169,20+i*16,189,10,2,'#2A6357');
+  for(let y of [169,179,189])bar(18,y,341,y,14,2,'#2A6357');
+  bar(18,169,341,169,16,6,ivory);
+  const x=s.x,y=309+s.jerk*8,bx=s.bx,by=s.y+(s.running?0:3*sin(t*4));
+  bar(x,y,x,y+77,34,16,ink,12);
+  for(let i=0;i<4;i++)bar(x-8,y+43+i*8,x+8,y+39+i*8,43,3,ivory);
+  ball(x,y,52,54,39,7,'#DF463B');
+  ball(x,y,60,46,33,5,'#22495A');
+  for(let i=-4;i<=4;i++){
+    const dx=sqrt(1-i*i/21)*45,dy=sqrt(1-i*i/21)*32;
+    bar(x+10*i,y-dy,x+10*i,y+dy,68,2,ivory);
+    bar(x-dx,y+7*i,x+dx,y+7*i,70,2,ivory);
+  }
+  disc(x,y,76,11,3,gold);
+  if(!s.running){
+    arrow(123,308,42,-63,0,ivory);arrow(237,308,42,63,0,ivory);
+  }
+  drop(bx,by+10,14,10,'#15333A',91);
+  if(s.hits<6||s.done){
+    ball(bx,by,118,15,15,14,'#ECF948');
+    for(let i of [-1,1]){
+      const a=t*4+PI*i*.5;
+      bar(bx+10*cos(a-.8),by+10*sin(a-.8),bx+10*cos(a+.8),by+10*sin(a+.8),133,2,ivory);
+    }
+  }else chip(180,46,150,['影を追って！','Watch the shadow','그림자에 집중!']);
+  for(let i=0;i<8;i++)disc(97+24*i,14,54,6,3,i<s.hits?'#E4FF54':'#246F67');
+  hud(s.hits+' / 8');
+ }
+});
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

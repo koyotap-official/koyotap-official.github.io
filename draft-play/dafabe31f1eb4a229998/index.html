@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>猫が先に入る箱 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"13":"猫が先に入る箱"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+register(13,{
+ en:'Cat vs. Cardboard',ko:'고양이가 먼저야!',bg:'#F1DFC4',
+ hint:['しっぽの指す箱を避け、別の箱に荷物を送ろう','Send the gift to a box the tail does not point at.','꼬리가 가리키지 않는 상자로 선물을 보내세요'],
+ init(){return {target:pick(3),round:0,points:0,flight:0,px:180,py:333,age:0}},
+ down(s,x,y){if(s.done||s.flight)return;s.hold=true;if(y<162)sendBox(s,x,y);else sound('tap')},
+ move(s,x,y){if(!s.hold)return;s.px=clamp(x,33,327);s.py=clamp(y,37,354)},
+ up(s,x,y){sendBox(s,x,y)},
+ step(s,dt){
+  if(s.done)return;
+  s.age+=dt;
+  if(!s.flight){
+    if(s.round&&s.age>2.6-.16*s.round){
+      s.hold=true;sendBox(s,lane(s.target),80);
+    }
+    return;
+  }
+  let old=s.flight;s.flight+=dt;
+  if(old<.39&&s.flight>=.39){
+    const ok=s.chosen!==s.target;
+    if(ok)s.points++;
+    sound(ok?'good':'bad');fx(lane(s.chosen),89,ok?mint:berry);
+  }
+  if(s.flight>.88){
+    s.round++;s.age=0;s.flight=0;
+    if(s.round>=6){
+      s.done=true;
+      finish(pct(s.points/6),[s.points+'個収納！ 箱は猫だらけ',s.points+' packed. Cats take the rest!',s.points+'개 성공! 나머지는 고양이 차지'],1.05);
+    }else s.target=(s.target+1+pick(2))%3;
+  }
+ },
+ draw(s,t){
+  for(let i=0;i<3;i++){
+    const x=lane(i),hit=s.flight>.39&&s.chosen===i;
+    const lip=hit?(s.chosen===s.target?berry:mint):'#E7AE65';
+    drop(x,119,53,14,'#C5A67D');
+    box(x,91,16,93,72,16,'#B77744',5);
+    box(x,75,26,85,36,3,'#643C2B',1);
+    for(const j of [-1,1])box(x+j*43,64,29,14,43,6,'#ECC48A',2,j*.32);
+    if(s.done)cat(x,70,65,.97,0,i,false);
+    box(x,110,186,93,38,7,lip,3);
+    box(x,110,191,19,36,2,'#FFE0AB',1);
+    bar(x-34,103,x-34,116,194,3,'#925933');
+    bar(x-28,103,x-28,116,194,2,'#925933');
+  }
+  if(!s.done){
+    const a=clamp(s.flight/.39),b=sin(a*PI),cx=mix(180,lane(s.target),a),cy=mix(226,69,a)-54*b;
+    if(!s.flight){
+      const xt=180+(s.target-1)*88,yt=153+sin(6*t)*4;
+      bar(180,217,xt,yt,31,14,'#D56C31',10);
+      const u=anglePoint(180,217,xt,yt,.77);
+      bar(u.x,u.y,xt,yt,38,14,ivory,10);
+      ball(xt,yt,39,7,7,5,ivory);
+      if(s.round)bar(39,17,39+282*clamp(1-s.age/(2.6-.16*s.round)),17,14,6,sea);
+    }
+    drop(180,267,47,9,'#CBAD95');
+    ball(cx,cy+25,50,27,23,15,'#D96E39');
+    cat(cx,cy+sin(4*t)*2,71,1.1,s.target-1,0,s.flight>.39&&s.target===s.chosen);
+    const lost=s.target===s.chosen&&a===1,fail=lost?clamp((s.flight-.39)*2.5):0;
+    const x=s.flight?mix(s.x0,lane(s.chosen),a):s.px;
+    const y=(s.flight?mix(s.y0,84,a)-52*b:s.py)+fail*184-sin(PI*fail)*40;
+    const z=!s.flight||lost?212:134;
+    if(!s.flight)drop(180,369,40,8,'#C9AE91');
+    box(x,y,z,55,45,14,'#46AEAB',5,fail*.7);
+    box(x,y,z+10,11,45,4,ivory,1,fail*.7);
+    box(x,y-15,z+12,59,9,4,'#267679',2,fail*.7);
+    for(const j of [-1,1])ball(x+j*7,y-26,z+14,10,5,4,'#FC6862',j*-.4);
+    if(s.flight>.39)chip(180,331,134,lost?['猫が先！','Too late!','고양이가 먼저!']:['入った！','Packed!','성공!'],lost?berry:sea,'#FFFFFF');
+  }
+  hud(s.points+' / 6');
+ }
+});
+function anglePoint(x,y,u,v,f){return {x:mix(x,u,f),y:mix(y,v,f)}}
+
+
+})();</script>
+<script>start();</script>
+</body></html>

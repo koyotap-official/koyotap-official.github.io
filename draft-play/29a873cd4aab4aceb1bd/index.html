@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>釣れたのは長靴？ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"24":"釣れたのは長靴？"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const fishName=P('さかな','Fish','물고기'),bootName=P('長靴','Boot','장화');
+    function catchShape(fish,x,y,z,r=1){
+      if(fish){
+        for(const sign of [-1,1])ball(x-27*r,y+sign*6*r,z,12*r,5*r,4,'#EF7953',-sign*.58);
+        ball(x-1*r,y-11*r,z+2,11*r,6*r,2,'#E66C4F',.15);
+        ball(x,y,z+9,25*r,15*r,8,'#FF9960');
+        ball(x+4*r,y+5*r,z+17,17*r,7*r,3,'#FFEFC6');
+        for(let i=0;i<3;i++)bar(x-(15-6*i)*r,y-7*r,x-(13-6*i)*r,y+2*r,z+20,2*r,'#D55E4C');
+        ball(x+13*r,y-3*r,z+22,5*r,5*r,3,white);
+        disc(x+15*r,y-3*r,z+27,3*r,3,ink);
+      }else{
+        box(x-7*r,y-5*r,z,23*r,37*r,9,gold,5);
+        box(x-7*r,y-21*r,z+9,29*r,9*r,6,'#D67040',4);
+        box(x+3*r,y+9*r,z+10,44*r,19*r,10,gold,8);
+        bar(x-18*r,y+19*r,x+24*r,y+19*r,z+18,6*r,ink,5);
+        for(let j=0;j<2;j++)disc(x-8*r,y-10*r+9*j*r,z+12,2*r,2,white);
+      }
+    }
+    function pull(s,t){return s.fish?Math.pow(max(0,sin(5.8*t)),3):.15+.05*sin(t*2)}
+    register(24,{en:'Fish or Boot?',ko:'물고기일까, 장화일까?',bg:'#8FDEE9',
+      hint:P('浮きが跳ねたら魚！予想を選び、長押しで巻いて離して休む','Bouncy float = fish. Guess, hold to reel, let go to rest.','찌가 튀면 물고기! 고른 후 눌러 감고 놓아서 쉬어요.'),
+      init:()=>({fish:random()<.5,tension:0,reeled:0,held:false}),
+      down(s,x,y){
+        if(s.done)return;
+        if(s.pick==null){if(y<277)return;s.pick=x<180;sound('pop');return}
+        s.held=true;sound('tap');
+      },
+      up(s){s.held=false},
+      step(s,dt,t){
+        if(s.done){s.since+=dt;return}
+        if(s.pick==null)return;
+        const jerk=pull(s,t);
+        s.tension=clamp(s.tension+dt*(s.held?.25+.52*jerk:-.75));
+        s.reeled=clamp(s.reeled+dt*(s.held?.22-.05*jerk:-.021));
+        if(s.tension>=1){s.break=true;end(s,round(s.reeled*38),P('糸が切れた！','Line snapped!','줄이 끊어졌어요!'))}
+        else if(s.reeled>=1){
+          fx(180,179,white);end(s,s.pick===s.fish?100:70,s.fish?fishName:bootName,1.2);
+        }
+      },
+      draw(s,t){
+        const p=pull(s,t),x=177+8*sin(t*2),y=204+4*sin(3*t)-31*p-56*s.reeled;
+        ball(69,77,8,28,28,5,'#FFF3BA');
+        for(const j of [0,1]){
+          ball(227+69*j,80-12*j,12,42,14,4,white);
+          ball(231+60*j,70-12*j,11,21,16,4,white);
+        }
+        box(180,245,11,360,260,10,'#3198B5',7);
+        box(180,294,19,360,195,4,'#18728F',6);
+        for(let i=0;i<20;i++){
+          const xx=(i*79+t*12)%368,yy=129+i*11+2*sin(t+i);
+          bar(xx-14,yy,xx+12,yy,26,3,'#60BDD1');
+        }
+        for(let k=0;k<3;k++)ball(x,y+19+k*4,48,38-9*k,9-k*2,1,k%2?'#3BA4B8':'#B8F4F6');
+        bar(341,61,281,68,53,11,'#774B36',8);
+        bar(281,68,215,79+p*8,54,7,'#AC6B43');
+        if(!s.break)bar(215,79+p*8,x,y-19,63,2,white);
+        if(!s.done){
+          if(s.pick!=null)ball(x,298-126*s.reeled,39,36,13,4,'#145C77');
+          bar(x,y-32,x,y+19,64,5,ink);
+          ball(x,y,73,14,18,7,white);
+          ball(x,y-9,82,14,12,5,red);
+          ball(x+4,y-13,89,4,3,2,white);
+        }else if(!s.break)catchShape(s.fish,x,y-8+26*clamp(s.since*3),72,1.9);
+        if(s.pick==null){
+          [85,275].forEach((xx,i)=>{
+            box(xx,325,43,151,101,10,white,18);catchShape(!i,xx,310,64,1.06);
+            label(xx,354,i?bootName:fishName,17);
+          });
+          hud(P('浮きの動きで当てよう','Watch the float','찌를 잘 보세요'));
+        }else{
+          gauge(180,38,283,s.tension,s.tension>.74?red:gold);
+          label(180,266,s.tension>.74?P('離して！','Let go!','놓아요!'):P('押して巻く','Hold to reel','눌러서 감기'),21,white);
+          for(let j=0;j<2;j++)disc(181,335,64+12*j,41-10*j,8,j?'#65879B':ink);
+          const a=s.reeled*25;
+          bar(181,335,181+24*cos(a),335+24*sin(a),85,8,white,5);
+          ball(181+24*cos(a),335+24*sin(a),93,9,9,5,gold);
+          hud((s.pick?fishName:bootName).map(n=>n+'   /   '+round(s.reeled*100)+'%'));
+        }
+      }
+    });
+  }
+
+
+})();</script>
+<script>start();</script>
+</body></html>

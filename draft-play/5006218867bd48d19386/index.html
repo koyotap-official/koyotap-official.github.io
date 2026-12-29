@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>おもちゃの相棒さがし | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"27":"おもちゃの相棒さがし"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const paint=['#E9534E','#477ECB','#FFD051','#45ACE0'];
+    function wheel(x,y,z,i,r=31,a=0){
+      disc(x,y,z,r,8,ink);disc(x,y,z+8,r*.72,7,paint[i]);
+      let n=i+3;
+      for(let k=0;k<n;k++){
+        const th=a+tau*k/n;
+        bar(x+r*.17*cos(th),y+r*.17*sin(th),x+r*.55*cos(th),y+r*.55*sin(th),z+14,r*.12,white);
+      }
+      disc(x,y,z+19,r*.23,4,white);disc(x,y,z+23,r*.1,3,ink);
+    }
+    function newCar(s){
+      let next=floor(random()*4);
+      if(next===s.need)next=(next+1)%4;
+      s.need=next;s.row=shuffle([0,1,2,3]);s.elapsed=0;
+    }
+    function at(s,i){return 49+i*87+11*sin(2.5*s.elapsed+1.4*i)}
+    register(27,{en:'Wheel Mates',ko:'바퀴 짝 찾기',bg:'#FFE5AE',
+      hint:P('前輪と同じ色・模様のタイヤを下から選ぼう。15秒で何台？','Match the front wheel. How many cars in 15 seconds?','앞바퀴와 같은 타이어를 골라요. 15초에 몇 대?'),
+      init(){let s={clock:15,total:0,success:0,penalty:0};newCar(s);return s},
+      down(s,x,y){
+        if(s.done||s.success>0||s.penalty>0)return;
+        let i=s.row.findIndex((_,j)=>dist(x,y,at(s,j),314)<41);
+        if(i<0)return;
+        s.active=true;
+        if(s.row[i]===s.need){
+          s.total++;s.success=.55;s.picked=i;sound('good');fx(109,188,gold)
+        }else{
+          s.clock=max(0,s.clock-.65);s.penalty=.3;fx(at(s,i),314,red);sound('bad')
+        }
+      },
+      step(s,dt){
+        if(s.done)return;
+        s.elapsed+=dt;
+        if(!s.active)return;
+        s.clock=max(0,s.clock-dt);s.penalty=max(0,s.penalty-dt);
+        if(s.success>0){
+          s.success=max(0,s.success-dt);
+          if(s.success===0)newCar(s);
+        }
+        if(!s.clock)end(s,s.total*10,P(s.total+'台',s.total+' cars',s.total+'대'));
+      },
+      draw(s,t){
+        gauge(180,31,290,s.clock/15,s.clock<4?red:green);
+        box(180,220,15,353,20,11,'#A96F41',7);
+        box(180,216,26,345,8,6,'#D1975A',3);
+        const q=s.success?clamp(1-s.success/.55):0;
+        let x=180+clamp((q-.24)/.76)**2*342+(s.penalty?7*sin(t*62):0),y=154+2*sin(t*5);
+        ball(x,y+51,35,117,8,2,'#875A48');
+        box(x-13,y-32,49,129,82,20,'#CD4748',27);
+        for(let i=0;i<2;i++){
+          box(x-41+i*56,y-45,72,47,36,10,'#A2DEEB',11);
+          bar(x-48+i*56,y-36,x-35+i*56,y-56,81,4,white);
+        }
+        box(x,y,79,235,61,12,'#ED6551',24);
+        box(x+106,y+1,92,27,18,11,'#FFE69B',7);
+        box(x-102,y-3,92,19,15,8,'#B53844',5);
+        box(x-11,y-15,96,25,7,6,white,3);
+        wheel(x+70,y+30,102,s.need,31,q*8);
+        if(q)wheel(x-70,y+30,102,s.need,31,q*8);
+        else{disc(x-70,y+30,108,30,8,'#6B4051');label(x-70,y+30,'?',26,white)}
+        box(180,314,33,352,94,12,'#457689',23);
+        for(let i=0;i<12;i++)bar(16+(i*29+28*t)%325,278,16+(i*29+28*t)%325,350,46,6,'#6093A0');
+        s.row.forEach((v,i)=>{if(!s.success||s.picked!==i)wheel(at(s,i),314,64,v,32,.28*sin(t+i))});
+        label(180,247,s.penalty?'−0.65 s':s.total+' / 10',19,s.penalty?'#BB3327':ink);
+        hud(s.clock.toFixed(1)+' s');
+      }
+    });
+  }
+
+
+
+})();</script>
+<script>start();</script>
+</body></html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>葉っぱの配達人 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"30":"葉っぱの配達人"};
+(()=>{
+  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
+  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
+  const P=(ja,en,ko)=>[ja,en,ko];
+  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const seq=n=>Array.from({length:n},(_,i)=>i);
+  function end(s,score,text,delay=.95){
+    if(s.done)return;
+    s.done=true; s.since=0;
+    let n=round(clamp(score,0,100));
+    sound(n>=65?'good':'bad');
+    if(n>=80) fx(180,154,gold);
+    finish(n,text,delay);
+  }
+  function gauge(x,y,w,k,c,z=125){
+    box(x,y,z,w+6,16,4,ink,7);
+    const p=w*clamp(k);
+    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
+  }
+  function pill(x,y,w,h,c,txt,fg=white){
+    box(x,y+4,170,w,h,6,ink,13);
+    box(x,y,180,w,h,8,c,13);
+    label(x,y,txt,16,fg);
+  }
+  function ceramic(x,y,r,z,c){
+    ball(x+4,y+8,z,r,r,2,'#AB9280');
+    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
+    disc(x,y,z+20,r-18,5,'#E6E7DB');
+  }
+
+  {
+    const goals=[75,285], start=[180,89], bottom=302;
+    function wind(t){return 37*sin(t*2.1)}
+    function setAngle(s,x,y){
+      s.angle=clamp(Math.atan2(x-start[0],max(31,y-start[1])),-.64,.64);
+    }
+    function pos(a,w,q){
+      return [start[0]+Math.tan(a)*(bottom-start[1])*q+w*q*q,mix(start[1],bottom,q)]
+    }
+    function leaf(x,y,z,a,r,c){
+      ball(x,y,z,r,5*r/10,3,c,a);
+      const u=.8*r*cos(a),v=.8*r*sin(a);
+      bar(x-u,y-v,x+u,y+v,z+6,1.6,'#ADD66F',2);
+    }
+    function fan(a,t,run){
+      disc(180,89,56,46,10,'#466D78');disc(180,89,65,39,5,'#C2EBDA');
+      for(let i=0;i<4;i++){
+        const f=tau*i/4+t*(run?14:2);
+        ball(180+20*cos(f),89+20*sin(f),76,17,10,5,'#39868E',f+.55);
+      }
+      disc(180,89,87,11,7,'#FDE1A3');
+      const [u,v]=[sin(a),cos(a)];
+      for(let sign of [-1,1])bar(180+48*u+sign*11*v,89+48*v-sign*11*u,180+61*u,89+61*v,95,7,'#D15D31');
+    }
+    register(30,{en:'Breeze Delivery',ko:'나뭇잎 배달',bg:'#FAE7BD',
+      hint:P('指で向きを決めて離す。2回で机とソファの両方に葉を運ぼう','Aim and release. Reach the desk and sofa in two gusts.','방향을 정해 손을 떼요. 두 번에 책상과 소파에 배달!'),
+      init:()=>({angle:-.44,t:0,shots:[],aiming:false}),
+      down(s,x,y){if(!s.done&&!s.flight){s.aiming=true;setAngle(s,x,y);sound('tap')}},
+      move(s,x,y){if(!s.done&&s.aiming)setAngle(s,x,y)},
+      up(s,x,y){
+        if(s.done||!s.aiming)return;
+        setAngle(s,x,y);s.aiming=false;
+        s.flight={a:s.angle,w:wind(s.t),age:0};sound('whoosh');
+      },
+      step(s,dt,t){
+        s.t=t;
+        if(s.done||!s.flight)return;
+        let p=s.flight;p.age+=dt;
+        if(p.age<1.13)return;
+        let [x]=pos(p.a,p.w,1),i=x<180?0:1;
+        let d=abs(x-goals[i]),hit=d<53&&!s.shots.some(sh=>sh.hit&&sh.i===i);
+        s.shots.push({x,i,d,hit});s.flight=null;
+        if(hit){fx(x,297,'#7CCD55');sound('pop')}else sound('bad');
+        if(s.shots.length===2){
+          const sum=s.shots.reduce((u,v)=>u+(v.hit?50-max(0,v.d-20)*.5:0),0);
+          end(s,sum,s.shots.filter(v=>v.hit).length+' / 2',1.1);
+        }else s.angle=i===0?.44:-.44;
+      },
+      draw(s,t){
+        box(180,75,6,222,122,10,'#A96541',9);
+        box(180,75,14,208,111,5,'#ABE0E8',6);
+        disc(123,52,23,21,3,'#FFE699');
+        bar(180,21,180,130,26,7,white);
+        const gust=wind(t);
+        for(let side of [-1,1]){
+          for(let i=0;i<4;i++){
+            const x=180+side*(86+i*11),off=gust*.65;
+            box(x+off*.5,76,28+i*5,17,120,6,i%2?'#E28B62':'#EEA170',8,-off/120);
+          }
+        }
+        bar(39,15,321,15,51,9,'#985738');
+        for(let i=0;i<5;i++)bar(0,316+i*20,360,316+i*20,10,3,'#DAB185');
+        box(180,347,5,360,103,5,'#EDC99A',1);
+        for(let i=0;i<2;i++){
+          const x=goals[i];
+          for(let q of [-1,1])bar(x+q*41,314,x+q*44,367,20,11,'#8A5136',9);
+          const got=s.shots.some(r=>r.hit&&r.i===i);
+          if(i===0){
+            box(x,313,32,130,19,12,'#A26B46',6);
+            for(let j=0;j<3;j++)box(x-35,296-j*9,37+j*6,40-j*3,8,4,[green,red,gold][j],2);
+            box(x+26,317,45,58,27,8,'#BF8054',4);disc(x+26,317,54,4,3,gold);
+          }else{
+            box(x,294,30,123,78,11,'#277C80',18);
+            for(let q of [-1,1]){
+              box(x+q*27,286,42,52,48,8,'#60AAA2',11);
+              box(x+q*56,310,56,21,45,10,'#47988A',8);
+            }
+            box(x,323,50,105,29,9,'#97CEB3',13);
+          }
+          if(!got)for(let j=0;j<8;j++)disc(x+29*cos(j*tau/8),bottom+11*sin(j*tau/8),81,3.4,3,'#FFFDF4');
+          label(x,381,got?'✓':i===0?P('机','Desk','책상'):P('ソファ','Sofa','소파'),17,got?green:ink);
+        }
+        if(!s.flight&&!s.done){
+          for(let j=3;j<11;j++){
+            let [x,y]=pos(s.angle,gust,j/11);
+            disc(x,y,85,j===10?5:3,3,'#917351');
+          }
+          let [gx,gy]=pos(s.angle,gust,1);disc(gx,gy,89,9,4,gold);
+          label(180,200,Math.round(abs(gust))+(gust>=0?' →':' ←'),16,'#7F5434');
+        }
+        fan(s.angle,t,!!s.flight);
+        if(s.flight){
+          const f=s.flight;
+          for(let j=0;j<6;j++){
+            const q=clamp((f.age-j*.045)/.9),[x,y]=pos(f.a,f.w,q);
+            leaf(x+10*sin(11*q+j),y+7*cos(8*q+j),107+j*10,t*6+j,10,green);
+          }
+        }
+        for(const sh of s.shots){
+          for(let j=0;j<3;j++)leaf(sh.x+j*8-8,bottom+6*j+(sh.hit?-6:30),104+j*10,j*.7-1,12,sh.hit?green:'#BD6F39');
+        }
+        hud(s.shots.filter(v=>v.hit).length+' / 2');
+      }
+    });
+  }
+
+})();</script>
+<script>start();</script>
+</body></html>

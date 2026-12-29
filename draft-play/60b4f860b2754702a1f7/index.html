@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>改札まであと一歩 | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"15":"改札まであと一歩"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+function bagItems(pocket){
+  return [
+    {x:pocket?241:188,y:pocket?317:243,w:100,h:69},
+    {x:172,y:225,w:147,h:74},
+    {x:162,y:265,w:97,h:55}
+  ];
+}
+function bagMove(s,x,y){
+  if(s.held===-1||s.done)return;
+  const obj=s.items[s.held],pass=s.held===0;
+  obj.x=clamp(x+s.ox,30,330);obj.y=clamp(y+s.oy,pass?38:139,355);
+  if(pass&&abs(obj.x-180)<60&&abs(obj.y-66)<46){
+    s.held=-1;obj.x=180;obj.y=66;s.flash=.55;
+    fx(180,68,mint);sound('good');
+    if(!s.pocket){
+      s.pocket=true;s.split=s.left;s.items=bagItems(true);
+    }else{
+      s.done=true;
+      const time=(10-s.left).toFixed(2)+' s';
+      finish(round(58+42*clamp((s.left+2)/10)),['改札通過！ '+time,'Made it! '+time,'통과! '+time]);
+    }
+  }
+}
+register(15,{
+ en:'Last Train Sprint',ko:'개찰구가 코앞!',bg:'#B8D9DF',
+ hint:['荷物をよけて青いカードを改札へ。次は外ポケット！','Drag clutter aside. Slide the blue pass to the reader.','짐을 치우고 파란 카드를 개찰구까지 끌어요'],
+ init(){return {items:bagItems(false),left:10,held:-1,flash:0}},
+ down(s,x,y){
+  if(s.done)return;
+  let i=s.items.length-1;
+  while(i>=0){
+    const o=s.items[i];
+    if(abs(o.x-x)<=o.w*.5&&abs(o.y-y)<=o.h*.5)break;
+    i--;
+  }
+  if(i===-1)return;
+  s.started=true;s.held=i;s.ox=s.items[i].x-x;s.oy=s.items[i].y-y;
+  sound('tap');
+ },
+ move:bagMove,up(s,x,y){bagMove(s,x,y);s.held=-1},
+ step(s,dt){
+  if(s.done)return;
+  s.flash=max(0,s.flash-dt);
+  if(s.started)s.left=max(0,s.left-dt);
+  if(!s.left){
+    s.done=true;finish(s.pocket?45:0,['もう一歩！','So close!','한 걸음만 더!']);
+  }
+ },
+ draw(s,t){
+  for(const i of [-1,1]){
+    box(180+i*133,62,9,65,109,17,'#6A92A1',8);
+    box(180+i*133,62,20,52,88,6,'#F5FBF8',3);
+    const shift=sin(5*t)*6;
+    arrow(180+i*133,82+shift,27,0,-40,s.flash?mint:sea,8);
+  }
+  box(180,62,12,159,103,20,ink,9);
+  box(180,62,26,139,84,8,s.flash?mint:'#56CFF8',4);
+  box(180,62,33,122,69,4,'#224766',2);
+  if(!s.done)label(180,62,s.flash?['通過！','GO!','통과!']:['カード','PASS','카드'],19,ivory);
+  drop(180,352,145,24,'#89AFB9');
+
+  box(180,180,16,165,101,16,'#814835',8);
+  box(180,183,28,135,78,8,'#B8D9DF',4);
+  box(180,265,39,283,192,20,'#7E4430',10);
+  box(180,262,54,272,181,9,'#DF773D',4);
+  box(180,241,65,245,120,8,'#6F4039',4);
+  box(180,244,71,228,107,3,'#382B3B',1);
+  for(const i of [-1,1]){
+    box(180+119*i,201,75,18,49,7,'#B4673C',3);
+    disc(180+119*i,213,81,5,4,gold);
+    for(let j=0;j<5;j++)dash(180+i*(47+j*16),339,71,4,'#FFCF88');
+  }
+  if(s.pocket)box(241,315,76,123,85,8,'#8B412C');
+  for(const i of [0,1,2]){
+    let {x,y}=s.items[i];
+    const z=s.held===i?214:89+i*40;
+    if(i===0){
+      box(x,y,z,100,67,7,'#39B8FD');
+      box(x,y-18,z+6,100,9,3,'#0D629D',1);
+      box(x-26,y+4,z+7,21,14,3,'#FEE686',1);
+      for(let j=0;j<3;j++)dash(x-29+19*j,y+20,z+7,7,ivory);
+      disc(x+28,y+7,z+9,11,3,ivory);
+      disc(x+33,y+5,z+12,8,2,mint);
+    }
+    if(i===1){
+      box(x,y,z,147,74,20,'#B53D53',9);
+      box(x,y-3,z+12,141,64,8,'#FC7681',4);
+      bar(x-64,y-19,x+64,y-19,z+19,5,'#793243');
+      for(let j=0;j<10;j++)bar(x-61+j*13,y-21,x-61+j*13,y-17,z+22,2,ivory);
+      box(x+48,y-10,z+24,10,21,4,gold,2,-.18);
+      for(let j of [-1,1])ball(x+8*j,y+9,z+21,9,6,4,'#FFF2CC',-.5*j);
+      ball(x,y+9,z+26,4,5,3,berry);
+    }
+    if(i===2){
+      disc(x-24,y-3,z,22,8,'#E1B63B');
+      disc(x-24,y-3,z+6,11,6,'#FFF3BB');
+      bar(x-9,y-3,x+44,y-3,z+9,13,'#FEE584',8);
+      for(let j=0;j<3;j++)bar(x+15+j*12,y-3,x+15+j*12,y+15-j*3,z+12,7,'#E7B842');
+    }
+  }
+  chip(180,379,170,s.pocket?['2 / 2　外ポケット','2 / 2　Outer pocket','2 / 2　바깥 주머니']:['1 / 2　バッグの中','1 / 2　Inside bag','1 / 2　가방 안쪽']);
+  hud(s.left.toFixed(1)+' s');
+ }
+});
+
+
+})();</script>
+<script>start();</script>
+</body></html>

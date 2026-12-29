@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>湯けむり色合わせ | KoyoTap</title>
+<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
+<body class="solo">
+
+<main id="app">
+<header>
+<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
+<div class="tools">
+<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
+<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
+</header>
+<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
+<section id="stage" tabindex="0">
+<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
+<section id="result" class="result" role="status" aria-live="polite" hidden>
+<div><div id="grade"></div><div id="score"></div></div>
+<div id="detail"></div><button id="retry"></button>
+</section></section>
+<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
+</main>
+<script src="../material-adb9adfe7d/three.js"></script>
+<script src="../material-adb9adfe7d/engine.js"></script>
+<script>window.JA={"20":"湯けむり色合わせ"};
+(()=>{
+"use strict";
+const ink='#302C42', ivory='#FFF7DF', sea='#147680', mint='#51D4B4', berry='#DD474D', gold='#FFB02D';
+const {sin,cos,PI,abs,round,min,max,floor,sqrt,exp}=Math, tau=PI*2;
+const pick=n=>floor(Math.random()*n);
+const pct=n=>round(clamp(n)*100);
+function chip(x,y,w,str,c=ivory,fg=ink){
+  box(x,y,272,w,30,7,c,3); label(x,y,str,15,fg);
+}
+function drop(x,y,rx,ry,c,z=2){ball(x,y,z,rx,ry,1,c)}
+function eye(x,y,z,r=4,c=ink){
+  ball(x,y,z,r,r*1.15,r*.65,c);
+  disc(x-r*.23,y-r*.4,z+r*.8,r*.32,1,'#FFFFFF');
+}
+function dash(x,y,z,n,c){bar(x-n,y,x+n,y,z,3,c)}
+function arrow(x,y,z,dx,dy,c,w=5){
+  const t=Math.atan2(dy,dx),u=x+dx,v=y+dy;
+  bar(x,y,u,v,z,w,c);
+  for(const a of [-.6,.6])bar(u,v,u-14*cos(t+a),v-14*sin(t+a),z+1,w,c);
+}
+function cat(x,y,z,k,look,tone,blink){
+  const skin=['#F08A37','#9086AF','#EBC9A1'][tone], inner='#F68672';
+  for(const i of [-1,1]){
+    ball(x+22*k*i,y-16*k,z,11*k,18*k,6*k,skin,i*.32);
+    ball(x+22*k*i,y-17*k,z+7,6*k,11*k,2,inner,i*.32);
+  }
+  ball(x,y,z+11,34*k,26*k,9,skin);
+  for(const i of [-1,1]){
+    bar(x+6*k*i,y-21*k,x+4*k*i,y-14*k,z+19,3,'#A55741');
+    ball(x+7*k*i,y+9*k,z+21,10*k,8*k,4,ivory);
+    if(blink)dash(x+13*k*i,y-2*k,z+22,4*k,ink);
+    else eye(x+13*k*i+look*3*k,y-3*k,z+22,4*k);
+    for(const j of [-1,1])bar(x+i*22*k,y+7*k,x+i*37*k,y+(7+j*5)*k,z+23,1.6,'#8A4939');
+  }
+  ball(x,y+5*k,z+27,4*k,3*k,2,ink);
+}
+const lane=i=>63+117*i;
+function sendBox(s,x,y){
+  if(!s.hold||s.done||s.flight)return;
+  s.hold=false;
+  if(y>245&&dist(180,333,x,y)<29){s.px=180;s.py=333;return;}
+  s.chosen=clamp(round((x-63)/117),0,2);
+  s.flight=.001;s.x0=s.px;s.y0=s.py;s.px=180;s.py=333;
+  sound('whoosh');
+}
+
+function tint(a,b){
+ const q=clamp((a+b)/6);
+ const rgba=[255,118,54],rgbb=[123,97,206],clear=[220,239,232],m=a/max(.01,a+b);
+ return '#'+clear.map((c,i)=>round(mix(c,mix(rgbb[i],rgba[i],m),q)).toString(16).padStart(2,'0')).join('');
+}
+function bubble(x,y,z,r,c){
+ ball(x,y,z,r,r,r*.43,c);
+ ball(x-r*.31,y-r*.42,z+r*.5,r*.28,r*.12,1,'#FFFFFF',-.52);
+}
+register(20,{
+ en:'Sunset Soak',ko:'노을빛 목욕',bg:'#F8D3B7',
+ hint:['見本と同じ色へ。左右の泡を合計6回タップ','Tap the two bubbles 6 times total. Match the sunset.','두 거품을 합계 여섯 번 눌러 노을빛을 맞추세요'],
+ init(){return {goal:1+pick(5),a:0,b:0,r:0,v:0,splash:0}},
+ down(s,x,y){
+   if(s.done||y<264)return;
+   const left=x<180;
+   if(left)s.a++;else s.b++;
+   s.which=left?-1:1;s.splash=1;sound('pop');
+   fx(left?77:283,308,left?'#FFAC45':'#BB8AFF');
+   if(s.a+s.b===6){
+     s.done=true;
+     const misses=abs(s.a-s.goal);
+     const hint=s.goal+' + '+(6-s.goal);
+     finish(max(0,100-misses*24),misses===0?['ぴったりの夕焼け！','Perfect sunset!','완벽한 노을!']:['正解は '+hint,'Recipe: '+hint,'정답 '+hint],1.42);
+   }
+ },
+ step(s,dt){
+   const f=1-exp(-8*dt);
+   s.splash=max(0,s.splash-dt*2.7);s.r=mix(s.r,s.a,f);s.v=mix(s.v,s.b,f);
+ },
+ draw(s,t){
+   for(let i=0;i<5;i++){
+    box(42+69*i,94,5,65,180,6,'#F0BCA4');
+    box(42+69*i,17,14,31,3,3,'#FFEBDB',1);
+   }
+   const target=tint(s.goal,6-s.goal);
+   box(180,74,17,258,104,17,'#BA785B',8);
+   box(180,74,31,239,87,6,target);
+   disc(244,69,43,25,6,'#FFF2BD');
+   for(let j of [0,1,2])bar(193+j*26,88+j*8,286,88+j*8,51,3,ivory);
+   chip(117,72,90,['見本','Target','목표']);
+
+   drop(180,286,141,18,'#D1A884',8);
+   box(180,223,46,290,129,32,'#67ADA4',15);
+   for(let i of [-1,1])box(180+i*97,283,51,30,22,11,sea,5);
+   box(180,207,65,315,133,36,'#F8FFF5',17);
+   box(180,204,90,286,105,8,tint(s.r,s.v),4);
+   const duck=180+sin(t*1.4)*31+12*s.splash*(s.which||0);
+   const y=208+sin(4*t)*3+max(0,max(s.r,s.v)-5)*57;
+   if(y<243){
+    drop(duck-7,y+18,31,6,'#AC7965',96);
+    ball(duck-9,y+5,112,26,15,12,'#FFBD30',.15);
+    ball(duck-32,y,115,11,5,5,'#FFD752',.6);
+    ball(duck-12,y+5,129,12,8,4,'#FFDE5B');
+    ball(duck+9,y-10,135,15,16,9,'#FFCD36');
+    eye(duck+13,y-14,147,3);
+    ball(duck+24,y-5,149,8,4,2,'#EB612B');
+   }
+   for(let i=0;i<7;i++){
+    const x=59+i*38,y=248+sin(t*4+i*3)*3;
+    bubble(x,y,168,8+4*cos(i*4),ivory);
+   }
+   if(s.splash>0){
+    for(let i=0;i<4;i++)bubble(180+(s.which||0)*57+sin(i*2)*44,190-80*(1-s.splash)+11*i,193,20*s.splash,'#FFFBEE');
+   }
+   for(let j of [-1,1]){
+     const x=180+j*101,y=340-5*sin(t*3+j),
+       r=38-(s.which===j?9*s.splash:0);
+     drop(x,381,33,6,'#CAA087',10);
+     disc(x,y,22,42,6,'#FFF8E7');
+     bubble(x,y,70,r,j===1?'#7B61CE':'#FF7636');
+     label(x,y+4,String(j<0?s.a:s.b),21,ivory);
+   }
+   for(let i=0;i<6;i++)disc(144+(i%3)*35,326+29*floor(i/3),47,9,5,i<s.a+s.b?sea:ivory);
+   hud((s.a+s.b)+' / 6');
+ }
+});
+
+
+})();</script>
+<script>start();</script>
+</body></html>
