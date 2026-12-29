@@ -36,7 +36,18 @@ h1{font-size:clamp(19px,5.6vw,32px);color:var(--red);letter-spacing:-.03em}
 #actions button,#actions select,#ad{pointer-events:auto}
 .red{display:flex;justify-content:center;align-items:center;gap:9px;color:#fffaf2;font-size:clamp(19px,5.55vw,26px);font-weight:900;letter-spacing:.035em;text-shadow:0 1px 2px #78000f88;background:linear-gradient(171deg,#ec2635,#bf071b 56%,#ab021b);border:1px solid #ab0617;border-radius:100px;box-shadow:0 3px 0 #810816,0 6px 14px #61150442,inset 0 2px 2px #ff9396,inset 0 -2px 3px #8c0c19;min-height:var(--button);width:100%;touch-action:none}
 .red:active{transform:translateY(2px);box-shadow:inset 0 2px 5px #8c0c19,0 2px 5px #711e1a42}
-#hold{width:95%}
+#stepControls{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.9vw,10px);pointer-events:auto}
+#stepControls button{white-space:nowrap;height:var(--button);font-weight:900;letter-spacing:0}
+#hold{flex:1;min-width:0;font-size:clamp(15px,4.7vw,21px)}
+#resetStep,#nextStep{background:linear-gradient(#fffef9,#fff3db);box-shadow:inset 0 2px 1px #fff,0 3px 0 #d8b992,0 5px 10px #451a0352}
+#resetStep{flex:0 0 var(--button)}
+#resetStep svg{width:54%;stroke-width:2.8}
+#nextStep{display:flex;align-items:center;justify-content:center;flex:0 0 26%;border-radius:99px;font-size:clamp(16px,4.9vw,22px);padding-left:.24em}
+#nextStep svg{width:1.05em;stroke-width:3.5}
+#stepControls button:disabled{color:#696a70;background:#eee7da;box-shadow:0 2px 0 #c2ab91,0 4px 9px #38150635;opacity:.94;cursor:default;text-shadow:none;border:none}
+#stepControls :is(#nextStep,#resetStep):enabled:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #672a0044}
+body[data-phase=decorate] #hold{font-size:clamp(19px,5.55vw,26px);max-width:95%}
+#actions #meter{width:98%}
 #level,#meter{position:relative;width:80%;height:clamp(10px,1.55dvh,15px);box-shadow:inset 0 1px 3px #562f1a38,0 1px 4px #40170440;background:#fff9ebed;border-radius:999px}
 #fill,#dose{height:100%;border-radius:inherit;transform-origin:left;background:linear-gradient(#e8172d,#a30518)}
 #fill{transform:scaleX(0)}
@@ -82,8 +93,10 @@ body.quiz #guess{min-width:125px}
 }
 @media(min-aspect-ratio:6/5){
  :root{--bottom:max(14px,3.25dvh,env(safe-area-inset-bottom));--button:clamp(44px,8dvh,64px)}
- #dock{left:auto;right:var(--right);width:clamp(196px,25vw,340px)}
- #hold{font-size:clamp(16px,2.25vw,23px)}
+ #dock{left:auto;right:var(--right);width:clamp(235px,30vw,360px)}
+ #stepControls{gap:6px}
+ #hold{font-size:clamp(14px,1.8vw,20px)}
+ #nextStep{font-size:clamp(14px,1.9vw,21px)}
  #goal strong{font-size:13px}
  #decor{flex-wrap:wrap;gap:6px}
  #decor button{flex:none;width:45%;font-size:13px}
@@ -106,6 +119,8 @@ body.quiz #guess{min-width:125px}
  #dock,#actions,body[data-phase=result] #actions{gap:6px}
 }
 @media(prefers-reduced-motion:no-preference){
+ #nextStep:enabled svg{animation:nudge .38s ease-out}
+ @keyframes nudge{50%{transform:translateX(3px)}}
  .switches{animation:reveal .16s ease-out}
  #decor:not([hidden]),#retryPair:not([hidden]){animation:reveal .2s ease-out}
  @keyframes reveal{from{opacity:0;transform:translateY(6px)}}

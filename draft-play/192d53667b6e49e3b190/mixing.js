@@ -173,7 +173,7 @@ function makeMix(T,turn,shade){
  function update(v,time){
   const dt=Math.min(.09,Math.max(0,(time-clock)/1000));clock=time;
   const t=v.pointer;
-  let angle=5.86+v.mix*5.5*Math.PI;
+  let angle=5.86+(v.turns??v.mix)*5.5*Math.PI;
   let x=163*Math.cos(angle),z=146*Math.sin(angle);
   if(t){
    x=t.x-500;z=(t.y-560)/.67;

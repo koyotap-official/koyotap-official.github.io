@@ -43,13 +43,26 @@ const titles={
 };
 
 const M=PuffModel,steps=['mix','pipe','bake','cream','decorate'];
-let recipe=M.fresh(),previous=M.fresh(),cursor=null,dist=0,mix=0,dx=0,amount=0;
+const blank=()=>({...M.fresh(),size:0,heat:0});
+let mixTurns=0,pipeMs=0,creamMs=0,releasedAt=-Infinity;
+let recipe=blank(),previous=M.fresh(),cursor=null,dist=0,mix=0,dx=0,amount=0;
 let heating=false,freeze=0,loaded=false,fault=false,prevFrame=-1,selected=0,pending=null;
 try{const p=JSON.parse(read('plate'));if(p?.g===last)previous=M.clean(p.recipe)}catch{}
 const decorNames=[['いちご','Berry','딸기'],['チョコ','Choc','초코'],['ミント','Mint','민트']];
 const coast=[['白焼き','Pale','연하게'],['きつね色','Golden','노릇하게'],['こんがり','Toasty','바삭하게'],['黒こげ','Charred','새까맣게']];
 const bySize=()=>recipe.stretch>.53?tr('横長シュー','Long puff','긴 슈'):recipe.size<.32?tr('ミニシュー','Mini puff','미니 슈'):recipe.size>.8?tr('ジャンボ','Jumbo','점보 슈'):tr('まんまる','Round puff','동글 슈');
 const bakeName=()=>tr(...coast[M.geometry(recipe).shade]);
+function hasWork(){
+ switch(phase){
+  case 'mix': return mix>0;
+  case 'pipe': return recipe.size>0;
+  case 'bake': return heating||recipe.heat>0;
+  case 'cream': return amount>0;
+  default: return false
+ }
+}
+function canConfirm(){return loaded&&owner==null&&!pending&&hasWork()}
+function atLimit(){return phase==='bake'&&recipe.heat===1||phase==='cream'&&amount===80}
 function render(){
  const done=phase==='result',prior=done?result.last:last,idx=steps.indexOf(phase);
  document.body.dataset.phase=phase;document.documentElement.lang=lang;$('lang').value=lang;
@@ -59,7 +72,12 @@ function render(){
  $('hold').hidden=done;$('again').hidden=!done;$('retryPair').hidden=!done;
  $('decor').hidden=phase!=='decorate';$('guess').hidden=!done;
  $('meter').hidden=idx>2||done;$('backStep').hidden=idx<=0;
- $('hold').disabled=!loaded;
+ $('stepControls').hidden=done;
+ $('nextStep').hidden=$('resetStep').hidden=done||fault||phase==='decorate';
+ $('nextStep').disabled=$('resetStep').disabled=!canConfirm();
+ $('hold').disabled=!loaded||owner==null&&atLimit();
+ label('resetStep',tr('この工程をやり直す','Restart this step','이 단계 다시 하기'));
+ txt('nextLabel','次へ','Next','다음');
  label('backStep',tr('ひとつ戻る','Back','뒤로'));
  txt('target','目標','Goal','목표');
  label('undo',tr('ひとつ外す','Undo topping','하나 지우기'));
@@ -69,26 +87,32 @@ function render(){
  }
  if(phase==='pipe'){
   txt('hint','長押しで大きく、横に引くと長く','Hold to grow. Slide to stretch.','꾹 누르고 옆으로 늘려요');
-  if(owner==null)txt('press','長押しで絞る','Hold to pipe','반죽 짜기');else txt('press','離して決定','Release to set','놓으면 완성');
+  if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
+  else if(recipe.size===1)txt('press','横に伸ばす','Drag to stretch','옆으로 늘리기');
+  else if(recipe.size>0)txt('press','絞り足す','Pipe more','더 짜기');
+  else txt('press','長押しで絞る','Hold to pipe','반죽 짜기');
  }
  if(phase==='bake'){
   if(heating){
-   txt('hint','緑のところできつね色！','Green means golden!','초록색이면 노릇노릇!');
-   txt('press','取り出す！','Take it out!','꺼내기!');
+   txt('hint','タップで一時停止','Tap to pause','탭해서 멈춰요');
+   txt('press','一時停止','Pause','일시 정지');
+  }else if(atLimit()){
+   txt('hint','焼き直すか次へ','Restart or continue','다시 굽거나 다음으로');
+   txt('press','黒こげ','Charred','새까맣게');
+  }else if(freeze>0){
+   txt('hint','タップで追加焼き','Tap to resume baking','탭해서 더 구워요');
+   txt('press','もう少し焼く','Bake more','더 굽기');
   }else{
-   txt('hint','焼き始めたら、タップで取り出す','Tap again to take it out','한 번 더 누르면 꺼내요');
+   txt('hint','焼き始めたら、タップで止める','Tap again to pause','한 번 더 누르면 멈춰요');
    txt('press','オーブンで焼く','Start baking','굽기 시작')
   }
  }
  if(phase==='cream'){
-  if(owner==null){
-   txt('hint','長押しして、50gで離そう！','Hold and release at 50g!','꾹 누르고 50g에 손 떼기!');
-   txt('press','長押しで絞る','Hold to fill','꾹 눌러 채우기');
-  }else{
-   if(drop<5)txt('hint','目盛り5つで50g！','5 marks = 50g','5칸이 50g!');
-   else txt('hint','離す？ もっと盛る？','Stop or go bigger?','멈출까? 더 넣을까?');
-   txt('press','離してストップ','Let go to stop','떼면 멈춰요');
-  }
+  txt('hint','長押しして、50gで離そう！','Hold and release at 50g!','꾹 누르고 50g에 손 떼기!');
+  if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
+  else if(atLimit())txt('press','満タン','Full','가득 찼어요');
+  else if(amount>0)txt('press','絞り足す','Add more','더 채우기');
+  else txt('press','長押しで絞る','Hold to fill','꾹 눌러 채우기');
  }
  if(phase==='decorate'){
   txt('hint','飾りをタップか、好きな所にドラッグ','Tap or drag toppings onto it','장식을 누르거나 끌어 놓아요');
@@ -144,12 +168,9 @@ function playClip(){
 function stopClip(){clearTimeout(timer);clip.pause()}
 function show(step){
  $('settings').open=false;inspect=null;focus=null;yaw=0;
- phase=step;owner=null;pending=null;cursor=null;heating=false;freeze=0;drop=0;dx=0;end=performance.now();
- if(step==='mix'){recipe=M.fresh();mix=0}
- if(step==='pipe'){recipe.size=0;recipe.stretch=0}
- if(step==='bake')recipe.heat=0;
- if(step==='cream'){amount=0;recipe.tops=[]}
- if(step==='decorate')selected=0;
+ // Changing the view never erases what the player has made.
+ phase=step;owner=null;pending=null;cursor=null;heating=false;drop=0;end=performance.now();
+ releasedAt=-Infinity;
  render();draw(end)
 }
 function complete(){
@@ -166,41 +187,50 @@ function retry(refill){
  if(phase!=='result')return;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
  last=result.g;previous=M.clean(recipe);result=null;quiz=false;
+ creamMs=amount=selected=0;recipe.tops=[];
+ if(!refill){recipe=blank();mix=mixTurns=pipeMs=dx=freeze=0}
  show(refill?'cream':'mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,dx,pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
+ paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,turns:mixTurns,dx,
+  rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
+  pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
  $('fill').style.transform='scaleX('+(phase==='mix'?mix:recipe.size)+')';
  $('dose').hidden=phase!=='cream';
  if(phase==='cream')$('dose').style.width=Math.min(100,amount*2)+'%';
  $('needle').style.left=(recipe.heat*100)+'%';
 }
+function stopHeat(when){
+ freeze=Math.max(0,when-start);recipe.heat=M.heat(freeze);heating=false
+}
 function bakeTime(when){
- if(!heating)return;
  recipe.heat=M.heat(when-start);
- if(recipe.heat===1){sound('whoosh');show('cream')}
+ if(recipe.heat===1){stopHeat(when);sound('whoosh');render()}
 }
 function bakeTap(when){
- if(!heating){heating=true;start=when-freeze;render();sound('tap')}
- else {recipe.heat=M.heat(when-start);sound(recipe.heat>=.41&&recipe.heat<.73?'good':'pop');show('cream')}
+ if(!heating){heating=true;start=when-freeze;sound('tap')}
+ else {stopHeat(when);sound(recipe.heat>=.41&&recipe.heat<.73?'good':'pop')}
+ render();draw(when)
 }
+// Each gesture adds to its starting snapshot. Keep unrounded time across presses.
 function updateHold(when){
  const ms=Math.max(0,when-start);
  if(phase==='mix'){
-  mix=M.clamp(cursor.base+(cursor.direct?dist/1990:ms/1650));
-  const n=Math.floor(mix*6);
-  if(n>drop&&n<6){drop=n;sound('knead',.76+n*.035)}
-  if(mix===1){sound('good');show('pipe')}
+  mixTurns=cursor.base+(cursor.direct?dist/1990:ms/1650);
+  mix=M.clamp(mixTurns);
+  const n=Math.floor(mixTurns*6);
+  if(n>drop){if(drop<6&&n>=6)sound('good');else sound('knead',.76+n%6*.035);drop=n}
  }else if(phase==='pipe'){
-  Object.assign(recipe,M.pipe(ms,dx));
+  pipeMs=cursor.pipeBase+ms;
+  Object.assign(recipe,M.pipe(pipeMs,dx));
   const n=Math.floor(recipe.size*4);
   if(n>drop){drop=n;sound('knead',.86-n*.05)}
  }else if(phase==='cream'){
-  amount=M.grams(ms);const n=Math.floor(ms/600);
-  if(n>drop){drop=n;sound('pop',.85+.075*n);if(drop===5)render()}
-  if(ms>=M.cap){sound('whoosh');show('decorate')}
+  creamMs=Math.min(M.cap,cursor.fillBase+ms);
+  amount=M.grams(creamMs);const n=Math.floor(creamMs/600);
+  if(n>drop){drop=n;sound('pop',.85+.075*n)}
  }
 }
 function point(e){
@@ -229,7 +259,7 @@ function inBowl(p){
 }
 function begin(id,when,pos,direct){
  if(fault){location.reload();return false}
- if(!loaded||phase==='result'||owner!=null||pending)return false;
+ if(!loaded||phase==='result'||owner!=null||pending||atLimit())return false;
  if(phase==='mix'&&direct&&!inBowl(pos))return false;
  syncMusic();
  if(phase==='bake'){bakeTap(when);return false}
@@ -237,27 +267,29 @@ function begin(id,when,pos,direct){
   if(direct)addTop(selected,locationOnCap(selected,pos));else complete();
   return false
  }
- owner=id;start=when;dist=0;drop=0;cursor={...pos,x0:pos.x,base:mix,direct};
- if(phase==='mix')drop=Math.floor(mix*6);
+ owner=id;start=when;dist=0;
+ cursor={...pos,x0:pos.x,base:mixTurns,dx0:dx,pipeBase:pipeMs,fillBase:creamMs,direct};
+ drop=Math.floor(phase==='mix'?mixTurns*6:phase==='pipe'?recipe.size*4:creamMs/600);
  sound('tap');render();return true
+}
+function endGesture(when){
+ owner=null;cursor=null;releasedAt=when;
+ render();draw(when)
 }
 function release(id,when){
  if(owner!==id||id==null)return;
  updateHold(when);
- if(owner!==id)return;
- owner=null;
- if(phase==='mix'){
-  mix=M.clamp(mix);
-  if(mix>=.999){mix=1;show('pipe')}else render()
- }else if(phase==='pipe'){sound('pop');show('bake')}
- else if(phase==='cream'){sound(amount>=65?'whoosh':'good');show('decorate')}
+ if(phase==='pipe')sound('pop');
+ if(phase==='cream')sound(amount>=65?'whoosh':'pop');
+ endGesture(when)
 }
 function cancel(id){
  if(owner!==id||owner==null)return;
- owner=null;
- if(phase==='pipe'){recipe.size=0;recipe.stretch=0;dx=0}
- if(phase==='cream')amount=0;
- render()
+ if(phase==='pipe'){
+  pipeMs=cursor.pipeBase;dx=cursor.dx0;Object.assign(recipe,M.pipe(pipeMs,dx))
+ }
+ if(phase==='cream'){creamMs=cursor.fillBase;amount=M.grams(creamMs)}
+ endGesture(performance.now())
 }
 // A player can rotate both servings for an honest side-by-side view or
 // inspect a single pastry at full scale without changing the stored recipe.
@@ -300,7 +332,7 @@ for(const id of ['stage','hold']){
    cursor.outside=false;
 
   }
-  if(phase==='pipe')dx=Math.max(-350,Math.min(350,p.x-cursor.x0));
+  if(phase==='pipe')dx=Math.max(-350,Math.min(350,cursor.dx0+p.x-cursor.x0));
   Object.assign(cursor,p);updateHold(e.timeStamp)
  });
  el.addEventListener('pointerup',e=>release(e.pointerId,e.timeStamp));
@@ -325,9 +357,23 @@ for(let i=0;i<3;i++){
  b.addEventListener('click',e=>{if(e.detail===0)addTop(i)})
 }
 $('undo').onclick=()=>{if(phase==='decorate'){recipe.tops.pop();sound('tap');render()}};
-$('backStep').onclick=()=>{
- let i=steps.indexOf(phase);
+$('nextStep').onclick=e=>{
+ if(!canConfirm()||e?.detail>1)return;
+ if(heating)stopHeat(e?.timeStamp??performance.now());
+ sound('good');show(steps[steps.indexOf(phase)+1])
+};
+$('resetStep').onclick=()=>{
+ if(!canConfirm())return;
+ if(phase==='mix')mix=mixTurns=dist=0;
+ if(phase==='pipe')pipeMs=dx=recipe.size=recipe.stretch=0;
+ if(phase==='bake'){heating=false;recipe.heat=freeze=0}
+ if(phase==='cream')creamMs=amount=0;
+ sound('tap');show(phase)
+};
+$('backStep').onclick=e=>{
+ const i=steps.indexOf(phase);
  if(i<1||owner!=null||pending)return;
+ if(heating)stopHeat(e?.timeStamp??performance.now());
  sound('tap');show(steps[i-1])
 };
 let key=null;
@@ -348,7 +394,7 @@ addEventListener('keydown',e=>{
 });
 function interrupt(){
  key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();
- if(heating){freeze=Math.min(3300,Math.max(0,performance.now()-start));heating=false;render()}
+ if(heating){stopHeat(performance.now());render()}
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});

@@ -10,14 +10,14 @@
 <link rel="preload" as="image" href="bench.webp" media="(min-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="bench-tall.webp" media="(max-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="oven.webp">
-<link rel="stylesheet" href="puff.css?v=6">
-<script defer src="model.js?v=6"></script>
-<script defer src="three.min.js?v=6"></script>
-<script defer src="mixing.js?v=6"></script>
-<script defer src="choux.js?v=6"></script>
-<script defer src="garnish.js?v=6"></script>
-<script defer src="paint.js?v=6"></script>
-<script defer src="game.js?v=6"></script>
+<link rel="stylesheet" href="puff.css?v=7">
+<script defer src="model.js?v=7"></script>
+<script defer src="three.min.js?v=7"></script>
+<script defer src="mixing.js?v=7"></script>
+<script defer src="choux.js?v=7"></script>
+<script defer src="garnish.js?v=7"></script>
+<script defer src="paint.js?v=7"></script>
+<script defer src="game.js?v=7"></script>
 </head>
 <body data-phase="mix">
 <main>
@@ -49,7 +49,11 @@
  <button id="top0"><span class="art berry"></span><span id="flavor0"></span></button><button id="top1"><span class="art bar"></span><span id="flavor1"></span></button><button id="top2"><span class="art leaf"></span><span id="flavor2"></span></button>
  <button id="undo">↶</button>
 </div>
-<button class="red" id="hold" disabled><span id="press">準備中…</span></button>
+<div id="stepControls">
+ <button class="round" id="resetStep" disabled aria-label="この工程をやり直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button>
+ <button class="red" id="hold" disabled><span id="press">準備中…</span></button>
+ <button id="nextStep" disabled><span id="nextLabel">次へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
 <div id="retryPair" hidden><button class="red" id="again" hidden><span aria-hidden="true">↻</span><span id="repeat">もう一度</span></button><button id="refill"></button></div>
 <footer id="records" hidden><span id="prev"></span><button id="guess" hidden aria-pressed="false">量を隠す</button><span id="best"></span></footer>
 </section>

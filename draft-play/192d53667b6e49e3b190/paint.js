@@ -165,10 +165,10 @@ function pastryArt(canvas,lowMotion){
  const up=new V(0,1,0);
  let previous='',lastRecipe='',asleep=false,settle=0;
  function paint(time,phase,v){
-  const r=v.recipe,g=v.g,prior=phase==='result'&&v.result.last!=null&&v.focus==null;
+  const r=v.recipe,g=phase==='pipe'||phase==='bake'?0:v.g,prior=phase==='result'&&v.result.last!=null&&v.focus==null;
   const stirring=phase==='mix',pipe=phase==='pipe',oven=phase==='bake',filling=phase==='cream';
   // Avoid issuing draw calls for an untouched still-life.
-  const key=[phase,r.size,r.stretch,r.heat,g,v.mix,v.dx,JSON.stringify(r.tops),prior,v.result?.last,v.focus,v.yaw].join('/');
+  const key=[phase,r.size,r.stretch,r.heat,g,v.mix,v.dx,v.rest,JSON.stringify(r.tops),prior,v.result?.last,v.focus,v.yaw].join('/');
   if(dirty||previous!==phase||viewport?.prior!==prior){fit(phase,prior);asleep=false}
   if(lastRecipe===key&&previous===phase&&!v.running&&!v.stirring&&v.age>1.35&&asleep&&time>settle)return;
   if(v.running||v.stirring)settle=time+650;
@@ -189,6 +189,10 @@ function pastryArt(canvas,lowMotion){
     const sign=pipe?1-v.dx*.001:1;
     const squeeze=pipe?r.size:Math.min(g/80,1);
     bag.position.copy(tip);
+    if(squeeze>0&&!v.running){
+     const lift=1-(1-v.rest)**3;
+     bag.position.x+=lift*74;bag.position.y+=lift*110
+    }
     bag.quaternion.setFromUnitVectors(up,new V(sign*.5-tip.x*.0012,1,-.3).normalize());
     bag.scale.set(1.15-.21*squeeze,1.18-.15*squeeze,1.15-.21*squeeze)
    }
