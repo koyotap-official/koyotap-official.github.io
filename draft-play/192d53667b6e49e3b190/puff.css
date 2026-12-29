@@ -19,7 +19,7 @@ header>*{pointer-events:auto}
 #settings{margin-left:auto;position:relative}
 #settingsBtn{margin-left:auto;list-style:none}
 #settingsBtn::-webkit-details-marker{display:none}
-.round,select,.switches,#refill,#guess,#decor button,#tags span,#head,#records,#goal{background:#fff9edf5;box-shadow:0 2px 10px #38150629,0 1px 2px #38150617,inset 0 1px 0 #ffffffb8}
+.round,select,.switches,#decor button,#head,#goal{background:#fff9edf5;box-shadow:0 2px 10px #38150629,0 1px 2px #38150617,inset 0 1px 0 #ffffffb8}
 .round,#lab{display:grid;place-items:center;position:relative;width:clamp(40px,5.7vmin,52px);aspect-ratio:1;border-radius:50%}
 #settings[open] summary,.round:active{color:var(--paper);background:var(--ink)}
 .switches{position:absolute;display:flex;right:0;top:calc(100% + 8px);border-radius:28px;padding:6px;gap:6px;align-items:center}
@@ -54,31 +54,33 @@ body[data-phase=decorate] #hold{font-size:clamp(19px,5.55vw,26px);max-width:95%}
 #decor #undo{font:900 23px/1 Arial;flex:0 0 44px}
 .art{display:block;width:clamp(22px,6vw,34px);aspect-ratio:1;background:url(kitchen.webp) left bottom/300% 200% no-repeat;pointer-events:none}
 .art.bar{background-position:center bottom}.art.leaf{background-position:right bottom}
-#tags,#retryPair,#records{display:flex;align-items:center;justify-content:space-evenly;width:100%;gap:8px}
-#tags span{padding:6px 12px;border-radius:36px;font-size:clamp(13px,3.75vw,18px)}
-#tags #now,#guess[aria-pressed=true]{color:white;background:var(--ink)}
-#retryPair button{flex:1;min-height:clamp(44px,6.5dvh,56px);border-radius:48px;font-size:clamp(15px,4.5vw,21px)}
-#records{padding:3px;border-radius:28px;font-size:clamp(12px,3.55vw,15px);gap:1px}
-#records span{text-align:center;flex:1}
-#guess{border-radius:26px;padding:0 9px;min-height:34px;background:#f3e7d5;box-shadow:none}
-#ad{display:flex;align-items:stretch;width:100%;background:var(--paper);border-radius:16px;box-shadow:0 2px 12px #51270838;overflow:hidden}
-.movie{position:relative;background:var(--ink) url(poster.jpg) center/contain no-repeat;width:64%;aspect-ratio:24/7}
-video{width:100%;height:100%;display:block;object-fit:contain}
-#play{position:absolute;right:3px;bottom:3px;color:white;background:#17294bd9;min-width:32px;min-height:32px;border-radius:50%;border:1px solid white}
-.adline{flex:1;display:grid;justify-items:center;align-items:center;align-content:center;gap:4px;white-space:nowrap;font-size:12px}
-.adline strong{color:#7e502d}
-.adline b{display:none}
-.adline a{background:var(--ink);color:white;border-radius:28px;min-height:32px;display:grid;place-items:center;padding:0 7px}
-body[data-phase=result] #actions{gap:9px}
-body.quiz :is(#ad,#best,#prev){display:none}
-body.quiz #records{background:none;box-shadow:none}
-body.quiz #guess{min-width:125px}
+body[data-phase=result] #head{
+ padding:clamp(7px,1.2vh,13px) clamp(14px,4vw,25px);border-radius:clamp(20px,5.7vw,29px);
+ background:linear-gradient(165deg,#fffef7,#ffefd3);border:1px solid #fffdf4;
+ box-shadow:inset 0 -2px 3px #e2c69d,0 4px 14px #34140542
+}
+body[data-phase=result] h1{font-size:clamp(19px,6vw,32px);font-weight:900}
+body[data-phase=result] #hint{font-size:clamp(14px,4.1vw,19px);margin-top:2px}
+body[data-phase=result] #dock{width:auto;max-width:min(500px,53dvh);gap:clamp(9px,1.7dvh,16px)}
+#again{pointer-events:auto;min-height:clamp(44px,7dvh,60px);width:87%;font-size:clamp(17px,4.9vw,22px)}
+#again svg{width:1.1em;stroke-width:2.8}
+#ad{display:block;width:100%;background:linear-gradient(#fffcf0,#fff3da);border:1px solid #fffaea;
+ border-radius:clamp(13px,3.9vw,19px);box-shadow:0 4px 12px #59260749;overflow:hidden}
+.movie{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:inherit;background:#211409 url(poster.jpg?v=10) center/cover no-repeat}
+video{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;touch-action:manipulation;cursor:pointer}
+#play{position:absolute;display:grid;place-items:center;right:8px;bottom:8px;color:white;background:#210e06b5;min-width:36px;min-height:36px;font:800 16px/1 system-ui;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #210c0455}
+#play:active{transform:scale(.93)}
+.adline{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(10px,3vw,17px);font-size:clamp(12px,3.6vw,15px);line-height:1.1;gap:5px}
+#concept{color:#765133;font-weight:700;font-size:clamp(12px,3.25vw,14px)}
+#offer{display:flex;align-items:center;justify-content:flex-end;min-height:clamp(38px,5.4dvh,48px);gap:4px;text-align:right}
+#offer:hover{text-decoration:underline}
+#offer svg{width:1.2em;stroke-width:3;flex-shrink:0}
+#ad :focus-visible{outline-offset:-3px}
 @media(max-width:360px){
  #head{padding:8px 9px;max-width:calc(100% - 100px)}
  h1{font-size:17px}
  #hint{font-size:12px;letter-spacing:-.04em}
- .movie{width:62%}
- #records span{letter-spacing:-.04em}
+ body[data-phase=result] h1{font-size:clamp(16px,5.4vw,19px)}
 }
 @media(min-aspect-ratio:6/5){
  :root{--bottom:max(14px,3.25dvh,env(safe-area-inset-bottom));--button:clamp(44px,8dvh,64px)}
@@ -90,27 +92,26 @@ body.quiz #guess{min-width:125px}
  #decor{flex-wrap:wrap;gap:6px}
  #decor button{flex:none;width:45%;font-size:13px}
  #decor #undo{flex:0 0 45%}
- body[data-phase=result] #dock{width:clamp(253px,31vw,395px)}
- body[data-phase=result] #head{left:var(--left);transform:none;max-width:53%;padding:6px 12px}
- #hint{font-size:clamp(12px,1.8vw,16px)}
- h1{font-size:clamp(16px,2.8vw,28px)}
- #tags span{padding:5px 9px;font-size:clamp(12px,1.7vw,16px)}
- #retryPair button{font-size:clamp(14px,2.2vw,19px)}
- #records{font-size:clamp(12px,1.6vw,15px)}
- #records span{letter-spacing:-.055em}
- #guess{padding:0 6px}
- #dock,#actions,body[data-phase=result] #actions{gap:8px}
+ body[data-phase=result] #dock{width:clamp(218px,36vw,536px);max-width:min(47vw,calc((100dvh - 170px)*1.77));gap:clamp(7px,1.7dvh,16px)}
+ body[data-phase=result] #head{left:var(--left);transform:none;max-width:53%;padding:6px 14px}
+ body[data-phase=result] #hint{font-size:clamp(13px,1.8vw,18px)}
+ body[data-phase=result] h1{font-size:clamp(16px,3.5vw,32px)}
+ #dock,#actions{gap:8px}
+ .adline{font-size:clamp(12px,1.65vw,17px);padding:0 clamp(8px,1vw,15px)}
+ #concept{font-size:clamp(12px,1.5vw,15px)}
 }
 @media(max-height:360px){
  :root{--bottom:max(8px,env(safe-area-inset-bottom))}
  #head{padding:5px 8px}
  #decor button{min-height:40px}
- #dock,#actions,body[data-phase=result] #actions{gap:6px}
+ #dock,#actions{gap:6px}
+ #offer{min-height:32px}
+ #play{right:5px;bottom:5px;min-width:32px;min-height:32px}
 }
 @media(prefers-reduced-motion:no-preference){
  #nextStep:enabled svg{animation:nudge .38s ease-out}
  @keyframes nudge{50%{transform:translateX(3px)}}
  .switches{animation:reveal .16s ease-out}
- #decor:not([hidden]),#retryPair:not([hidden]){animation:reveal .2s ease-out}
- @keyframes reveal{from{opacity:0;transform:translateY(6px)}}
+ #decor:not([hidden]),#again:not([hidden]),#ad:not([hidden]),#head:not([hidden]){animation:reveal .24s ease-out}
+ @keyframes reveal{from{opacity:0;translate:0 6px}}
 }

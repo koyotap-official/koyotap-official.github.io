@@ -4,13 +4,12 @@ const $=id=>document.getElementById(id), query=new URLSearchParams(location.sear
 const assets=location.pathname.includes('/draft-play/')?'../material-adb9adfe7d/':'../assets/';
 const prefix='kt.cream.bu1.', read=k=>{try{return localStorage.getItem(prefix+k)}catch{return null}};
 function save(k,v){try{localStorage.setItem(prefix+k,String(v))}catch{}}
-const record=k=>{const v=read(k);return v!==null&&Number.isFinite(+v)&&+v>=0&&+v<=80?+v:null};
 const langs=['ja','en','ko'];
 let lang=[query.get('lang'),read('lang'),navigator.language.split('-')[0],'ja'].find(l=>langs.includes(l));
 const tr=(...a)=>a[langs.indexOf(lang)],txt=(id,...a)=>$(id).textContent=tr(...a);
-let last=record('last'),best=record('best'),phase='mix',start=0,owner=null,drop=0,result=null,end=0;
+let phase='mix',start=0,owner=null,drop=0,result=null,end=0;
 let muted=query.has('quiet')||read('sfx')==='off',music=false,failed=false;
-let quiz=false,inspect=null,yaw=0,focus=null;
+let inspect=null,yaw=0;
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
 let paint=()=>{};
@@ -45,13 +44,9 @@ const titles={
 const M=PuffModel,steps=['mix','pipe','bake','cream','decorate'];
 const blank=()=>({...M.fresh(),size:0,heat:0});
 let mixTurns=0,pipeMs=0,creamMs=0,releasedAt=-Infinity;
-let recipe=blank(),previous=M.fresh(),cursor=null,dist=0,mix=0,amount=0;
+let recipe=blank(),cursor=null,dist=0,mix=0,amount=0;
 let heating=false,freeze=0,loaded=false,fault=false,prevFrame=-1,selected=0,pending=null;
-try{const p=JSON.parse(read('plate'));if(p?.g===last)previous=M.clean(p.recipe)}catch{}
 const decorNames=[['いちご','Berry','딸기'],['チョコ','Choc','초코'],['ミント','Mint','민트']];
-const coast=[['白焼き','Pale','연하게'],['きつね色','Golden','노릇하게'],['こんがり','Toasty','바삭하게'],['黒こげ','Charred','새까맣게']];
-const bySize=()=>recipe.dough.length?tr('手しぼり','Freehand','직접 짠 슈'):recipe.stretch>.53?tr('横長シュー','Long puff','긴 슈'):recipe.size<.32?tr('ミニシュー','Mini puff','미니 슈'):recipe.size>.8?tr('ジャンボ','Jumbo','점보 슈'):tr('まんまる','Round puff','동글 슈');
-const bakeName=()=>tr(...coast[M.geometry(recipe).shade]);
 function hasWork(){
  switch(phase){
   case 'mix': return mix>0;
@@ -64,13 +59,13 @@ function hasWork(){
 function canConfirm(){return loaded&&owner==null&&!pending&&hasWork()}
 function atLimit(){return phase==='bake'&&recipe.heat===1||phase==='cream'&&amount===80}
 function render(){
- const done=phase==='result',prior=done?result.last:last,idx=steps.indexOf(phase);
+ const done=phase==='result',idx=steps.indexOf(phase);
  document.body.dataset.phase=phase;document.documentElement.lang=lang;$('lang').value=lang;
- $('head').hidden=!done&&!fault;$('records').hidden=!done;
+ $('head').hidden=!done&&!fault;$('actions').hidden=done;
  label('settingsBtn',tr('設定','Settings','설정'));
- $('goal').hidden=phase!=='cream';$('tags').hidden=!done;$('ad').hidden=!done;
- $('hold').hidden=done;$('again').hidden=!done;$('retryPair').hidden=!done;
- $('decor').hidden=phase!=='decorate';$('guess').hidden=!done;
+ $('goal').hidden=phase!=='cream';$('ad').hidden=!done;
+ $('hold').hidden=done;$('again').hidden=!done;
+ $('decor').hidden=phase!=='decorate';
  $('backStep').hidden=idx<=0;
  $('stepControls').hidden=done;
  $('nextStep').hidden=$('resetStep').hidden=done||fault||phase==='decorate';
@@ -129,44 +124,26 @@ function render(){
   $('title').textContent=tr(...titles[result.kind])+' '+grams(result.g);
   const n=(Math.abs(result.delta)/10).toFixed(1)+'g';
   const diff=!result.delta?tr('誤差ゼロ！','Perfect!','오차 0!'):result.delta<0?tr('あと'+n,n+' short',n+' 부족'):tr(n+'オーバー',n+' over',n+' 초과');
-  $('hint').textContent=bakeName()+' · '+bySize()+' · '+diff;
-  $('before').hidden=prior==null;
-  $('before').textContent=tr('前回 ','Last ','이전 ')+grams(prior);
-  $('now').textContent=tr('今回 ','Now ','이번 ')+grams(result.g);
-  $('now').hidden=focus==='before';$('before').hidden=prior==null||focus==='now';
-  if(focus==='before'){
-   $('title').textContent=tr('前回のシュー','Previous puff','이전 슈');
-   $('hint').textContent=tr('タップで比較に戻る','Tap to compare again','탭해서 다시 비교')
-  }
-  if(!quiz&&!focus)$('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
-  txt('repeat','最初から','Start over','처음부터');txt('refill','入れ直す','Refill','다시 채우기');
-  txt('offer','商品を見る ↗','See puff ↗','제품 보기 ↗');$('offer').href='product.html?lang='+lang;
-  const sec=(Math.abs(result.delta)*.006).toFixed(2);
-  if(!result.delta)txt('prev','次は80g？','Try 80g?','다음엔 80g?');
-  else if(result.delta<0)txt('prev',sec+'秒長く','+'+sec+'s next',sec+'초 더');
-  else txt('prev',sec+'秒短く','−'+sec+'s next',sec+'초 덜');
-  $('best').textContent=tr('ベスト ','Best ','최고 ')+grams(best)
+  $('hint').textContent=diff;
+  $('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
+  txt('repeat','最初から','Start over','처음부터');
+  txt('concept','広告サンプル','Ad concept','광고 시안');
+  txt('product','パイシュークリーム','Pie Cream Puff','파이슈');
+  label('offer',tr('ビアードパパ公式サイトでパイシュークリームを見る','Visit Beard Papa’s Pie Cream Puff page','비어드파파 공식 사이트에서 파이슈 보기'));
+  $('ad').setAttribute('aria-label',tr('非公式の広告サンプル','Independent ad concept','비공식 광고 시안'))
  }
- $('guess').setAttribute('aria-pressed',String(quiz));
- document.body.classList.toggle('quiz',quiz);
- if(quiz){
-  $('title').textContent=prior==null?tr('これ、何g？','How many grams?','이건 몇 g일까?'):tr('右は何g？','How heavy is it?','오른쪽은 몇 g?');
-  txt('hint','断面だけで当ててみて！','Guess from the filling!','단면만 보고 맞혀 봐요!');
-  txt('before','前回','Last','이전');txt('now','今回 ？g','Now ?g','이번 ?g');
-  txt('guess','答えを見る','Reveal','정답 보기');
- }else txt('guess','量を隠す','Hide g','가리기');
  if(!done)$('stage').setAttribute('aria-label',$('hint').textContent);
  audioUI();playUI()
 }
 let timer=0;
 function playClip(){
- if(failed||phase!=='result'||quiz||document.hidden)return;
+ if(failed||phase!=='result'||document.hidden)return;
  if(clip.ended)clip.currentTime=0;
  clip.muted=true;clip.play().catch(playUI)
 }
 function stopClip(){clearTimeout(timer);clip.pause()}
 function show(step){
- $('settings').open=false;inspect=null;focus=null;yaw=0;
+ $('settings').open=false;inspect=null;yaw=0;
  // Changing the view never erases what the player has made.
  phase=step;owner=null;pending=null;cursor=null;heating=false;drop=0;end=performance.now();
  releasedAt=-Infinity;
@@ -174,26 +151,23 @@ function show(step){
 }
 function complete(){
  if(phase!=='decorate'||pending)return;
- result=M.measure(amount*60,last,best);best=result.best;
- save('last',result.g);save('best',best);save('plate',JSON.stringify({g:result.g,recipe}));
+ result=M.measure(creamMs);
  show('result');syncMusic();sound(Math.abs(result.delta)<=10?'win':result.g>=65?'whoosh':'good');
  if(!failed){
   if(clip.readyState>0)clip.currentTime=0;
   if(!lowMotion.matches)timer=setTimeout(playClip,750)
  }
 }
-function retry(refill){
+function retry(){
  if(phase!=='result')return;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
- last=result.g;previous=M.clean(recipe);result=null;quiz=false;
- creamMs=amount=selected=0;recipe.tops=[];recipe.icing=[];
- if(!refill){recipe=blank();mix=mixTurns=pipeMs=freeze=0}
- show(refill?'cream':'mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
+ result=null;recipe=blank();creamMs=amount=selected=mix=mixTurns=pipeMs=freeze=0;
+ show('mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,turns:mixTurns,
+ paint(time,phase,{recipe:dish,yaw,result,g:amount,mix,turns:mixTurns,
   rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
   pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
 }
@@ -338,8 +312,7 @@ function cancel(id){
  if(phase==='cream'){creamMs=cursor.fillBase;amount=M.grams(creamMs)}
  endGesture(performance.now())
 }
-// A player can rotate both servings for an honest side-by-side view or
-// inspect a single pastry at full scale without changing the stored recipe.
+// Drag to turn the current plate in place.
 const stage=$('stage');
 stage.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0||phase!=='result'||inspect)return;
@@ -354,10 +327,6 @@ stage.addEventListener('pointermove',e=>{
 });
 stage.addEventListener('pointerup',e=>{
  if(!inspect||inspect.id!==e.pointerId)return;
- if(!inspect.moved&&!quiz&&result.last!=null){
-  focus=focus==null?(inspect.x<500?'before':'now'):null;
-  sound('tap');render()
- }
  inspect=null;draw(performance.now())
 });
 for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{
@@ -444,16 +413,12 @@ function interrupt(){
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
-$('guess').onclick=()=>{
- if(phase!=='result')return;
- focus=null;inspect=null;quiz=!quiz;if(quiz)stopClip();
- sound(quiz?'tap':'pop');render()
-};
-$('again').onclick=()=>retry(false);$('refill').onclick=()=>retry(true);
+$('again').onclick=retry;
 $('sound').onclick=()=>{muted=!muted;save('sfx',muted?'off':'on');audioUI();sound('pop')};
 $('music').onclick=()=>{music=!music;syncMusic();audioUI()};
 $('lang').onchange=e=>{lang=e.target.value;save('lang',lang);render()};
 $('play').onclick=()=>{clearTimeout(timer);if(clip.paused||clip.ended)playClip();else clip.pause()};
+clip.onclick=$('play').onclick;
 for(const type of ['play','pause','ended','seeked'])clip.addEventListener(type,playUI);
 function fallback(){failed=true;stopClip();clip.hidden=true;playUI()}
 clip.addEventListener('error',fallback);if(clip.error)fallback();

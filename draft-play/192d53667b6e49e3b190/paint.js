@@ -14,7 +14,7 @@ function pastryArt(canvas,lowMotion){
   for(const el of [canvas,dock,head])if(el)ro.observe(el)
  }
  window.addEventListener('resize',resize);
- function fit(phase,prior,custom){
+ function fit(phase,custom){
   const view=canvas.getBoundingClientRect(),W=view.width,H=view.height;
   if(W<1||H<1)return;
   const ctrl=dock.getBoundingClientRect(),wide=W/H>=1.2,result=phase==='result';
@@ -33,18 +33,18 @@ function pastryArt(canvas,lowMotion){
    side=Math.min(right*(custom?1.06:1.21),room*(custom?1.2:1.49));
    cy=Math.min(H*.69-side*.223,base-side*.353);
   }else if(result){
-   side=prior?Math.min(right*(custom?.979:1.02),room*1.83):Math.min(right*(custom?1.055:1.16),room*(custom?1:1.12));
-   cy=top+room*.5+(prior?-.06:.048)*side;
+   side=Math.min(right*(custom?1.055:1.16),room*(custom?1.025:1.105));
+   cy=top+room*.5+.034*side;
   }else{
    side=Math.min(right*(custom?1.055:1.187),room*(custom?1:1.105));cy=room*.51+side*.04;
   }
-  if(wide)cx=Math.max(right*.5,Math.min(W*.5,right-side*(prior?.478:phase==='bake'?.405:.444)));
+  if(wide)cx=Math.max(right*.5,Math.min(W*.5,right-side*(phase==='bake'?.405:.444)));
   const s=1000/side;
   cam.left=-cx*s;cam.right=(W-cx)*s;cam.top=cy*s;cam.bottom=(cy-H)*s;cam.updateProjectionMatrix();
   const dpr=Math.min(Math.max(1,window.devicePixelRatio||1),2.65,Math.sqrt(1750000/(W*H)),2200/Math.max(W,H));
   const rw=Math.round(W*dpr),rh=Math.round(H*dpr);
   if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false);
-  viewport={left:view.left+cx-side/2,top:view.top+cy-side/2,width:side,height:side,prior};
+  viewport={left:view.left+cx-side/2,top:view.top+cy-side/2,width:side,height:side};
   dirty=false
  }
  renderer.outputColorSpace=T.SRGBColorSpace;
@@ -108,11 +108,11 @@ function pastryArt(canvas,lowMotion){
   // Allocate the drawing surfaces only when someone actually draws.
   let free=null,swirl=null,ground=()=>0,ceiling=()=>0,capPosition=null;
   let lastStrokes,lastStamp,lastTip,lastBase,revision=0,seat=-1,seatGap=0;
-  function update(r,g,phase,age,x=0,scale=1){
+  function update(r,g,phase,age){
    const pipe=phase==='pipe',bake=phase==='bake',filling=phase==='cream',cut=!pipe&&!bake;
    const heat=pipe?0:r.heat,shaped=r.dough.length>0,drawn=cut&&r.icing.length>0;
    let {w,h,gap,tilt}=M.dish(r,g,pipe);
-   root.position.x=x;root.scale.setScalar(scale);plate.visible=cut;
+   plate.visible=cut;
    contact.visible=far.visible=!shaped&&r.size>0;
    contact.scale.set(w*.57,w*.477,1);far.scale.set(w*.68,w*.56,1);far.position.x=w*.09;
    const landing=phase==='decorate'&&!lowMotion.matches?120*Math.pow(1-M.clamp(age*3.2),2):0;
@@ -193,7 +193,7 @@ function pastryArt(canvas,lowMotion){
      return {u,v:M.clamp(.50+z/(w*.46*Math.sin(a)))}
     }
    }
-   return tip.multiplyScalar(scale).add(root.position)
+   return tip
   }
   function pickHeight(p,phase){
    // Intersect the visible food once on press. Keeping that plane throughout
@@ -209,7 +209,7 @@ function pastryArt(canvas,lowMotion){
   }
   return {root,update,pickHeight,locateTop:p=>capPosition(p)}
  }
- const now=dish(),before=dish();
+ const now=dish();
  const tray=new T.Group();scene.add(tray);
  const pan=new T.MeshStandardMaterial({color:0x514c48,roughness:.48,metalness:.38});
  const trayBase=new T.Mesh(new T.BoxGeometry(872,19,635),pan);
@@ -236,28 +236,25 @@ function pastryArt(canvas,lowMotion){
  const up=new V(0,1,0);
  let previous='',lastRecipe='',asleep=false,settle=0;
  function paint(time,phase,v){
-  const r=v.recipe,g=phase==='pipe'||phase==='bake'?0:v.g,prior=phase==='result'&&v.result.last!=null&&v.focus==null;
+  const r=v.recipe,g=phase==='pipe'||phase==='bake'?0:v.g;
   const stirring=phase==='mix',pipe=phase==='pipe',oven=phase==='bake',filling=phase==='cream';
   // Avoid issuing draw calls for an untouched still-life.
-  const key=[phase,r.size,r.stretch,r.heat,g,v.mix,v.rest,JSON.stringify(r.tops),prior,v.result?.last,v.focus,v.yaw].join('/');
-  const custom=r.dough.length||r.icing.length||phase==='result'&&(v.previous.dough.length||v.previous.icing.length);
-  if(dirty||previous!==phase||viewport?.prior!==prior){fit(phase,prior,custom);asleep=false}
+  const key=[phase,r.size,r.stretch,r.heat,g,v.mix,v.rest,JSON.stringify(r.tops),v.yaw].join('/');
+  const custom=r.dough.length||r.icing.length;
+  if(dirty||previous!==phase){fit(phase,custom);asleep=false}
   if(lastRecipe===key&&previous===phase&&!v.running&&!v.stirring&&v.age>1.35&&asleep&&time>settle)return;
   if(v.running||v.stirring)settle=time+650;
   previous=phase;lastRecipe=key;asleep=!v.running&&!v.stirring&&v.age>1.35;
-  mix.root.visible=stirring;now.root.visible=!stirring;before.root.visible=prior;
+  mix.root.visible=stirring;now.root.visible=!stirring;
   bag.visible=pipe||filling;tray.visible=pipe;rack.visible=oven;
   fire.intensity=oven?1.2+r.heat*1.5:0;
   sun.intensity=oven?1.35:2.1;rim.intensity=oven?.5:1.3;
   if(stirring){aim(40,756);mix.update(v,time)}
   else{
    if(pipe||filling)aim(M.views[phase].angle,M.views[phase].floor);
-   else aim(oven?(custom?27:16):20,oven?(custom?655:723):prior?676:746);
-   const isolatePrevious=phase==='result'&&v.focus==='before';
-   const k=prior?.51:1;
-   now.root.rotation.y=before.root.rotation.y=phase==='result'?(v.yaw||0):0;
-   const tip=now.update(isolatePrevious?v.previous:r,isolatePrevious?v.result.last:g,phase,v.age,prior?246:0,k);
-   if(prior)before.update(v.previous,v.result.last,phase,v.age,-246,.51);
+   else aim(oven?(custom?27:16):20,oven?(custom?655:723):746);
+   now.root.rotation.y=phase==='result'?(v.yaw||0):0;
+   const tip=now.update(r,g,phase,v.age);
    if(bag.visible){
     const sign=Math.tanh((122-tip.x)/168);
     const squeeze=pipe?r.size:Math.min(g/80,1);
