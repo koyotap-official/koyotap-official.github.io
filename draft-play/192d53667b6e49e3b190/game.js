@@ -46,7 +46,6 @@ const M=PuffModel,steps=['mix','pipe','bake','cream','decorate'];
 let recipe=M.fresh(),previous=M.fresh(),cursor=null,dist=0,mix=0,dx=0,amount=0;
 let heating=false,freeze=0,loaded=false,fault=false,prevFrame=-1,selected=0,pending=null;
 try{const p=JSON.parse(read('plate'));if(p?.g===last)previous=M.clean(p.recipe)}catch{}
-const stepNames=[['まぜる','Mix','섞기'],['絞る','Pipe','짜기'],['焼く','Bake','굽기'],['入れる','Fill','넣기'],['飾る','Top','꾸미기']];
 const decorNames=[['いちご','Berry','딸기'],['チョコ','Choc','초코'],['ミント','Mint','민트']];
 const coast=[['白焼き','Pale','연하게'],['きつね色','Golden','노릇하게'],['こんがり','Toasty','바삭하게'],['黒こげ','Charred','새까맣게']];
 const bySize=()=>recipe.stretch>.53?tr('横長シュー','Long puff','긴 슈'):recipe.size<.32?tr('ミニシュー','Mini puff','미니 슈'):recipe.size>.8?tr('ジャンボ','Jumbo','점보 슈'):tr('まんまる','Round puff','동글 슈');
@@ -54,35 +53,25 @@ const bakeName=()=>tr(...coast[M.geometry(recipe).shade]);
 function render(){
  const done=phase==='result',prior=done?result.last:last,idx=steps.indexOf(phase);
  document.body.dataset.phase=phase;document.documentElement.lang=lang;$('lang').value=lang;
- document.title=tr('シューを作ろう！','Cream Puff Bakery','슈 만들기')+' | KoyoTap';
- $('steps').hidden=done;$('records').hidden=!done;$('options').hidden=done;
+ $('head').hidden=!done&&!fault;$('records').hidden=!done;
+ label('settingsBtn',tr('設定','Settings','설정'));
  $('goal').hidden=phase!=='cream';$('tags').hidden=!done;$('ad').hidden=!done;
  $('hold').hidden=done;$('again').hidden=!done;$('retryPair').hidden=!done;
  $('decor').hidden=phase!=='decorate';$('guess').hidden=!done;
  $('meter').hidden=idx>2||done;$('backStep').hidden=idx<=0;
  $('hold').disabled=!loaded;
- steps.forEach((name,i)=>{
-  const dot=$('dot'+i);dot.dataset.state=i===idx?'now':i<idx?'done':'next';
-  dot.setAttribute('aria-current',i===idx?'step':'false');
-  $('name'+i).textContent=tr(...stepNames[i])
- });
- txt('backStep','‹ ひとつ戻る','‹ Back','‹ 뒤로');
+ label('backStep',tr('ひとつ戻る','Back','뒤로'));
  txt('target','目標','Goal','목표');
  label('undo',tr('ひとつ外す','Undo topping','하나 지우기'));
  if(phase==='mix'){
-  txt('title','シューを作ろう！','Cream Puff Bakery','슈를 만들자!');
   txt('hint','ボウルをくるくるなぞろう','Stir inside the bowl','볼 안을 빙빙 저어요');
   txt('press','長押しで混ぜる','Hold to stir','꾹 눌러 섞기');
-  txt('info','今日の目標はクリーム50g！','Aim for 50g of cream!','오늘의 목표는 크림 50g!')
  }
  if(phase==='pipe'){
-  txt('title','どの大きさにする？','Pick a size','어떤 크기로?');
   txt('hint','長押しで大きく、横に引くと長く','Hold to grow. Slide to stretch.','꾹 누르고 옆으로 늘려요');
   if(owner==null)txt('press','長押しで絞る','Hold to pipe','반죽 짜기');else txt('press','離して決定','Release to set','놓으면 완성');
-  $('info').textContent=owner===null?tr('好きな形でOK','Any shape works','원하는 모양으로'):bySize()
  }
  if(phase==='bake'){
-  txt('title','焼き色はどうする？','How toasty?','얼마나 구울까?');
   if(heating){
    txt('hint','緑のところできつね色！','Green means golden!','초록색이면 노릇노릇!');
    txt('press','取り出す！','Take it out!','꺼내기!');
@@ -90,10 +79,8 @@ function render(){
    txt('hint','焼き始めたら、タップで取り出す','Tap again to take it out','한 번 더 누르면 꺼내요');
    txt('press','オーブンで焼く','Start baking','굽기 시작')
   }
-  $('info').textContent=bySize()
  }
  if(phase==='cream'){
-  txt('title','クリームを絞ろう','Pipe the cream','크림을 짜요');
   if(owner==null){
    txt('hint','長押しして、50gで離そう！','Hold and release at 50g!','꾹 누르고 50g에 손 떼기!');
    txt('press','長押しで絞る','Hold to fill','꾹 눌러 채우기');
@@ -102,10 +89,8 @@ function render(){
    else txt('hint','離す？ もっと盛る？','Stop or go bigger?','멈출까? 더 넣을까?');
    txt('press','離してストップ','Let go to stop','떼면 멈춰요');
   }
-  $('info').textContent=bakeName()+' · '+bySize()
  }
  if(phase==='decorate'){
-  txt('title','最後のひと飾り','Top it off!','마지막 장식');
   txt('hint','飾りをタップか、好きな所にドラッグ','Tap or drag toppings onto it','장식을 누르거나 끌어 놓아요');
   txt('press','できあがり！','Serve it!','완성!');
   $('undo').disabled=!recipe.tops.length;
@@ -114,10 +99,9 @@ function render(){
    $('top'+i).classList.toggle('active',i===selected);
    $('top'+i).disabled=recipe.tops.length>=6
   }
-  $('info').textContent=recipe.tops.length+' / 6 '+tr('個','toppings','개')
  }
  if(!loaded)txt('press','準備中…','Loading…','준비 중…');
- if(fault){txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
+ if(fault){$('title').textContent='';txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
  if(done){
   $('title').textContent=tr(...titles[result.kind])+' '+grams(result.g);
   const n=(Math.abs(result.delta)/10).toFixed(1)+'g';
@@ -148,6 +132,7 @@ function render(){
   txt('before','前回','Last','이전');txt('now','今回 ？g','Now ?g','이번 ?g');
   txt('guess','答えを見る','Reveal','정답 보기');
  }else txt('guess','量を隠す','Hide g','가리기');
+ if(!done)$('stage').setAttribute('aria-label',$('hint').textContent);
  audioUI();playUI()
 }
 let timer=0;
@@ -158,7 +143,7 @@ function playClip(){
 }
 function stopClip(){clearTimeout(timer);clip.pause()}
 function show(step){
- inspect=null;focus=null;yaw=0;
+ $('settings').open=false;inspect=null;focus=null;yaw=0;
  phase=step;owner=null;pending=null;cursor=null;heating=false;freeze=0;drop=0;dx=0;end=performance.now();
  if(step==='mix'){recipe=M.fresh();mix=0}
  if(step==='pipe'){recipe.size=0;recipe.stretch=0}
@@ -191,8 +176,6 @@ function draw(time){
  $('dose').hidden=phase!=='cream';
  if(phase==='cream')$('dose').style.width=Math.min(100,amount*2)+'%';
  $('needle').style.left=(recipe.heat*100)+'%';
- if(phase==='bake'&&heating)$('info').textContent=bakeName();
- if(phase==='pipe'&&owner!=null)$('info').textContent=bySize()
 }
 function bakeTime(when){
  if(!heating)return;
@@ -221,7 +204,7 @@ function updateHold(when){
  }
 }
 function point(e){
- const r=$('table').getBoundingClientRect();
+ const r=paint.bounds?.()||$('table').getBoundingClientRect();
  return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*1000/r.height}
 }
 function onStage(p){return p.x>=0&&p.x<=1000&&p.y>=0&&p.y<=1000}
@@ -356,6 +339,12 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{
  if(key===e.code){e.preventDefault();key=null;release('key',e.timeStamp)}
+});
+document.addEventListener('pointerdown',e=>{
+ if($('settings').open&&!$('settings').contains(e.target))$('settings').open=false
+},true);
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&$('settings').open){$('settings').open=false;$('settingsBtn').focus()}
 });
 function interrupt(){
  key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();

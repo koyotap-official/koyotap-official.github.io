@@ -3,8 +3,50 @@ function pastryArt(canvas,lowMotion){
  const T=THREE,V=T.Vector3,M=PuffModel;
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-500,500,500,-500,1,5800);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});
- const px=Math.min(1024,Math.max(768, Math.ceil((canvas.clientWidth||380)*Math.min(2.55,window.devicePixelRatio||1.5))));
- renderer.setSize(px,px,false);renderer.setClearColor(0,0);
+ renderer.setClearColor(0,0);
+ // Camera and pointer events share a square 1000-unit coordinate system.
+ // Its projected bounds may extend past the screen for the bowl close-up.
+ let viewport,dirty=true;
+ const dock=document.getElementById('dock'),head=document.getElementById('head');
+ const resize=()=>{dirty=true};
+ if(typeof ResizeObserver!=='undefined'){
+  const ro=new ResizeObserver(resize);
+  for(const el of [canvas,dock,head])if(el)ro.observe(el)
+ }
+ window.addEventListener('resize',resize);
+ function fit(phase,prior){
+  const view=canvas.getBoundingClientRect(),W=view.width,H=view.height;
+  if(W<1||H<1)return;
+  const ctrl=dock.getBoundingClientRect(),wide=W/H>=1.2,result=phase==='result';
+  const top=result?head.getBoundingClientRect().bottom-view.top+4:0;
+  const right=wide?ctrl.left-view.left-8:W;
+  const base=wide?H:ctrl.top-view.top-8;
+  const room=Math.max(120,base-top);
+  let side,cy=top+room*.5,cx=right*.5;
+  if(phase==='mix'){
+   side=Math.min(W*1.65,room*1.28,right*(wide?1.15:1.65));
+   cy=room*(wide?.505:.537);
+  }else if(phase==='bake'){
+   side=Math.min(right*1.21,room*1.49);
+   cy=Math.min(H*.69-side*.223,base-side*.353);
+  }else if(result){
+   side=prior?Math.min(right*1.02,room*1.83):Math.min(right*1.16,room*1.12);
+   cy=top+room*.5+(prior?-.06:.048)*side;
+  }else if(phase==='decorate'){
+   side=Math.min(right*1.187,room*1.105);cy=room*.51+side*.04;
+  }else{
+   side=Math.min(right*(phase==='pipe'?1.335:1.19),room*(phase==='pipe'?1.21:1.1));
+   cy=room*.53;
+  }
+  if(wide)cx=Math.max(right*.5,Math.min(W*.5,right-side*(prior?.478:phase==='bake'?.405:.444)));
+  const s=1000/side;
+  cam.left=-cx*s;cam.right=(W-cx)*s;cam.top=cy*s;cam.bottom=(cy-H)*s;cam.updateProjectionMatrix();
+  const dpr=Math.min(Math.max(1,window.devicePixelRatio||1),2.65,Math.sqrt(1750000/(W*H)),2200/Math.max(W,H));
+  const rw=Math.round(W*dpr),rh=Math.round(H*dpr);
+  if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false);
+  viewport={left:view.left+cx-side/2,top:view.top+cy-side/2,width:side,height:side,prior};
+  dirty=false
+ }
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  function light(color,x,y,z,power){
@@ -127,6 +169,7 @@ function pastryArt(canvas,lowMotion){
   const stirring=phase==='mix',pipe=phase==='pipe',oven=phase==='bake',filling=phase==='cream';
   // Avoid issuing draw calls for an untouched still-life.
   const key=[phase,r.size,r.stretch,r.heat,g,v.mix,v.dx,JSON.stringify(r.tops),prior,v.result?.last,v.focus,v.yaw].join('/');
+  if(dirty||previous!==phase||viewport?.prior!==prior){fit(phase,prior);asleep=false}
   if(lastRecipe===key&&previous===phase&&!v.running&&!v.stirring&&v.age>1.35&&asleep&&time>settle)return;
   if(v.running||v.stirring)settle=time+650;
   previous=phase;lastRecipe=key;asleep=!v.running&&!v.stirring&&v.age>1.35;
@@ -153,5 +196,6 @@ function pastryArt(canvas,lowMotion){
   renderer.render(scene,cam)
  }
  canvas.addEventListener('webglcontextrestored',()=>{lastRecipe='';asleep=false});
+ paint.bounds=()=>viewport;
  return paint
 }
