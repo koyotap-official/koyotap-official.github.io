@@ -10,14 +10,14 @@
 <link rel="preload" as="image" href="bench.webp" media="(min-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="bench-tall.webp" media="(max-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="oven.webp">
-<link rel="stylesheet" href="puff.css?v=7">
+<link rel="stylesheet" href="puff.css?v=8">
 <script defer src="model.js?v=7"></script>
 <script defer src="three.min.js?v=7"></script>
 <script defer src="mixing.js?v=7"></script>
 <script defer src="choux.js?v=7"></script>
 <script defer src="garnish.js?v=7"></script>
 <script defer src="paint.js?v=7"></script>
-<script defer src="game.js?v=7"></script>
+<script defer src="game.js?v=8"></script>
 </head>
 <body data-phase="mix">
 <main>
@@ -43,8 +43,7 @@
 <div id="dock">
 <section id="actions">
 <div id="tags" hidden><span id="before"></span><span id="now"></span></div>
-<div id="meter" hidden><div id="fill"></div><i id="needle"></i></div>
-<div id="goal" hidden><div id="level"><div id="dose" hidden></div></div><strong><span id="target">目標</span> 50g</strong></div>
+<strong id="goal" hidden><span id="target">目標</span> 50g</strong>
 <div id="decor" hidden>
  <button id="top0"><span class="art berry"></span><span id="flavor0"></span></button><button id="top1"><span class="art bar"></span><span id="flavor1"></span></button><button id="top2"><span class="art leaf"></span><span id="flavor2"></span></button>
  <button id="undo">↶</button>

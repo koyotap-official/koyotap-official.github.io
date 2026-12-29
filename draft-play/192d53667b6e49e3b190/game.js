@@ -71,7 +71,7 @@ function render(){
  $('goal').hidden=phase!=='cream';$('tags').hidden=!done;$('ad').hidden=!done;
  $('hold').hidden=done;$('again').hidden=!done;$('retryPair').hidden=!done;
  $('decor').hidden=phase!=='decorate';$('guess').hidden=!done;
- $('meter').hidden=idx>2||done;$('backStep').hidden=idx<=0;
+ $('backStep').hidden=idx<=0;
  $('stepControls').hidden=done;
  $('nextStep').hidden=$('resetStep').hidden=done||fault||phase==='decorate';
  $('nextStep').disabled=$('resetStep').disabled=!canConfirm();
@@ -197,10 +197,6 @@ function draw(time){
  paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,turns:mixTurns,dx,
   rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
   pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
- $('fill').style.transform='scaleX('+(phase==='mix'?mix:recipe.size)+')';
- $('dose').hidden=phase!=='cream';
- if(phase==='cream')$('dose').style.width=Math.min(100,amount*2)+'%';
- $('needle').style.left=(recipe.heat*100)+'%';
 }
 function stopHeat(when){
  freeze=Math.max(0,when-start);recipe.heat=M.heat(freeze);heating=false
