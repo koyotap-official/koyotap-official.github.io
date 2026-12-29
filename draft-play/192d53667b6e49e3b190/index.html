@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="oven.webp">
 <link rel="prefetch" as="image" href="victory-ribbon.webp">
 <link rel="prefetch" as="image" href="victory-leaf.webp">
-<link rel="stylesheet" href="puff.css?v=13">
+<link rel="stylesheet" href="puff.css?v=14">
 <script defer src="model.js?v=13"></script>
 <script defer src="three.min.js?v=7"></script>
 <script defer src="mixing.js?v=7"></script>
@@ -21,12 +21,13 @@
 <script defer src="piped.js?v=9"></script>
 <script defer src="swirl.js?v=9"></script>
 <script defer src="finale.js?v=13"></script>
-<script defer src="paint.js?v=13"></script>
-<script defer src="game.js?v=13"></script>
+<script defer src="paint.js?v=14"></script>
+<script defer src="whisk.js?v=14"></script>
+<script defer src="game.js?v=14"></script>
 </head>
 <body data-phase="mix">
 <main>
-<section id="stage">
+<section id="stage" tabindex="0">
   <div id="shine" aria-hidden="true"></div>
   <canvas id="table" width="1024" height="1024" aria-hidden="true"></canvas>
 </section>
@@ -44,7 +45,6 @@
 </section>
 <header>
   <a id="lab" hidden href="../index.html">▦</a>
-  <button class="round" id="backStep" hidden aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
   <details id="settings">
    <summary class="round" id="settingsBtn" aria-label="設定"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="m9.6 1-.52 2.8-1.86.83-2.39-1.52-3.22 3.45L3.24 9l-.57 1.48L.5 11.1v3.6l2.75.53.91 1.8-1.21 2.19 3.21 2.83 2.38-1.45 1.69.63.41 2.27h3.58l.65-2.62 1.75-.77 2.34 1.32 2.95-3.26-1.49-2.32.68-1.62 2.4-.61V9.7l-2.66-.66-.68-1.71 1.31-2.18-3.21-3-2.36 1.56-1.58-.56L13.8 1Zm2.4 6.8a4.4 4.4 0 1 0 .01 8.8A4.4 4.4 0 1 0 12 7.8Z"/></svg></summary>
    <div class="switches">
@@ -59,15 +59,12 @@
 </section>
 <div id="dock">
 <section id="actions">
-<div id="decor" hidden>
- <button id="top0"><span class="art berry"></span><span id="flavor0"></span></button><button id="top1"><span class="art bar"></span><span id="flavor1"></span></button><button id="top2"><span class="art leaf"></span><span id="flavor2"></span></button>
- <button id="undo">↶</button>
+<div id="decor" role="group" hidden>
+ <button id="top0"><span class="art berry"></span></button>
+ <button id="top1"><span class="art bar"></span></button>
+ <button id="top2"><span class="art leaf"></span></button>
 </div>
-<div id="stepControls">
- <button class="round" id="resetStep" disabled aria-label="この工程をやり直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button>
- <button class="red" id="hold" disabled><span id="press">準備中…</span></button>
- <button id="nextStep" disabled><span id="nextLabel">次へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-</div>
+<button id="nextStep" class="red" disabled><span id="nextLabel">次へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 </section>
 <section id="ad" hidden aria-label="架空商品の広告サンプル">
  <div class="movie">

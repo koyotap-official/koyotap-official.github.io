@@ -231,7 +231,23 @@ function pastryArt(canvas,lowMotion){
    }
    return 0
   }
-  return {root,update,pickHeight,locateTop:p=>capPosition(p)}
+  // Pick the frontmost visible topping. The hidden pool contains previous
+  // fruit as well, so only raycast meshes actually being drawn this frame.
+  function hitTop(p){
+   const rect=canvas.getBoundingClientRect();
+   const x=viewport.left-rect.left+viewport.width*p.x/1000;
+   const y=viewport.top-rect.top+viewport.height*p.y/1000;
+   const ray=new T.Raycaster();
+   ray.setFromCamera(new T.Vector2(2*x/rect.width-1,1-2*y/rect.height),cam);
+   let distance=Infinity,match=-1;
+   toppings.forEach(({group},index)=>group.traverseVisible(o=>{
+    if(!o.isMesh||o.isInstancedMesh)return;
+    const hit=ray.intersectObject(o,false)[0];
+    if(hit&&hit.distance<distance){distance=hit.distance;match=index}
+   }));
+   return match
+  }
+  return {root,update,pickHeight,hitTop,locateTop:p=>capPosition(p)}
  }
  const now=dish();
  const tray=new T.Group();scene.add(tray);
@@ -303,5 +319,6 @@ function pastryArt(canvas,lowMotion){
  paint.bounds=()=>viewport;
  paint.pickHeight=p=>now.pickHeight(p,previous);
  paint.locateTop=now.locateTop;
+ paint.hitTop=now.hitTop;
  return paint
 }

@@ -27,7 +27,9 @@ function updateScore(age){
 }
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
+const whisk=makeWhiskSound();
 function quietCues(){
+ whisk.stop();
  clearTimeout(winTimer);
  for(const a of Object.values(voices))a.pause()
 }
@@ -82,74 +84,42 @@ function hasWork(){
   case 'pipe': return recipe.size>0;
   case 'bake': return heating||recipe.heat>0;
   case 'cream': return amount>0;
+  case 'decorate': return true;
   default: return false
  }
 }
 function canConfirm(){return loaded&&owner==null&&!pending&&hasWork()}
 function atLimit(){return phase==='bake'&&recipe.heat===1||phase==='cream'&&amount===80}
 function render(){
- const done=phase==='result',idx=steps.indexOf(phase);
+ const done=phase==='result';
  document.body.dataset.phase=phase;document.documentElement.lang=lang;$('lang').value=lang;
  $('head').hidden=!fault;$('actions').hidden=done;
  label('settingsBtn',tr('設定','Settings','설정'));
  $('ad').hidden=!done;
  $('award').hidden=!done;
- $('hold').hidden=done;
  $('resultActions').hidden=$('share').hidden=$('again').hidden=!done;
  $('decor').hidden=phase!=='decorate';
- $('backStep').hidden=idx<=0;
- $('stepControls').hidden=done;
- $('nextStep').hidden=$('resetStep').hidden=done||fault||phase==='decorate';
- $('nextStep').disabled=$('resetStep').disabled=!canConfirm();
- $('hold').disabled=!loaded||owner==null&&atLimit();
- label('resetStep',tr('この工程をやり直す','Restart this step','이 단계 다시 하기'));
+ $('nextStep').hidden=done||fault;
+ $('nextStep').disabled=!canConfirm();
  txt('nextLabel','次へ','Next','다음');
- label('backStep',tr('ひとつ戻る','Back','뒤로'));
- label('undo',tr('ひとつ外す','Undo topping','하나 지우기'));
- if(phase==='mix'){
-  txt('hint','ボウルをくるくるなぞろう','Stir inside the bowl','볼 안을 빙빙 저어요');
-  txt('press','長押しで混ぜる','Hold to stir','꾹 눌러 섞기');
- }
- if(phase==='pipe'){
-  txt('hint','天板の好きな場所をなぞって絞る','Drag anywhere on the tray to pipe','팬 위를 따라 자유롭게 짜요');
-  if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
-  else if(recipe.size>0)txt('press','絞り足す','Pipe more','더 짜기');
-  else txt('press','なぞって絞る','Drag to pipe','그리듯 짜기');
- }
+ if(phase==='mix')txt('hint','ボウルの中を指で混ぜる','Stir inside the bowl','볼 안을 빙빙 저어요');
+ if(phase==='pipe')txt('hint','天板の好きな場所をなぞって絞る','Drag on the tray to pipe','팬 위를 따라 자유롭게 짜요');
  if(phase==='bake'){
-  if(heating){
-   txt('hint','タップで一時停止','Tap to pause','탭해서 멈춰요');
-   txt('press','一時停止','Pause','일시 정지');
-  }else if(atLimit()){
-   txt('hint','焼き直すか次へ','Restart or continue','다시 굽거나 다음으로');
-   txt('press','黒こげ','Charred','새까맣게');
-  }else if(freeze>0){
-   txt('hint','タップで追加焼き','Tap to resume baking','탭해서 더 구워요');
-   txt('press','もう少し焼く','Bake more','더 굽기');
-  }else{
-   txt('hint','焼き始めたら、タップで止める','Tap again to pause','한 번 더 누르면 멈춰요');
-   txt('press','オーブンで焼く','Start baking','굽기 시작')
-  }
+  if(heating)txt('hint','タップで焼くのを止める','Tap to pause baking','탭해서 굽기를 멈춰요');
+  else if(atLimit())txt('hint','焼き上がり','Baking finished','굽기 완료');
+  else txt('hint','オーブンをタップして焼く','Tap the oven to bake','오븐을 탭해서 구워요');
  }
- if(phase==='cream'){
-  txt('hint','好きな場所にクリームを絞る','Drag to pipe cream where you like','원하는 곳에 크림을 짜요');
-  if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
-  else if(atLimit())txt('press','満タン','Full','가득 찼어요');
-  else if(amount>0)txt('press','絞り足す','Add more','더 채우기');
-  else txt('press','なぞって絞る','Drag to fill','그리듯 짜기');
- }
+ if(phase==='cream')txt('hint','好きな場所にクリームを絞る','Drag to pipe cream','원하는 곳에 크림을 짜요');
  if(phase==='decorate'){
-  txt('hint','飾りをタップか、好きな所にドラッグ','Tap or drag toppings onto it','장식을 누르거나 끌어 놓아요');
-  txt('press','できあがり！','Serve it!','완성!');
-  $('undo').disabled=!recipe.tops.length;
+  txt('hint','飾りをドラッグしてのせる。のせた飾りはタップで外す','Drag to decorate. Tap a topping to remove it.','장식을 끌어 놓고 탭해서 빼요');
+  $('decor').setAttribute('aria-label',tr('トッピング','Toppings','토핑'));
   for(let i=0;i<3;i++){
-   $('flavor'+i).textContent=tr(...decorNames[i]);
-   $('top'+i).classList.toggle('active',i===selected);
-   $('top'+i).disabled=recipe.tops.length>=6
+   const item=$('top'+i);
+   item.setAttribute('aria-label',tr(...decorNames[i]));
+   item.disabled=recipe.tops.length>=6;
   }
  }
- if(!loaded)txt('press','準備中…','Loading…','준비 중…');
- if(fault){txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
+ if(fault)txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');
  if(done){
   $('hint').textContent='';setShareLink();
   $('award').dataset.kind=award.kind;
@@ -178,6 +148,7 @@ function playClip(){
 }
 function stopClip(){clearTimeout(timer);clip.pause()}
 function show(step){
+ if(phase==='mix')whisk.stop();
  $('settings').open=false;inspect=null;yaw=0;
  // Changing the view never erases what the player has made.
  phase=step;owner=null;pending=null;cursor=null;heating=false;drop=0;end=performance.now();
@@ -205,7 +176,7 @@ function retry(){
  quietCues();award=null;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
  recipe=blank();creamMs=amount=selected=mix=mixTurns=pipeMs=freeze=0;
- show('mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
+ show('mix');syncMusic();sound('tap');$('stage').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
@@ -290,8 +261,8 @@ function updateHold(when){
  if(phase==='mix'){
   mixTurns=cursor.base+(cursor.direct?dist/1990:ms/1650);
   mix=M.clamp(mixTurns);
-  const n=Math.floor(mixTurns*6);
-  if(n>drop){if(drop<6&&n>=6)sound('good');else sound('knead',.76+n%6*.035);drop=n}
+  // Gesture distance drives the recorded whisk. A stationary finger is silent.
+  if(!cursor.direct&&!muted&&!document.hidden)whisk.move(1.22);
  }else if(phase==='pipe'){
   pipeMs=cursor.pipeBase+ms;
   trace(ms);
@@ -337,16 +308,25 @@ function begin(id,when,pos,direct){
  syncMusic();
  if(phase==='bake'){bakeTap(when);return false}
  if(phase==='decorate'){
-  if(direct)addTop(selected,locationOnCap(selected,pos));else complete();
+  const hit=direct?paint.hitTop?.(pos)??-1:-1;
+  if(hit>=0){recipe.tops.splice(hit,1);sound('pop',.86);render();draw(when)}
+  else addTop(selected,direct?locationOnCap(selected,pos):null);
   return false
  }
  owner=id;start=when;dist=0;
  cursor={...pos,x0:pos.x,y0:pos.y,base:mixTurns,pipeBase:pipeMs,fillBase:creamMs,direct};
  if(phase==='pipe'||phase==='cream')startStroke();
- drop=Math.floor(phase==='mix'?mixTurns*6:phase==='pipe'?recipe.size*4:creamMs/600);
- sound('tap');render();return true
+ if(phase==='mix'){
+  cursor.lastMove=when;
+  if(!muted&&!document.hidden)whisk.unlock()
+ }else{
+  drop=Math.floor(phase==='pipe'?recipe.size*4:creamMs/600);
+  sound('tap')
+ }
+ render();return true
 }
 function endGesture(when){
+ if(phase==='mix')whisk.stop();
  owner=null;cursor=null;releasedAt=when;
  render();draw(when)
 }
@@ -390,20 +370,23 @@ stage.addEventListener('pointerup',e=>{
 for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{
  if(inspect?.id===e.pointerId)inspect=null
 });
-for(const id of ['stage','hold']){
- const el=$(id);
+{
+ const el=stage;
  el.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||phase==='result')return;
   e.preventDefault();
-  if(begin(e.pointerId,e.timeStamp,point(e),id==='stage'))el.setPointerCapture(e.pointerId)
+  if(begin(e.pointerId,e.timeStamp,point(e),true))el.setPointerCapture(e.pointerId)
  });
  el.addEventListener('pointermove',e=>{
   if(owner!==e.pointerId)return;
   const p=point(e);
   if(phase==='mix'&&cursor.direct){
-   if(!inBowl(p)){cursor.outside=true;return}
-   if(!cursor.outside)dist+=Math.min(150,Math.hypot(p.x-cursor.x,p.y-cursor.y));
-   cursor.outside=false;
+   if(!inBowl(p)){cursor.outside=true;whisk.stop();return}
+   const d=cursor.outside?0:Math.min(150,Math.hypot(p.x-cursor.x,p.y-cursor.y));
+   const dt=Math.max(5,e.timeStamp-cursor.lastMove);
+   dist+=d;
+   if(d>.8&&!muted&&!document.hidden)whisk.move(d/dt);
+   cursor.lastMove=e.timeStamp;cursor.outside=false;
 
   }
   Object.assign(cursor,p);updateHold(e.timeStamp)
@@ -416,7 +399,7 @@ for(let i=0;i<3;i++){
  const b=$('top'+i);
  b.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||pending||phase!=='decorate')return;
-  e.preventDefault();pending={id:e.pointerId,i};b.setPointerCapture(e.pointerId)
+  e.preventDefault();pending={id:e.pointerId,i};b.setPointerCapture(e.pointerId);render()
  });
  b.addEventListener('pointermove',e=>{
   if(pending?.id!==e.pointerId)return;
@@ -424,36 +407,28 @@ for(let i=0;i<3;i++){
  });
  b.addEventListener('pointerup',e=>{
   if(pending?.id!==e.pointerId)return;
-  const p=point(e);pending=null;addTop(i,onStage(p)?locationOnCap(i,p):null)
+  const p=point(e),r=b.getBoundingClientRect();
+  const tapped=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  pending=null;addTop(i,!tapped&&onStage(p)?locationOnCap(i,p):null)
  });
- for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>{if(pending?.id===e.pointerId)pending=null});
+ for(const type of ['pointercancel','lostpointercapture'])b.addEventListener(type,e=>{if(pending?.id===e.pointerId){pending=null;render();draw(performance.now())}});
  b.addEventListener('click',e=>{if(e.detail===0)addTop(i)})
 }
-$('undo').onclick=()=>{if(phase==='decorate'){recipe.tops.pop();sound('tap');render()}};
 $('nextStep').onclick=e=>{
  if(!canConfirm()||e?.detail>1)return;
+ if(phase==='decorate'){complete();return}
  if(heating)stopHeat(e?.timeStamp??performance.now());
- sound('good');show(steps[steps.indexOf(phase)+1])
-};
-$('resetStep').onclick=()=>{
- if(!canConfirm())return;
- if(phase==='mix')mix=mixTurns=dist=0;
- if(phase==='pipe'){pipeMs=recipe.size=recipe.stretch=0;recipe.dough=[]}
- if(phase==='bake'){heating=false;recipe.heat=freeze=0}
- if(phase==='cream'){creamMs=amount=0;recipe.icing=[]}
- sound('tap');show(phase)
-};
-$('backStep').onclick=e=>{
- const i=steps.indexOf(phase);
- if(i<1||owner!=null||pending)return;
- if(heating)stopHeat(e?.timeStamp??performance.now());
- sound('tap');show(steps[i-1])
+ sound('good');show(steps[steps.indexOf(phase)+1]);
+ if(e?.detail===0)stage.focus({preventScroll:true})
 };
 let key=null;
 addEventListener('keydown',e=>{
+ if((e.code==='Backspace'||e.code==='Delete')&&phase==='decorate'&&!pending&&recipe.tops.length&&(e.target===stage||e.target===document.body)){
+  e.preventDefault();recipe.tops.pop();sound('pop',.86);render();draw(performance.now());return
+ }
  if(e.code!=='Space'&&e.code!=='Enter')return;
  if(key){e.preventDefault();return}
- if((e.target!==$('hold')&&e.target!==document.body)||e.repeat||phase==='result')return;
+ if((e.target!==stage&&e.target!==document.body)||e.repeat||phase==='result')return;
  e.preventDefault();key=e.code;begin('key',e.timeStamp,{x:500,y:500},false)
 });
 addEventListener('keyup',e=>{
@@ -467,6 +442,7 @@ addEventListener('keydown',e=>{
 });
 function interrupt(){
  key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();quietCues();
+ if(phase==='decorate')render();
  if(heating){stopHeat(performance.now());render()}
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
