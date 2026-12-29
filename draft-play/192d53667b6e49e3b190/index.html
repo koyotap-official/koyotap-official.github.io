@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="theme-color" content="#fff3d9">
 <title>クリーム、あと何秒？ | KoyoTap</title>
-<link rel="preload" as="image" href="pastry.webp">
+<link rel="preload" as="image" href="kitchen.webp">
 <link rel="preload" as="image" href="scene.webp">
-<link rel="stylesheet" href="puff.css?v=3">
-<script defer src="model.js"></script>
-<script defer src="paint.js"></script>
-<script defer src="game.js?v=3"></script>
+<link rel="stylesheet" href="puff.css?v=4">
+<script defer src="model.js?v=4"></script>
+<script defer src="paint.js?v=4"></script>
+<script defer src="game.js?v=4"></script>
 </head>
-<body data-phase="ready">
+<body data-phase="mix">
 <main>
 <header>
   <a id="lab" hidden href="../index.html">▦</a><b class="brand">✿ KoyoTap</b>
@@ -23,19 +23,26 @@
   <select id="lang" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KO</option></select>
 </header>
 <section id="head" role="status" aria-live="polite">
-<h1 id="title">クリーム、あと何秒？</h1>
-<p id="hint">長押しして、50gで離そう！</p>
+<h1 id="title">シューを作ろう！</h1>
+<p id="hint">くるくる生地を混ぜよう</p>
+<ol id="steps"><li id="dot0"><b>1</b><span id="name0"></span></li><li id="dot1"><b>2</b><span id="name1"></span></li><li id="dot2"><b>3</b><span id="name2"></span></li><li id="dot3"><b>4</b><span id="name3"></span></li><li id="dot4"><b>5</b><span id="name4"></span></li></ol>
 </section>
 <section id="stage">
   <canvas id="table" width="1000" height="1000" aria-hidden="true"></canvas>
-  <strong id="goal"><span id="target">目標</span> 50<small>g</small></strong>
+  <div id="meter"><div id="fill"></div><i id="needle"></i></div>
+  <strong id="goal" hidden><span id="target">目標</span> 50<small>g</small></strong>
   <div id="tags" hidden><span id="before"></span><span id="now"></span></div>
 </section>
 <section id="actions">
+<div id="decor" hidden>
+ <button id="top0"><span class="art berry"></span><span id="flavor0"></span></button><button id="top1"><span class="art bar"></span><span id="flavor1"></span></button><button id="top2"><span class="art leaf"></span><span id="flavor2"></span></button>
+ <button id="undo">↶</button>
+</div>
 <button class="red" id="hold" disabled>
 <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 3v5M2 11l5 2M19 7l3-4M5 22l4-2M21 32l-5-14q-1-5 3-6 3 0 4 3l4 10q0-6 5-4 2-4 6-1 4-1 6 5l1 5q1 9-8 13-8 4-15-1l-10-8q-4-5 2-6Z"/></svg><span id="press">準備中…</span></button>
-<button class="red" id="again" hidden><span aria-hidden="true">↻</span><span id="repeat">もう一度</span></button>
-<footer><span id="prev"></span><button id="guess" hidden aria-pressed="false">量を隠す</button><span id="best"></span></footer>
+<div id="retryPair" hidden><button class="red" id="again" hidden><span aria-hidden="true">↻</span><span id="repeat">もう一度</span></button><button id="refill"></button></div>
+<div id="options"><button id="backStep"></button><output id="info"></output></div>
+<footer id="records" hidden><span id="prev"></span><button id="guess" hidden aria-pressed="false">量を隠す</button><span id="best"></span></footer>
 </section>
 <section id="ad" hidden aria-label="PR DEMO">
  <div class="movie"><video id="clip" preload="none" muted playsinline disablepictureinpicture aria-label="Puff No. 50 | KoyoTap Bakery | Demo" poster="poster.jpg" src="puff-50.mp4"></video>
