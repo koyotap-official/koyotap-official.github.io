@@ -8,14 +8,48 @@ const PuffModel=(()=>{
   return {g,delta,kind,last,best:best==null||error<Math.abs(Math.round(best*10)-500)?g:best};
  }
  const clamp=v=>Math.min(1,Math.max(0,v));
- const fresh=()=>({size:.6,stretch:0,heat:.61,tops:[]});
+ const fresh=()=>({size:.6,stretch:0,heat:.61,tops:[],dough:[],icing:[]});
  function clean(raw){
   const base=fresh();
   if(!raw||typeof raw!=='object')return base;
   for(const k of ['size','stretch','heat'])if(Number.isFinite(raw[k]))base[k]=clamp(raw[k]);
   if(Array.isArray(raw.tops))base.tops=raw.tops.filter(o=>o&&Number.isInteger(o.i)&&o.i>=0&&o.i<3&&Number.isFinite(o.u)&&Number.isFinite(o.v))
    .slice(0,6).map(o=>({i:o.i,u:clamp(o.u),v:clamp(o.v)}));
+  for(const name of ['dough','icing']){
+   if(!Array.isArray(raw[name]))continue;
+   for(const path of raw[name].slice(0,128)){
+    if(!Array.isArray(path)||path.length<2)continue;
+    let stamp=0;
+    const valid=path.length<=384&&path.every(p=>{
+     if(!p||!Number.isFinite(p.t)||p.t<stamp||!Number.isFinite(p.x)||!Number.isFinite(p.z)
+      ||Math.abs(p.x)>410||Math.abs(p.z)>400)return false;
+     stamp=p.t;return true
+    });
+    if(valid)base[name].push(path.map(({x,z,t})=>({x,z,t})))
+   }
+  }
   return base;
+ }
+ // The drawing plane is shared with the orthographic camera. Keep the tip
+ // inside the parchment or plate, including the depth axis on tall phones.
+ const views={pipe:{angle:58,floor:539},cream:{angle:52,floor:574}};
+ function project(phase,p,y=0){
+  const {angle,floor}=views[phase],a=angle*Math.PI/180;
+  return {x:p.x-500,z:(p.y-floor+y*Math.cos(a))/Math.sin(a)}
+ }
+ function bound(phase,x,z){
+  if(phase==='pipe'){
+   x=Math.max(-349,Math.min(349,x));z=Math.max(-259,Math.min(259,z));
+   const k=Math.max(1,Math.hypot(x,z)/354);return {x:x/k,z:z/k}
+  }
+  const k=Math.max(1,Math.hypot(x,z)/368);
+  return {x:x/k,z:z/k}
+ }
+ function anchor(recipe){
+  const strokes=recipe.dough;
+  if(!strokes.length)return {x:0,z:0};
+  const last=strokes.at(-1).at(-1);
+  return bound('cream',last.x,last.z)
  }
  const pipe=(ms,dx)=>({size:clamp(ms/1850),stretch:clamp(Math.abs(dx)/350)});
  const heat=ms=>clamp(ms/3300);
@@ -36,6 +70,6 @@ const PuffModel=(()=>{
   const extra=Math.max(0,(g-50)/30);
   return {w:width,h:height,gap:Math.min(596-height,Math.max(0,g-4)*3.46*Math.pow(510/width,.67)+extra*67),tilt:-extra*.22}
  }
- return {grams,measure,cap,fresh,clean,pipe,heat,geometry,clamp,dish};
+ return {views,project,bound,anchor,grams,measure,cap,fresh,clean,pipe,heat,geometry,clamp,dish};
 })();
 if(typeof module!=='undefined')module.exports=PuffModel;

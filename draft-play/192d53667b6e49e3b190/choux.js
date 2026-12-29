@@ -273,8 +273,7 @@ function makeChoux(T){
   lower.position.y=h*split;
   upper.position.set(angle*w*.22,h*split+lift,0);
   upper.rotation.z=angle;
-  skin.roughness=.31+.42*blend+.18*ease(.72,1,heat);
-  oven.value.set(heat,blend)
+  setHeat(heat)
  }
  // Highest intersection with a vertical line above the unrotated, unsliced
  // pastry. Crown-local coordinates follow by subtracting height*.48.
@@ -293,5 +292,10 @@ function makeChoux(T){
   }
   return split*h
  }
- return {root,update,surfaceY,nozzle}
+ function setHeat(heat){
+  const blend=ease(.04,.435,heat);
+  skin.roughness=.31+.42*blend+.18*ease(.72,1,heat);
+  oven.value.set(heat,blend)
+ }
+ return {root,update,surfaceY,nozzle,skin,setHeat}
 }

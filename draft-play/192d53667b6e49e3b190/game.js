@@ -45,12 +45,12 @@ const titles={
 const M=PuffModel,steps=['mix','pipe','bake','cream','decorate'];
 const blank=()=>({...M.fresh(),size:0,heat:0});
 let mixTurns=0,pipeMs=0,creamMs=0,releasedAt=-Infinity;
-let recipe=blank(),previous=M.fresh(),cursor=null,dist=0,mix=0,dx=0,amount=0;
+let recipe=blank(),previous=M.fresh(),cursor=null,dist=0,mix=0,amount=0;
 let heating=false,freeze=0,loaded=false,fault=false,prevFrame=-1,selected=0,pending=null;
 try{const p=JSON.parse(read('plate'));if(p?.g===last)previous=M.clean(p.recipe)}catch{}
 const decorNames=[['いちご','Berry','딸기'],['チョコ','Choc','초코'],['ミント','Mint','민트']];
 const coast=[['白焼き','Pale','연하게'],['きつね色','Golden','노릇하게'],['こんがり','Toasty','바삭하게'],['黒こげ','Charred','새까맣게']];
-const bySize=()=>recipe.stretch>.53?tr('横長シュー','Long puff','긴 슈'):recipe.size<.32?tr('ミニシュー','Mini puff','미니 슈'):recipe.size>.8?tr('ジャンボ','Jumbo','점보 슈'):tr('まんまる','Round puff','동글 슈');
+const bySize=()=>recipe.dough.length?tr('手しぼり','Freehand','직접 짠 슈'):recipe.stretch>.53?tr('横長シュー','Long puff','긴 슈'):recipe.size<.32?tr('ミニシュー','Mini puff','미니 슈'):recipe.size>.8?tr('ジャンボ','Jumbo','점보 슈'):tr('まんまる','Round puff','동글 슈');
 const bakeName=()=>tr(...coast[M.geometry(recipe).shade]);
 function hasWork(){
  switch(phase){
@@ -86,11 +86,10 @@ function render(){
   txt('press','長押しで混ぜる','Hold to stir','꾹 눌러 섞기');
  }
  if(phase==='pipe'){
-  txt('hint','長押しで大きく、横に引くと長く','Hold to grow. Slide to stretch.','꾹 누르고 옆으로 늘려요');
+  txt('hint','天板の好きな場所をなぞって絞る','Drag anywhere on the tray to pipe','팬 위를 따라 자유롭게 짜요');
   if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
-  else if(recipe.size===1)txt('press','横に伸ばす','Drag to stretch','옆으로 늘리기');
   else if(recipe.size>0)txt('press','絞り足す','Pipe more','더 짜기');
-  else txt('press','長押しで絞る','Hold to pipe','반죽 짜기');
+  else txt('press','なぞって絞る','Drag to pipe','그리듯 짜기');
  }
  if(phase==='bake'){
   if(heating){
@@ -108,11 +107,11 @@ function render(){
   }
  }
  if(phase==='cream'){
-  txt('hint','長押しして、50gで離そう！','Hold and release at 50g!','꾹 누르고 50g에 손 떼기!');
+  txt('hint','好きな場所にクリームを絞る','Drag to pipe cream where you like','원하는 곳에 크림을 짜요');
   if(owner!=null)txt('press','離して止める','Let go to stop','떼면 멈춰요');
   else if(atLimit())txt('press','満タン','Full','가득 찼어요');
   else if(amount>0)txt('press','絞り足す','Add more','더 채우기');
-  else txt('press','長押しで絞る','Hold to fill','꾹 눌러 채우기');
+  else txt('press','なぞって絞る','Drag to fill','그리듯 짜기');
  }
  if(phase==='decorate'){
   txt('hint','飾りをタップか、好きな所にドラッグ','Tap or drag toppings onto it','장식을 누르거나 끌어 놓아요');
@@ -187,14 +186,14 @@ function retry(refill){
  if(phase!=='result')return;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
  last=result.g;previous=M.clean(recipe);result=null;quiz=false;
- creamMs=amount=selected=0;recipe.tops=[];
- if(!refill){recipe=blank();mix=mixTurns=pipeMs=dx=freeze=0}
+ creamMs=amount=selected=0;recipe.tops=[];recipe.icing=[];
+ if(!refill){recipe=blank();mix=mixTurns=pipeMs=freeze=0}
  show(refill?'cream':'mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,turns:mixTurns,dx,
+ paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,turns:mixTurns,
   rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
   pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
 }
@@ -210,9 +209,55 @@ function bakeTap(when){
  else {stopHeat(when);sound(recipe.heat>=.41&&recipe.heat<.73?'good':'pop')}
  render();draw(when)
 }
+// Store the player's centreline in tray coordinates. Repeated frame samples
+// of a stationary nozzle extend the dwell time without growing the path.
+function startStroke(){
+ const c=cursor,isDough=phase==='pipe',field=isDough?'dough':'icing';
+ c.field=field;c.saved=recipe[field];c.oldSize=recipe.size;c.oldStretch=recipe.stretch;
+ const base=isDough?c.pipeBase:c.fillBase,center={x:0,z:0};
+ const fallback=isDough?center:M.anchor(recipe);
+ c.anchor=c.saved.at(-1)?.at(-1)??fallback;
+ c.plane=c.direct?paint.pickHeight?.(c)??0:0;
+ c.prior=base;c.path=null;c.rawMs=0;
+ if(c.direct||c.saved.length||(!isDough&&recipe.dough.length))beginPath(c)
+}
+function position(c){
+ const p=c.direct?M.project(phase,c,c.plane)
+   :{x:c.anchor.x+c.x-c.x0,z:c.anchor.z+(c.y-c.y0)/Math.sin(M.views[phase].angle*Math.PI/180)};
+ return M.bound(phase,p.x,p.z)
+}
+function beginPath(c){
+ const prior=c.saved.slice();
+ if(c.prior>0&&!prior.length)prior.push([{x:0,z:0,t:0},{x:0,z:0,t:c.prior}]);
+ const {x,z}=c.direct?position(c):c.anchor;
+ c.path=[{x,z,t:0}];prior.push(c.path);recipe[c.field]=prior
+}
+function trace(ms){
+ const c=cursor;
+ if(!c.path&&Math.hypot(c.x-c.x0,c.y-c.y0)>9)beginPath(c);
+ if(!c.path)return;
+ const p=c.path,a=p.at(-1),b=p.at(-2);
+ // Once the bag is empty the player can still finish the same stroke.
+ // Spread its fixed remaining amount over the complete path.
+ if(c.field==='icing'){
+  const limit=M.cap-c.prior;
+  if(ms>limit&&ms>c.rawMs){
+   const ratio=Math.max(limit,c.rawMs)/ms;
+   for(const sample of p)sample.t*=ratio
+  }
+  c.rawMs=ms;ms=Math.min(limit,ms)
+ }
+ const t=Math.max(a.t,ms),{x,z}=position(c);
+ if(b&&Math.hypot(x-a.x,z-a.z)<.6&&Math.hypot(a.x-b.x,a.z-b.z)<.6){
+  a.t=t;return
+ }
+ if(t===a.t&&x===a.x&&z===a.z)return;
+ if(p.length===384)c.path=recipe[c.field][recipe[c.field].length-1]=p.filter((_,i)=>i%2===0||i===383);
+ c.path.push({x,z,t})
+}
 // Each gesture adds to its starting snapshot. Keep unrounded time across presses.
 function updateHold(when){
- const ms=Math.max(0,when-start);
+ const ms=cursor.elapsed=Math.max(cursor.elapsed||0,when-start);
  if(phase==='mix'){
   mixTurns=cursor.base+(cursor.direct?dist/1990:ms/1650);
   mix=M.clamp(mixTurns);
@@ -220,11 +265,13 @@ function updateHold(when){
   if(n>drop){if(drop<6&&n>=6)sound('good');else sound('knead',.76+n%6*.035);drop=n}
  }else if(phase==='pipe'){
   pipeMs=cursor.pipeBase+ms;
-  Object.assign(recipe,M.pipe(pipeMs,dx));
+  trace(ms);
+  Object.assign(recipe,M.pipe(pipeMs,0));
   const n=Math.floor(recipe.size*4);
   if(n>drop){drop=n;sound('knead',.86-n*.05)}
  }else if(phase==='cream'){
   creamMs=Math.min(M.cap,cursor.fillBase+ms);
+  trace(ms);
   amount=M.grams(creamMs);const n=Math.floor(creamMs/600);
   if(n>drop){drop=n;sound('pop',.85+.075*n)}
  }
@@ -235,6 +282,7 @@ function point(e){
 }
 function onStage(p){return p.x>=0&&p.x<=1000&&p.y>=0&&p.y<=1000}
 function locationOnCap(i,p){
+ if(paint.locateTop)return {i,...paint.locateTop(p)};
  const {w,h,tilt,gap}=M.dish(recipe,amount);
  const rad=20*Math.PI/180;
  const dx=p.x-500-tilt*w*.22,dy=746-p.y-(h*.48+gap)*Math.cos(rad);
@@ -264,7 +312,8 @@ function begin(id,when,pos,direct){
   return false
  }
  owner=id;start=when;dist=0;
- cursor={...pos,x0:pos.x,base:mixTurns,dx0:dx,pipeBase:pipeMs,fillBase:creamMs,direct};
+ cursor={...pos,x0:pos.x,y0:pos.y,base:mixTurns,pipeBase:pipeMs,fillBase:creamMs,direct};
+ if(phase==='pipe'||phase==='cream')startStroke();
  drop=Math.floor(phase==='mix'?mixTurns*6:phase==='pipe'?recipe.size*4:creamMs/600);
  sound('tap');render();return true
 }
@@ -275,14 +324,16 @@ function endGesture(when){
 function release(id,when){
  if(owner!==id||id==null)return;
  updateHold(when);
+ if(cursor.path&&cursor.path.length===1)recipe[cursor.field]=cursor.saved;
  if(phase==='pipe')sound('pop');
  if(phase==='cream')sound(amount>=65?'whoosh':'pop');
  endGesture(when)
 }
 function cancel(id){
  if(owner!==id||owner==null)return;
+ if(cursor.field)recipe[cursor.field]=cursor.saved;
  if(phase==='pipe'){
-  pipeMs=cursor.pipeBase;dx=cursor.dx0;Object.assign(recipe,M.pipe(pipeMs,dx))
+  pipeMs=cursor.pipeBase;recipe.size=cursor.oldSize;recipe.stretch=cursor.oldStretch
  }
  if(phase==='cream'){creamMs=cursor.fillBase;amount=M.grams(creamMs)}
  endGesture(performance.now())
@@ -328,7 +379,6 @@ for(const id of ['stage','hold']){
    cursor.outside=false;
 
   }
-  if(phase==='pipe')dx=Math.max(-350,Math.min(350,cursor.dx0+p.x-cursor.x0));
   Object.assign(cursor,p);updateHold(e.timeStamp)
  });
  el.addEventListener('pointerup',e=>release(e.pointerId,e.timeStamp));
@@ -361,9 +411,9 @@ $('nextStep').onclick=e=>{
 $('resetStep').onclick=()=>{
  if(!canConfirm())return;
  if(phase==='mix')mix=mixTurns=dist=0;
- if(phase==='pipe')pipeMs=dx=recipe.size=recipe.stretch=0;
+ if(phase==='pipe'){pipeMs=recipe.size=recipe.stretch=0;recipe.dough=[]}
  if(phase==='bake'){heating=false;recipe.heat=freeze=0}
- if(phase==='cream')creamMs=amount=0;
+ if(phase==='cream'){creamMs=amount=0;recipe.icing=[]}
  sound('tap');show(phase)
 };
 $('backStep').onclick=e=>{
