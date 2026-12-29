@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="theme-color" content="#fff3d9">
-<title>クリーム、あと何秒？ | KoyoTap</title>
+<title>シューを作ろう！ | KoyoTap</title>
 <link rel="preload" as="image" href="kitchen.webp">
-<link rel="preload" as="image" href="scene.webp">
-<link rel="stylesheet" href="puff.css?v=4">
-<script defer src="model.js?v=4"></script>
-<script defer src="paint.js?v=4"></script>
-<script defer src="game.js?v=4"></script>
+<link rel="preload" as="image" href="bench.webp">
+<link rel="preload" as="image" href="oven.webp">
+<link rel="stylesheet" href="puff.css?v=5">
+<script defer src="model.js?v=5"></script>
+<script defer src="three.min.js?v=5"></script>
+<script defer src="mixing.js?v=5"></script>
+<script defer src="choux.js?v=5"></script>
+<script defer src="garnish.js?v=5"></script>
+<script defer src="paint.js?v=5"></script>
+<script defer src="game.js?v=5"></script>
 </head>
 <body data-phase="mix">
 <main>
@@ -28,7 +33,8 @@
 <ol id="steps"><li id="dot0"><b>1</b><span id="name0"></span></li><li id="dot1"><b>2</b><span id="name1"></span></li><li id="dot2"><b>3</b><span id="name2"></span></li><li id="dot3"><b>4</b><span id="name3"></span></li><li id="dot4"><b>5</b><span id="name4"></span></li></ol>
 </section>
 <section id="stage">
-  <canvas id="table" width="1000" height="1000" aria-hidden="true"></canvas>
+  <canvas id="table" width="1024" height="1024" aria-hidden="true"></canvas>
+  <div id="level"><div id="dose" hidden></div></div>
   <div id="meter"><div id="fill"></div><i id="needle"></i></div>
   <strong id="goal" hidden><span id="target">目標</span> 50<small>g</small></strong>
   <div id="tags" hidden><span id="before"></span><span id="now"></span></div>

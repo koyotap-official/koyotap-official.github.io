@@ -10,15 +10,15 @@ let lang=[query.get('lang'),read('lang'),navigator.language.split('-')[0],'ja'].
 const tr=(...a)=>a[langs.indexOf(lang)],txt=(id,...a)=>$(id).textContent=tr(...a);
 let last=record('last'),best=record('best'),phase='mix',start=0,owner=null,drop=0,result=null,end=0;
 let muted=query.has('quiet')||read('sfx')==='off',music=false,failed=false;
-let quiz=false;
+let quiz=false,inspect=null,yaw=0,focus=null;
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
-const atlas=new Image(),kitchen=new Image(),paint=pastryArt($('table'),atlas,lowMotion,kitchen);
+let paint=()=>{};
 const grams=g=>g==null?'— g':g.toFixed(1)+'g';
 function sound(name,rate=1){
  if(muted||document.hidden)return;
- const a=voices[name]??=new Audio(assets+name+'.wav');
- a.volume=name==='win'?.36:.5;a.playbackRate=rate;a.currentTime=0;a.play().catch(()=>{});
+ const a=voices[name]??=new Audio(name==='knead'?'knead.wav':assets+name+'.wav');
+ a.volume=name==='knead'?.23:name==='win'?.36:.5;a.playbackRate=rate;a.currentTime=0;a.play().catch(()=>{});
 }
 function syncMusic(){
  if(!music||document.hidden||phase==='result')return bgm.pause();
@@ -93,12 +93,12 @@ function render(){
   $('info').textContent=bySize()
  }
  if(phase==='cream'){
-  txt('title','クリーム、あと何秒？','When to stop?','크림, 몇 초 더?');
+  txt('title','クリームを絞ろう','Pipe the cream','크림을 짜요');
   if(owner==null){
    txt('hint','長押しして、50gで離そう！','Hold and release at 50g!','꾹 누르고 50g에 손 떼기!');
-   txt('press','長押しで注入','Hold to fill','꾹 눌러 채우기');
+   txt('press','長押しで絞る','Hold to fill','꾹 눌러 채우기');
   }else{
-   if(drop<5)txt('hint','クリーム5個で50g！','5 swirls = 50g','크림 5개가 50g!');
+   if(drop<5)txt('hint','目盛り5つで50g！','5 marks = 50g','5칸이 50g!');
    else txt('hint','離す？ もっと盛る？','Stop or go bigger?','멈출까? 더 넣을까?');
    txt('press','離してストップ','Let go to stop','떼면 멈춰요');
   }
@@ -117,7 +117,7 @@ function render(){
   $('info').textContent=recipe.tops.length+' / 6 '+tr('個','toppings','개')
  }
  if(!loaded)txt('press','準備中…','Loading…','준비 중…');
- if(fault){txt('hint','画像を読み込めませんでした','Could not load images','이미지를 불러올 수 없어요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
+ if(fault){txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
  if(done){
   $('title').textContent=tr(...titles[result.kind])+' '+grams(result.g);
   const n=(Math.abs(result.delta)/10).toFixed(1)+'g';
@@ -126,6 +126,12 @@ function render(){
   $('before').hidden=prior==null;
   $('before').textContent=tr('前回 ','Last ','이전 ')+grams(prior);
   $('now').textContent=tr('今回 ','Now ','이번 ')+grams(result.g);
+  $('now').hidden=focus==='before';$('before').hidden=prior==null||focus==='now';
+  if(focus==='before'){
+   $('title').textContent=tr('前回のシュー','Previous puff','이전 슈');
+   $('hint').textContent=tr('タップで比較に戻る','Tap to compare again','탭해서 다시 비교')
+  }
+  if(!quiz&&!focus)$('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
   txt('repeat','最初から','Start over','처음부터');txt('refill','入れ直す','Refill','다시 채우기');
   txt('offer','商品を見る ↗','See puff ↗','제품 보기 ↗');$('offer').href='product.html?lang='+lang;
   const sec=(Math.abs(result.delta)*.006).toFixed(2);
@@ -152,6 +158,7 @@ function playClip(){
 }
 function stopClip(){clearTimeout(timer);clip.pause()}
 function show(step){
+ inspect=null;focus=null;yaw=0;
  phase=step;owner=null;pending=null;cursor=null;heating=false;freeze=0;drop=0;dx=0;end=performance.now();
  if(step==='mix'){recipe=M.fresh();mix=0}
  if(step==='pipe'){recipe.size=0;recipe.stretch=0}
@@ -179,8 +186,10 @@ function retry(refill){
 function draw(time){
  let dish=recipe;
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,previous,result,g:amount,mix,dx,angle:cursor?.direct?cursor.angle:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
+ paint(time,phase,{recipe:dish,yaw,focus,previous,result,g:amount,mix,dx,pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
  $('fill').style.transform='scaleX('+(phase==='mix'?mix:recipe.size)+')';
+ $('dose').hidden=phase!=='cream';
+ if(phase==='cream')$('dose').style.width=Math.min(100,amount*2)+'%';
  $('needle').style.left=(recipe.heat*100)+'%';
  if(phase==='bake'&&heating)$('info').textContent=bakeName();
  if(phase==='pipe'&&owner!=null)$('info').textContent=bySize()
@@ -197,12 +206,14 @@ function bakeTap(when){
 function updateHold(when){
  const ms=Math.max(0,when-start);
  if(phase==='mix'){
-  mix=M.clamp(cursor.base+ms/(cursor.direct?4200:1650)+dist/2120);
-  const n=Math.floor(mix*4);
-  if(n>drop){drop=n;sound('pop',.9+n*.09)}
+  mix=M.clamp(cursor.base+(cursor.direct?dist/1990:ms/1650));
+  const n=Math.floor(mix*6);
+  if(n>drop&&n<6){drop=n;sound('knead',.76+n*.035)}
   if(mix===1){sound('good');show('pipe')}
  }else if(phase==='pipe'){
   Object.assign(recipe,M.pipe(ms,dx));
+  const n=Math.floor(recipe.size*4);
+  if(n>drop){drop=n;sound('knead',.86-n*.05)}
  }else if(phase==='cream'){
   amount=M.grams(ms);const n=Math.floor(ms/600);
   if(n>drop){drop=n;sound('pop',.85+.075*n);if(drop===5)render()}
@@ -215,13 +226,12 @@ function point(e){
 }
 function onStage(p){return p.x>=0&&p.x<=1000&&p.y>=0&&p.y<=1000}
 function locationOnCap(i,p){
- const scale=M.plateWidth(amount);
- const {w,topY,tilt,capH}=M.lid(recipe,amount,scale);
- // Express the pointer on the rotated lid so the placement survives plate resizing.
- const dx=p.x-500-tilt*w*.27,dy=p.y-topY;
- const x=dx*Math.cos(tilt)+dy*Math.sin(tilt),y=dy*Math.cos(tilt)-dx*Math.sin(tilt);
- const u=M.clamp(.5+x/(w*.77)),offset=(u-.5)*.77;
- const v=M.clamp((y/capH+.9-1.72*offset*offset)/.43);
+ const {w,h,tilt,gap}=M.dish(recipe,amount);
+ const rad=20*Math.PI/180;
+ const dx=p.x-500-tilt*w*.22,dy=746-p.y-(h*.48+gap)*Math.cos(rad);
+ const u=M.clamp(.5+dx/(w*.72));
+ const z=(h*(.5-.93*(u-.5)**2)+dx*tilt)*Math.cos(rad)-dy;
+ const v=M.clamp(.50+z/(w*.46*Math.sin(rad)));
  return {i,u,v}
 }
 function addTop(i,loc){
@@ -231,9 +241,13 @@ function addTop(i,loc){
  recipe.tops.push(loc||{i,u:[.46,.74,.22,.95,.05,.58][n],v:[.35,.24,.28,.66,.75,.92][n]});
  sound('pop',.91+n*.07);render();draw(performance.now())
 }
+function inBowl(p){
+ return Math.hypot(p.x-500,(p.y-515)/.67)<408
+}
 function begin(id,when,pos,direct){
  if(fault){location.reload();return false}
  if(!loaded||phase==='result'||owner!=null||pending)return false;
+ if(phase==='mix'&&direct&&!inBowl(pos))return false;
  syncMusic();
  if(phase==='bake'){bakeTap(when);return false}
  if(phase==='decorate'){
@@ -241,6 +255,7 @@ function begin(id,when,pos,direct){
   return false
  }
  owner=id;start=when;dist=0;drop=0;cursor={...pos,x0:pos.x,base:mix,direct};
+ if(phase==='mix')drop=Math.floor(mix*6);
  sound('tap');render();return true
 }
 function release(id,when){
@@ -249,7 +264,7 @@ function release(id,when){
  if(owner!==id)return;
  owner=null;
  if(phase==='mix'){
-  mix=Math.min(1,Math.max(mix,cursor.base+.2));
+  mix=M.clamp(mix);
   if(mix>=.999){mix=1;show('pipe')}else render()
  }else if(phase==='pipe'){sound('pop');show('bake')}
  else if(phase==='cream'){sound(amount>=65?'whoosh':'good');show('decorate')}
@@ -261,6 +276,31 @@ function cancel(id){
  if(phase==='cream')amount=0;
  render()
 }
+// A player can rotate both servings for an honest side-by-side view or
+// inspect a single pastry at full scale without changing the stored recipe.
+const stage=$('stage');
+stage.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||phase!=='result'||inspect)return;
+ const p=point(e);inspect={id:e.pointerId,x:p.x,y:p.y,yaw,moved:false};
+ stage.setPointerCapture(e.pointerId);e.preventDefault()
+});
+stage.addEventListener('pointermove',e=>{
+ if(inspect?.id!==e.pointerId||!inspect)return;
+ const p=point(e),delta=p.x-inspect.x;
+ if(Math.abs(delta)>15||Math.abs(p.y-inspect.y)>22)inspect.moved=true;
+ if(inspect.moved)yaw=inspect.yaw+delta*.007
+});
+stage.addEventListener('pointerup',e=>{
+ if(!inspect||inspect.id!==e.pointerId)return;
+ if(!inspect.moved&&!quiz&&result.last!=null){
+  focus=focus==null?(inspect.x<500?'before':'now'):null;
+  sound('tap');render()
+ }
+ inspect=null;draw(performance.now())
+});
+for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{
+ if(inspect?.id===e.pointerId)inspect=null
+});
 for(const id of ['stage','hold']){
  const el=$(id);
  el.addEventListener('pointerdown',e=>{
@@ -272,8 +312,10 @@ for(const id of ['stage','hold']){
   if(owner!==e.pointerId)return;
   const p=point(e);
   if(phase==='mix'&&cursor.direct){
-   dist+=Math.min(150,Math.hypot(p.x-cursor.x,p.y-cursor.y));
-   cursor.angle=Math.atan2((p.y-455)/.53,p.x-500)
+   if(!inBowl(p)){cursor.outside=true;return}
+   if(!cursor.outside)dist+=Math.min(150,Math.hypot(p.x-cursor.x,p.y-cursor.y));
+   cursor.outside=false;
+
   }
   if(phase==='pipe')dx=Math.max(-350,Math.min(350,p.x-cursor.x0));
   Object.assign(cursor,p);updateHold(e.timeStamp)
@@ -316,14 +358,14 @@ addEventListener('keyup',e=>{
  if(key===e.code){e.preventDefault();key=null;release('key',e.timeStamp)}
 });
 function interrupt(){
- key=null;pending=null;cancel(owner);stopClip();bgm.pause();
+ key=null;inspect=null;pending=null;cancel(owner);stopClip();bgm.pause();
  if(heating){freeze=Math.min(3300,Math.max(0,performance.now()-start));heating=false;render()}
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 $('guess').onclick=()=>{
  if(phase!=='result')return;
- quiz=!quiz;if(quiz)stopClip();
+ focus=null;inspect=null;quiz=!quiz;if(quiz)stopClip();
  sound(quiz?'tap':'pop');render()
 };
 $('again').onclick=()=>retry(false);$('refill').onclick=()=>retry(true);
@@ -338,17 +380,16 @@ if(query.get('from')==='lab'&&!location.pathname.includes('/draft-play/'))$('lab
 function frame(time){
  if(owner!=null)updateHold(time);
  if(heating)bakeTime(time);
- if(owner!=null||heating||pending||time-end<1300||time-prevFrame>=55){draw(time);prevFrame=time}
+ if(inspect||owner!=null||heating||pending||time-end<1300||time-prevFrame>=55){draw(time);prevFrame=time}
  requestAnimationFrame(frame)
 }
-let waiting=2;
-function ready(){
- if(--waiting!==0)return;
- loaded=true;end=performance.now();draw(end);render();requestAnimationFrame(frame)
+function init(){
+ try{
+  paint=pastryArt($('table'),lowMotion);
+  end=performance.now();draw(end);loaded=true;render();requestAnimationFrame(frame)
+ }catch(e){
+  console.error(e);fault=true;loaded=false;render()
+ }
 }
-function broken(){fault=true;render()}
-atlas.onload=kitchen.onload=ready;
-atlas.onerror=()=>{atlas.onerror=broken;atlas.src='pastry.png'};
-kitchen.onerror=broken;
-render();kitchen.src='kitchen.webp';atlas.src='pastry.webp'
+render();init()
 })();
