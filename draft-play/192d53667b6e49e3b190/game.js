@@ -62,7 +62,8 @@ function render(){
  $('goal').hidden=done;$('tags').hidden=!done;$('ad').hidden=!done;
  $('hold').hidden=done;$('again').hidden=!done;
  txt('target','目標','Goal','목표');
- if(phase==='hold')txt('press','離してストップ','Let go to stop','떼면 멈춰요');
+ if($('hold').disabled)txt('press','準備中…','Loading…','준비 중…');
+ else if(phase==='hold')txt('press','離してストップ','Let go to stop','떼면 멈춰요');
  else txt('press','長押しで注入','Hold to fill','꾹 눌러 채우기');
  txt('repeat','もう一度','Try again','다시 하기');
  txt('offer','商品を見る ↗','See puff ↗','제품 보기 ↗');
@@ -168,7 +169,14 @@ function frame(time){
  }
  requestAnimationFrame(frame)
 }
-atlas.onload=()=>{$('hold').disabled=false;requestAnimationFrame(frame)};
-atlas.onerror=()=>{txt('hint','画像を読み込めません。再読み込みしてください','Reload to load the puff','새로고침해 주세요')};
-render();atlas.src='pastry.png'
+atlas.onload=()=>{
+  paint(performance.now(),phase,0,null,0);
+  $('hold').disabled=false;render();requestAnimationFrame(frame)
+ };
+atlas.onerror=()=>{
+  if(!atlas.src.endsWith('pastry.png')){atlas.src='pastry.png';return}
+  txt('press','読み込み失敗','Load failed','로드 실패');
+  txt('hint','再読み込みしてください','Reload the page','새로고침해 주세요')
+ };
+render();atlas.src='pastry.webp'
 })();
