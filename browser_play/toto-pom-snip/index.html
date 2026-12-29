@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fee2e9">
+<meta name="theme-color" content="#b6e7de">
 <title>ポメのまんまるカット | TOTO</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="screen.css?v=20261229-3d">
 <link rel="canonical" href="https://koyotap.com/browser_play/toto-pom-snip/">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="毛先をスワイプで切って、ポメの寝ぐせをまんまるに。最後のひと切り、いきますか？">
+<meta name="description" content="ハサミで毛先をなぞって、ふわふわのポメをまんまるに。">
 <meta property="og:title" content="Pom Snip | TOTO">
 <meta property="og:description" content="Can you give this fluffy pup a perfectly round haircut?">
 <meta property="og:url" content="https://koyotap.com/browser_play/toto-pom-snip/">
-<meta property="og:image" content="https://koyotap.com/browser_play/toto-pom-snip/poster.jpg">
+<meta property="og:image" content="https://koyotap.com/browser_play/toto-pom-snip/poster.jpg?v=20261229-3d">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/browser-game-measurement.css?v=20261201-1">
 <script>const requested=new URLSearchParams(location.search).get('lang');if(['ja','en','ko'].includes(requested))document.documentElement.lang=requested;</script>
@@ -25,11 +25,20 @@
 <main id="game" data-game="toto-pom-snip" data-phase="ready" hidden>
 <header><div class="bar"><select id="lang" aria-label="Language"></select><button id="sound" aria-pressed="false">♪</button></div>
 <div id="message" aria-live="polite"><strong id="goal"></strong><p id="tip"></p></div></header>
-<div class="board"><canvas id="fur" width="1024" height="1024"></canvas><canvas id="fx" width="1024" height="1024" tabindex="0" role="application"></canvas></div>
+<div class="board"><div class="counter"></div><canvas id="fur" width="1024" height="1280"></canvas><canvas id="fx" width="1024" height="1184" tabindex="0" role="application"></canvas></div>
 <footer>
+<span id="rotate" hidden></span>
 <div id="buttons"><button id="reset"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13a11 11 0 1 1 2 11M5 5v9h9"/></svg><span></span></button><button id="finish"></button></div>
-<button id="challenge" type="button" data-kt-challenge hidden><span class="badge"><span aria-hidden="true">▶ </span><span id="label"></span></span><span id="reward"><b></b><small></small></span></button>
+<section id="mystery" aria-labelledby="pick">
+<strong id="pick"></strong>
+<div id="choices" role="group" aria-labelledby="pick">
+<button class="pup" type="button" aria-pressed="true"><span aria-hidden="true">?</span></button>
+<button class="pup" type="button" aria-pressed="false"><span aria-hidden="true">?</span></button>
+<button class="pup" type="button" aria-pressed="false"><span aria-hidden="true">?</span></button>
+</div>
+<button id="challenge" type="button" data-kt-challenge hidden><span class="badge"><span aria-hidden="true">▶ </span><span id="label"></span></span><span id="reward"></span></button>
+</section>
 </footer>
 </main>
-<script type="module" src="main.mjs"></script>
+<script type="module" src="main.mjs?v=20261229-3d"></script>
 </body></html>
