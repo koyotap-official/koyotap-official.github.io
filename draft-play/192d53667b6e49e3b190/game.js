@@ -10,6 +10,7 @@ let lang=[query.get('lang'),read('lang'),navigator.language.split('-')[0],'ja'].
 const tr=(...a)=>a[langs.indexOf(lang)],txt=(id,...a)=>$(id).textContent=tr(...a);
 let last=record('last'),best=record('best'),phase='ready',start=0,owner=null,drop=0,result=null,end=0;
 let muted=query.has('quiet')||read('sfx')==='off',music=false,failed=false;
+let quiz=false;
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
 const atlas=new Image(),paint=pastryArt($('table'),atlas,lowMotion);
@@ -73,11 +74,20 @@ function render(){
   else txt('prev',sec+'秒短く','−'+sec+'s next',sec+'초 덜');
  }else $('prev').textContent=tr('前回 ','Last ','이전 ')+grams(prior);
  $('best').textContent=tr('ベスト ','Best ','최고 ')+grams(best);
+ $('guess').hidden=!done;
+ $('guess').setAttribute('aria-pressed',String(quiz));
+ document.body.classList.toggle('quiz',quiz);
+ if(quiz){
+  $('title').textContent=prior==null?tr('これ、何g？','How many grams?','이건 몇 g일까?'):tr('右は何g？','Right puff in g?','오른쪽은 몇 g?');
+  txt('hint','断面だけで当ててみて！','Guess from the filling!','단면만 보고 맞혀 봐요!');
+  txt('before','前回','Last','이전');txt('now','今回 ？g','Now ?g','이번 ?g');
+  txt('guess','答えを見る','Reveal','정답 보기');
+ }else txt('guess','量を隠す','Hide g','가리기');
  audioUI();playUI()
 }
 let timer=0;
 function playClip(){
- if(failed||phase!=='result'||document.hidden)return;
+ if(failed||phase!=='result'||quiz||document.hidden)return;
  if(clip.ended)clip.currentTime=0;
  clip.muted=true;clip.play().catch(playUI)
 }
@@ -106,7 +116,7 @@ function cancel(id){
 function retry(){
  if(phase!=='result')return;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
- phase='ready';drop=0;result=null;render();syncMusic();sound('tap');$('hold').focus({preventScroll:true})
+ phase='ready';quiz=false;drop=0;result=null;render();syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 for(const id of ['stage','hold']){
  const el=$(id);
@@ -131,6 +141,11 @@ addEventListener('keyup',e=>{
 function interrupt(){key=null;cancel(owner);stopClip();bgm.pause()}
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+$('guess').onclick=()=>{
+ if(phase!=='result')return;
+ quiz=!quiz;if(quiz)stopClip();
+ sound(quiz?'tap':'pop');render()
+};
 $('again').onclick=retry;
 $('sound').onclick=()=>{muted=!muted;save('sfx',muted?'off':'on');audioUI();sound('pop')};
 $('music').onclick=()=>{music=!music;syncMusic();audioUI()};
