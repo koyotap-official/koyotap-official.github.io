@@ -134,10 +134,13 @@ function render(){
   $('hint').textContent='';setShareLink();
   $('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
   txt('repeat','もう一度','Play again','다시 하기');
-  txt('concept','広告サンプル','Ad concept','광고 시안');
-  txt('product','パイシュークリーム','Pie Cream Puff','파이슈');
-  label('offer',tr('ビアードパパ公式サイトでパイシュークリームを見る','Visit Beard Papa’s Pie Cream Puff page','비어드파파 공식 사이트에서 파이슈 보기'));
-  $('ad').setAttribute('aria-label',tr('非公式の広告サンプル','Independent ad concept','비공식 광고 시안'))
+  const concept=tr('架空商品の広告サンプル','Fictional product demo','가상 상품 광고 예시');
+  const product=tr('ごほうびシュー','Cream Puff','달콤한 슈');
+  $('concept').textContent=concept;$('product').textContent=product;
+  $('offer').href='./product.html?lang='+lang;
+  label('offer',tr('ごほうびシューの紹介を見る','View the cream puff demo','달콤한 슈 소개 보기'));
+  $('clip').setAttribute('aria-label',product+' | '+concept);
+  $('ad').setAttribute('aria-label',concept)
  }
  if(!done)$('stage').setAttribute('aria-label',$('hint').textContent);
  audioUI();playUI()

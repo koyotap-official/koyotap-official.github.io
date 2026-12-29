@@ -5,25 +5,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<title>Beard Papa’s | Pie Cream Puff | Independent Ad Concept</title>
+<title>ごほうびシュー｜架空商品の広告サンプル</title>
 <style>
 *{box-sizing:border-box}body{min-height:100dvh;margin:0;display:grid;place-items:center;background:#21100a;color:#fff6e6;text-align:center;font:700 16px/1.45 system-ui,sans-serif;scrollbar-width:none}::-webkit-scrollbar{display:none}
-main{width:min(94%,920px);padding:12px 0}video{display:block;width:100%;max-height:71dvh;aspect-ratio:16/9;object-fit:contain;background:#150b07;border-radius:14px}
-nav{display:flex;justify-content:center;align-items:center;gap:8px 16px;flex-wrap:wrap}a{color:inherit;text-decoration:none;padding:10px 14px}#link{background:#fee7b5;color:#2f1908;border-radius:40px}
-p{font-weight:500;font-size:14px;color:#ffe4c6;margin:12px 0}
+main{width:min(94%,920px);padding:12px 0}video{display:block;width:100%;max-height:65dvh;aspect-ratio:16/9;object-fit:contain;background:#150b07;border-radius:14px}
+h1{margin:14px 0 4px;font-size:clamp(22px,3.5vw,32px);line-height:1.2}
+p{margin:8px auto 14px;text-wrap:balance;font-weight:500;color:#ffe4c6}
+#note{font-size:14px;color:#e0c7ab}
+a{display:inline-block;text-decoration:none;padding:12px 24px;background:#fee7b5;color:#2f1908;border-radius:40px}
+a:active{transform:translateY(2px)}
 </style>
 </head>
 <body><main>
-<video controls playsinline muted preload="metadata" poster="poster.jpg?v=10" src="puff-50.mp4?v=10" aria-label="Beard Papa’s | Pie Cream Puff | Independent Ad Concept"></video>
-<p id="note">KoyoTapが制作した非公式の広告サンプルです。商品画像はAIで生成したイメージです。</p>
-<nav><a id="back" href="./">ゲームに戻る</a>
-<a id="link" href="https://www.beardpapa.jp/lineup/159/" target="_blank" rel="noopener noreferrer nofollow">ビアードパパのパイシュークリーム ↗</a></nav>
+<video id="film" controls playsinline muted preload="metadata" poster="poster.jpg?v=12" src="puff-50.mp4?v=12" aria-label="ごほうびシュー｜架空商品の広告サンプル"></video>
+<h1 id="name">ごほうびシュー</h1>
+<p id="detail">さっくり焼いたシュー生地に、なめらかなバニラカスタードをたっぷり。</p>
+<p id="note">架空商品の広告サンプルです。商品画像はAIで生成しています。</p>
+<a id="back" href="./">ゲームに戻る</a>
 </main><script>
 const lang=new URLSearchParams(location.search).get('lang');
-const copy={en:['Independent ad concept by KoyoTap with AI-generated product imagery.','Back to game','Beard Papa’s Pie Cream Puff ↗'],ko:['KoyoTap이 제작한 비공식 광고 시안입니다. AI로 생성한 제품 이미지입니다.','게임으로 돌아가기','비어드파파 파이슈 ↗']};
+const copy={
+ en:['Cream Puff','A crisp pastry shell filled with silky vanilla custard.','Fictional product demo with AI-generated imagery.','Back to game','Cream Puff | Fictional Product Demo'],
+ ko:['달콤한 슈','바삭하게 구운 슈 안에 부드러운 바닐라 커스터드를 가득 채웠어요.','가상 상품 광고 예시입니다. 상품 이미지는 AI로 생성했습니다.','게임으로 돌아가기','달콤한 슈 | 가상 상품 광고 예시']
+};
 if(['en','ko'].includes(lang)){
  document.documentElement.lang=lang;
- ['note','back','link'].forEach((id,i)=>document.getElementById(id).textContent=copy[lang][i]);
+ ['name','detail','note','back'].forEach((id,i)=>document.getElementById(id).textContent=copy[lang][i]);
+ document.title=copy[lang][4];
+ document.getElementById('film').setAttribute('aria-label',document.title);
  document.getElementById('back').href='./?lang='+lang
 }
 </script></body></html>
