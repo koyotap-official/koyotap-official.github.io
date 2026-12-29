@@ -7,13 +7,12 @@ function save(k,v){try{localStorage.setItem(prefix+k,String(v))}catch{}}
 const langs=['ja','en','ko'];
 let lang=[query.get('lang'),read('lang'),navigator.language.split('-')[0],'ja'].find(l=>langs.includes(l));
 const tr=(...a)=>a[langs.indexOf(lang)],txt=(id,...a)=>$(id).textContent=tr(...a);
-let phase='mix',start=0,owner=null,drop=0,result=null,end=0;
+let phase='mix',start=0,owner=null,drop=0,end=0;
 let muted=query.has('quiet')||read('sfx')==='off',music=false,failed=false;
 let inspect=null,yaw=0;
 const clip=$('clip'),lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const bgm=new Audio(),voices={};bgm.volume=.1;bgm.loop=true;
 let paint=()=>{};
-const grams=g=>g==null?'— g':g.toFixed(1)+'g';
 function sound(name,rate=1){
  if(muted||document.hidden)return;
  const a=voices[name]??=new Audio(name==='knead'?'knead.wav':assets+name+'.wav');
@@ -35,11 +34,6 @@ function playUI(){
  $('play').textContent=running?'Ⅱ':clip.ended?'↻':'▶';
  label('play',running?tr('動画を一時停止','Pause video','영상 일시 정지'):tr('動画を再生','Play video','영상 재생'));
 }
-const titles={
- empty:['ひとくち盛り','Tiny bite','한입 크림'],less:['あとひと絞り','A little more','한 번 더'],
- exact:['ぴったり！','Perfect!','정확해요!'],near:['おしい！','So close!','아깝다!'],
- more:['欲ばり盛り','Extra cream','듬뿍 크림'],tower:['あふれた！','Overflow!','넘쳤다!'],max:['クリーム火山','Eruption!','크림 화산']
-};
 
 const M=PuffModel,steps=['mix','pipe','bake','cream','decorate'];
 const blank=()=>({...M.fresh(),size:0,heat:0});
@@ -47,6 +41,22 @@ let mixTurns=0,pipeMs=0,creamMs=0,releasedAt=-Infinity;
 let recipe=blank(),cursor=null,dist=0,mix=0,amount=0;
 let heating=false,freeze=0,loaded=false,fault=false,prevFrame=-1,selected=0,pending=null;
 const decorNames=[['いちご','Berry','딸기'],['チョコ','Choc','초코'],['ミント','Mint','민트']];
+function setShareLink(){
+ // Share just this game's clean URL. Leave QA flags and the sample ad out.
+ const toppings=[...new Set(recipe.tops.map(t=>t.i))];
+ const names=(list,sep)=>toppings.map(i=>list[i]).join(sep);
+ const text=toppings.length?tr(
+  names(['いちご','チョコ','ミント'],'・')+'をのせて、シュークリームのできあがり！',
+  'I made a cream puff with '+names(['strawberries','chocolate','mint'],toppings.length===2?' and ':', ')+ '!',
+  names(['딸기','초콜릿','민트'],' · ')+' 토핑으로 슈크림 완성!'
+ ):tr('生地から作ったシュークリーム、できた！','I made a cream puff from scratch!','반죽부터 직접 만든 슈크림 완성!');
+ const intent=new URL('https://x.com/intent/tweet');
+ intent.searchParams.set('text',text+'\n#KoyoTap');
+ intent.searchParams.set('url',location.origin+location.pathname);
+ $('share').href=intent.href;
+ label('share',tr('Xに共有','Share on X','X에 공유'));
+ txt('shareLabel','に共有','Share','에 공유')
+}
 function hasWork(){
  switch(phase){
   case 'mix': return mix>0;
@@ -61,10 +71,11 @@ function atLimit(){return phase==='bake'&&recipe.heat===1||phase==='cream'&&amou
 function render(){
  const done=phase==='result',idx=steps.indexOf(phase);
  document.body.dataset.phase=phase;document.documentElement.lang=lang;$('lang').value=lang;
- $('head').hidden=!done&&!fault;$('actions').hidden=done;
+ $('head').hidden=!fault;$('actions').hidden=done;
  label('settingsBtn',tr('設定','Settings','설정'));
- $('goal').hidden=phase!=='cream';$('ad').hidden=!done;
- $('hold').hidden=done;$('again').hidden=!done;
+ $('ad').hidden=!done;
+ $('hold').hidden=done;
+ $('resultActions').hidden=$('share').hidden=$('again').hidden=!done;
  $('decor').hidden=phase!=='decorate';
  $('backStep').hidden=idx<=0;
  $('stepControls').hidden=done;
@@ -74,7 +85,6 @@ function render(){
  label('resetStep',tr('この工程をやり直す','Restart this step','이 단계 다시 하기'));
  txt('nextLabel','次へ','Next','다음');
  label('backStep',tr('ひとつ戻る','Back','뒤로'));
- txt('target','目標','Goal','목표');
  label('undo',tr('ひとつ外す','Undo topping','하나 지우기'));
  if(phase==='mix'){
   txt('hint','ボウルをくるくるなぞろう','Stir inside the bowl','볼 안을 빙빙 저어요');
@@ -119,14 +129,11 @@ function render(){
   }
  }
  if(!loaded)txt('press','準備中…','Loading…','준비 중…');
- if(fault){$('title').textContent='';txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
+ if(fault){txt('hint','3D表示にはWebGLが必要です','Enable WebGL to play','WebGL을 켜 주세요');txt('press','再読み込み','Reload','새로고침');$('hold').disabled=false}
  if(done){
-  $('title').textContent=tr(...titles[result.kind])+' '+grams(result.g);
-  const n=(Math.abs(result.delta)/10).toFixed(1)+'g';
-  const diff=!result.delta?tr('誤差ゼロ！','Perfect!','오차 0!'):result.delta<0?tr('あと'+n,n+' short',n+' 부족'):tr(n+'オーバー',n+' over',n+' 초과');
-  $('hint').textContent=diff;
+  $('hint').textContent='';setShareLink();
   $('stage').setAttribute('aria-label',tr('横に動かして回す','Drag to turn','옆으로 밀어 돌리기'));
-  txt('repeat','最初から','Start over','처음부터');
+  txt('repeat','もう一度','Play again','다시 하기');
   txt('concept','広告サンプル','Ad concept','광고 시안');
   txt('product','パイシュークリーム','Pie Cream Puff','파이슈');
   label('offer',tr('ビアードパパ公式サイトでパイシュークリームを見る','Visit Beard Papa’s Pie Cream Puff page','비어드파파 공식 사이트에서 파이슈 보기'));
@@ -151,8 +158,7 @@ function show(step){
 }
 function complete(){
  if(phase!=='decorate'||pending)return;
- result=M.measure(creamMs);
- show('result');syncMusic();sound(Math.abs(result.delta)<=10?'win':result.g>=65?'whoosh':'good');
+ show('result');syncMusic();sound('win');
  if(!failed){
   if(clip.readyState>0)clip.currentTime=0;
   if(!lowMotion.matches)timer=setTimeout(playClip,750)
@@ -161,13 +167,13 @@ function complete(){
 function retry(){
  if(phase!=='result')return;
  stopClip();if(!failed&&clip.readyState>0)clip.currentTime=0;
- result=null;recipe=blank();creamMs=amount=selected=mix=mixTurns=pipeMs=freeze=0;
+ recipe=blank();creamMs=amount=selected=mix=mixTurns=pipeMs=freeze=0;
  show('mix');syncMusic();sound('tap');$('hold').focus({preventScroll:true})
 }
 function draw(time){
  let dish=recipe;
  if(pending&&pending.loc)dish={...recipe,tops:recipe.tops.concat(pending.loc)};
- paint(time,phase,{recipe:dish,yaw,result,g:amount,mix,turns:mixTurns,
+ paint(time,phase,{recipe:dish,yaw,g:amount,mix,turns:mixTurns,
   rest:owner!=null?0:lowMotion.matches?1:M.clamp((time-releasedAt)/230),
   pointer:cursor?.direct?{x:cursor.x,y:cursor.y}:null,stirring:owner!=null,running:heating||owner!=null,age:Math.max(0,time-end)*.001});
 }
@@ -413,6 +419,7 @@ function interrupt(){
 }
 addEventListener('blur',interrupt);addEventListener('pagehide',interrupt);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+$('share').onclick=()=>{stopClip();sound('tap')};
 $('again').onclick=retry;
 $('sound').onclick=()=>{muted=!muted;save('sfx',muted?'off':'on');audioUI();sound('pop')};
 $('music').onclick=()=>{music=!music;syncMusic();audioUI()};

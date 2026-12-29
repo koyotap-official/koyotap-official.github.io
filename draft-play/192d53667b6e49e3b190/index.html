@@ -10,7 +10,7 @@
 <link rel="preload" as="image" href="bench.webp" media="(min-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="bench-tall.webp" media="(max-aspect-ratio: 4/5)">
 <link rel="preload" as="image" href="oven.webp">
-<link rel="stylesheet" href="puff.css?v=10">
+<link rel="stylesheet" href="puff.css?v=11">
 <script defer src="model.js?v=10"></script>
 <script defer src="three.min.js?v=7"></script>
 <script defer src="mixing.js?v=7"></script>
@@ -18,8 +18,8 @@
 <script defer src="garnish.js?v=7"></script>
 <script defer src="piped.js?v=9"></script>
 <script defer src="swirl.js?v=9"></script>
-<script defer src="paint.js?v=10"></script>
-<script defer src="game.js?v=10"></script>
+<script defer src="paint.js?v=11"></script>
+<script defer src="game.js?v=11"></script>
 </head>
 <body data-phase="mix">
 <main>
@@ -39,12 +39,10 @@
   </details>
 </header>
 <section id="head" role="status" aria-live="polite" hidden>
-<h1 id="title"></h1>
 <p id="hint"></p>
 </section>
 <div id="dock">
 <section id="actions">
-<strong id="goal" hidden><span id="target">目標</span> 50g</strong>
 <div id="decor" hidden>
  <button id="top0"><span class="art berry"></span><span id="flavor0"></span></button><button id="top1"><span class="art bar"></span><span id="flavor1"></span></button><button id="top2"><span class="art leaf"></span><span id="flavor2"></span></button>
  <button id="undo">↶</button>
@@ -65,7 +63,10 @@
   <a id="offer" href="https://www.beardpapa.jp/lineup/159/" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer"><span id="product">パイシュークリーム</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
  </div>
 </section>
-<button class="red" id="again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span id="repeat">最初から</span></button>
+<div id="resultActions" hidden>
+ <a id="share" hidden target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" aria-label="Xに共有"><span class="xmark" aria-hidden="true">𝕏</span><span id="shareLabel">に共有</span></a>
+ <button class="red" id="again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg><span id="repeat">もう一度</span></button>
+</div>
 </div>
 </main>
 </body></html>

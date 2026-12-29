@@ -7,18 +7,18 @@ function pastryArt(canvas,lowMotion){
  // Camera and pointer events share a square 1000-unit coordinate system.
  // Its projected bounds may extend past the screen for the bowl close-up.
  let viewport,dirty=true;
- const dock=document.getElementById('dock'),head=document.getElementById('head');
+ const dock=document.getElementById('dock');
  const resize=()=>{dirty=true};
  if(typeof ResizeObserver!=='undefined'){
   const ro=new ResizeObserver(resize);
-  for(const el of [canvas,dock,head])if(el)ro.observe(el)
+  for(const el of [canvas,dock])if(el)ro.observe(el)
  }
  window.addEventListener('resize',resize);
  function fit(phase,custom){
   const view=canvas.getBoundingClientRect(),W=view.width,H=view.height;
   if(W<1||H<1)return;
   const ctrl=dock.getBoundingClientRect(),wide=W/H>=1.2,result=phase==='result';
-  const top=result?head.getBoundingClientRect().bottom-view.top+4:0;
+  const top=result?Math.min(22,H*.025):0;
   const right=wide?ctrl.left-view.left-8:W;
   const base=wide?H:ctrl.top-view.top-8;
   const room=Math.max(120,base-top);
@@ -33,7 +33,7 @@ function pastryArt(canvas,lowMotion){
    side=Math.min(right*(custom?1.06:1.21),room*(custom?1.2:1.49));
    cy=Math.min(H*.69-side*.223,base-side*.353);
   }else if(result){
-   side=Math.min(right*(custom?1.055:1.16),room*(custom?1.025:1.105));
+   side=Math.min(right*(custom?1.085:1.16),room*(custom?1.045:1.105));
    cy=top+room*.5+.034*side;
   }else{
    side=Math.min(right*(custom?1.055:1.187),room*(custom?1:1.105));cy=room*.51+side*.04;
