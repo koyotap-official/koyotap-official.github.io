@@ -155,9 +155,9 @@ body[data-phase=result] #resultActions>*{box-shadow:inset 0 1px 2px #fff8,0 3px 
 }
 #stage{cursor:grab}
 #stage:active{cursor:grabbing}
-#turns{display:flex;align-items:center;gap:.5em;font-weight:900;font-size:clamp(15px,2.4dvh,23px);color:#432007;letter-spacing:.03em;text-shadow:0 1px 4px #fffbda,0 0 9px #fff7df}
-#turns:before,#turns:after{content:'';width:.58em;height:.58em;border-right:.18em solid currentColor;border-top:.18em solid currentColor;transform:rotate(45deg)}
-#turns:before{transform:rotate(-135deg)}
+#tossHint{display:flex;align-items:center;gap:.5em;font-weight:900;font-size:clamp(15px,2.4dvh,23px);color:#432007;letter-spacing:.03em;text-shadow:0 1px 4px #fffbda,0 0 9px #fff7df}
+#tossHint:before,#tossHint:after{content:'';width:.58em;height:.58em;border-right:.18em solid currentColor;border-top:.18em solid currentColor;transform:rotate(45deg)}
+#tossHint:before{transform:rotate(-135deg)}
 #burst{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #award[data-kind=pile] #ribbon img{filter:hue-rotate(300deg)}
 #settings{pointer-events:auto}
@@ -165,4 +165,4 @@ body[data-phase=result] #resultActions>*{box-shadow:inset 0 1px 2px #fff8,0 3px 
 @media(min-aspect-ratio:6/5){#dock{max-width:25vw}body[data-phase=result] #dock{right:max(var(--right),5vw);max-width:min(40vw,calc((100dvh - 145px)*1.77))}}
 @media(max-height:410px) and (min-aspect-ratio:6/5){#award{width:clamp(164px,48dvh,214px)}body[data-phase=result] #dock{width:min(40vw,calc((100dvh - 144px)*1.77))} #resultActions>*{min-height:39px;font-size:14px}}
 @media(max-aspect-ratio:119/100) and (max-height:660px){body[data-phase=result] #dock{max-width:min(90vw,46dvh)}#award{width:min(80vw,40dvh)}}
-@media(prefers-reduced-motion:no-preference){#turns{animation:reveal .18s ease-out}#turns:after{animation:breathe .9s ease-in-out infinite alternate}#turns:before{animation:breathe2 .9s ease-in-out infinite alternate}@keyframes breathe{to{translate:.3em 0}}@keyframes breathe2{to{translate:-.3em 0}}}
+@media(prefers-reduced-motion:no-preference){#tossHint{animation:reveal .18s ease-out}#tossHint:after{animation:breathe .9s ease-in-out infinite alternate}#tossHint:before{animation:breathe2 .9s ease-in-out infinite alternate}@keyframes breathe{to{translate:.3em 0}}@keyframes breathe2{to{translate:-.3em 0}}}

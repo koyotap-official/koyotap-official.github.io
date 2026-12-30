@@ -60,9 +60,11 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
  }
  // Sample a continuous surface over every clipped polygon. The same UVs and
  // cut boundaries carry from the stack on the board to the tossed pieces.
- function patch(poly,layer,serving){
-   const {c,r}=R.stats(poly),verts=[],uvs=[],colors=[],faces=[];
-   const steps=serving?M.clamp(Math.ceil(r*18),3,11):M.clamp(Math.ceil(r*31),4,33);
+ function patch(poly,layer,serving,data,offsetX=0,offsetZ=0){
+   const {c,r,a}=R.stats(poly),{verts,uvs,colors,faces}=data;
+   const resolution=min(r,1.18*sqrt(a));
+   const steps=serving?M.clamp(Math.ceil(resolution*18),1,11):M.clamp(Math.ceil(resolution*31),1,33);
+   const press=poly.press||0,chop=press/(press+8),flutter=sin(press*2.27);
    const phase=layer*2.7,scale=serving?min(1.08,.836/r):1;
    function vertex(x,z){
      const p=x*31+z*6+phase,t=z*19-x*4+phase;
@@ -73,8 +75,11 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
      let u=x-c.x,v=z-c.z;
      const gap=serving?1:.97;
      let X=(u*gap+.016*rim*sin(t))*scale,Z=(v*gap+.019*rim*cos(p))*scale;
+     // Repeated contact ruffles even the smallest pieces at the blade.
+     X+=offsetX+(poly.dx||0)+chop*.007*sin(69*z+press);
+     Z+=offsetZ+(poly.dz||0)+chop*.008*cos(71*x+press);
      const lift=serving?.051*(u*u+v*v)/(r*r+.002)+.017*sin(u*14+v*13)+.068*(x*x+z*z):0;
-     verts.push(X,y+lift,Z);
+     verts.push(X,y+lift+.015*flutter+.012*chop*sin(x*57+z*51),Z);
      const xoff=layer===1?0:.5, yoff=layer===2||layer===0?.5:0;
      uvs.push(xoff+.016+.468*(x+.92)/1.84,yoff+.016+.468*(.7-z)/1.4);
      const col=(.89+.043*crinkle+.04*cos(t))*(serving?1:.93+.03*layer);
@@ -94,30 +99,47 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
        prev=base
      }
    }
+ }
+ const batch=()=>({verts:[],uvs:[],colors:[],faces:[]});
+ function geometry({verts,uvs,colors,faces}){
    const g=new T.BufferGeometry();
    for(const [name,data,dim] of [['position',verts,3],['uv',uvs,2],['color',colors,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,dim));
    g.setIndex(faces);g.computeVertexNormals();return g
  }
  function boardLeaves(pieces){
    for(const o of [...greens.children]){o.geometry.dispose();greens.remove(o)}
-   for(const poly of pieces){
-     const {c}=R.stats(poly);
-     for(let i=0;i<3;i++){
-       const leaf=make(patch(poly,i,false),material,greens);
-       const slip=pieces.length===1?1:1.083;
-       leaf.position.set(c.x*slip,.182+i*.060,c.z*slip);
-       if(pieces.length===1){leaf.position.z+=(1-i)*.037;leaf.rotation.y=(i-1)*.062}
+   // A single draw per layer even with hundreds of cut edges.
+   for(let i=0;i<3;i++){
+     const data=batch();
+     for(const poly of pieces){
+       const {c}=R.stats(poly),slip=pieces.length===1?1:1.083;
+       patch(poly,i,false,data,c.x*slip,c.z*slip)
      }
+     const leaf=make(geometry(data),material,greens);
+     leaf.position.set(0,.182+i*.060,0);
+     if(pieces.length===1){leaf.position.z+=(1-i)*.037;leaf.rotation.y=(i-1)*.062}
    }
  }
  function transfer(pieces){
-   // Pack the cut leaves into the same small bowl. Position each upper layer
-   // by the original centroid; large sections curl closer to the center.
+   // Keep every cut edge. Tiny neighbours can travel as a loose clump.
+   const groups=new Map();
+   for(const poly of pieces){
+     const {c,r,a}=R.stats(poly);
+     const key=a<.036?Math.round(c.x*4)+32*Math.round(c.z*4):poly;
+     let g=groups.get(key);
+     if(!g){g={parts:[],x:0,z:0,mass:0};groups.set(key,g)}
+     g.parts.push({poly,c,r});g.mass+=a;g.x+=a*c.x;g.z+=a*c.z
+   }
    let i=0;
-   for(let layer=0;layer<3;layer++)for(const poly of pieces){
-     const {c,r}=R.stats(poly),a=Math.atan2(c.z*1.23,c.x)+layer*2.24;
-     const radius=min(hypot(c.x,c.z*1.24)*.97,max(.328,.93-min(r,.82)*.84));
-     const o=make(patch(poly,layer,true),material,bowl);
+   for(let layer=0;layer<3;layer++)for(const g of groups.values()){
+     const x=g.x/g.mass,z=g.z/g.mass,a=Math.atan2(z*1.23,x)+layer*2.24,data=batch();
+     let r=0;
+     for(const item of g.parts){
+       const dx=item.c.x-x,dz=item.c.z-z;
+       r=max(r,item.r+hypot(dx,dz));patch(item.poly,layer,true,data,dx,dz)
+     }
+     const radius=min(hypot(x,z*1.24)*.97,max(.328,.93-min(r,.82)*.84));
+     const o=make(geometry(data),material,bowl);
      const h=.207+layer*.127+.058*(1-radius)+sin(i*1.62)*.020;
      leaves.push({o,a,r:radius,h,yaw:-layer*2.24+sin(i*4.12)*.31,pitch:.18*sin(i*2.31),roll:.20*cos(i*1.87),phase:i*2.17,layer});
      i++
@@ -144,7 +166,7 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
    for(const l of leaves){l.o.geometry.dispose();bowl.remove(l.o)}
    leaves.length=0;dish.visible=false;prep.visible=true;
    boardLeaves(r.pieces);bladeAt({x:.11,z:0},0,true);
-   oil.count=seedMesh.count=0;trail.visible=false;seeds.visible=bottle.visible=stream.visible=false
+   coating=[];oil.count=seedMesh.count=0;trail.visible=false;seeds.visible=bottle.visible=stream.visible=false
  }
  // The amber glass bottle pours along +Y in local space, rotated toward the dish.
  const bottle=group(),gold=glaze(0xef980f,70,0xffdea0),syrup=glaze(0xa74004,62,0xffbb59),cream=glaze(0xffe5a4),ink=glaze(0x391b0a);
@@ -165,11 +187,22 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
  const droplets=glaze(0xe99605,80,0x674416,{transparent:true,opacity:.50,depthWrite:false});
  // A continuous wet line follows the varying surface under each stroke.
  // A discrete dab stays separate from the preceding stroke.
- const wet=new T.BufferGeometry(),vertices=new T.Float32BufferAttribute(new Float32Array(256*3*3),3);
+ const wet=new T.BufferGeometry(),vertices=new T.Float32BufferAttribute(new Float32Array(2*R.trailBatch*3*3),3);
  wet.setAttribute('position',vertices);
+ const connections=new T.BufferAttribute(new Uint16Array(2*R.trailBatch*12),1);
+ wet.setIndex(connections);
  const trail=make(wet,glaze(0xf4a515,65,0xc49c50,{transparent:true,opacity:.68,depthWrite:false,side:T.DoubleSide}),bowl,false);
  trail.frustumCulled=false;trail.renderOrder=2;trail.visible=false;
- const oil=new T.InstancedMesh(new T.SphereGeometry(1,10,7),droplets,256),anim=new T.Object3D();
+ function reserve(mesh,count){
+   if(count<=mesh.instanceMatrix.count)return mesh;
+   let size=mesh.instanceMatrix.count;
+   while(size<count)size*=2;
+   const grown=new T.InstancedMesh(mesh.geometry,mesh.material,size);
+   grown.count=0;grown.frustumCulled=false;grown.castShadow=mesh.castShadow;grown.renderOrder=mesh.renderOrder;
+   bowl.remove(mesh);mesh.dispose();bowl.add(grown);return grown
+ }
+ let oil=new T.InstancedMesh(new T.SphereGeometry(1,10,7),droplets,128);
+ const anim=new T.Object3D();
  oil.frustumCulled=false;oil.renderOrder=2;bowl.add(oil);
  function pour(p,active){
    bottle.visible=true;
@@ -180,7 +213,8 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
    stream.position.set(p.x,(y+1.28)*.5,p.z);stream.scale.y=1.28-y
  }
  function outline(r){
-   const points=r.oil,indices=[];
+   const points=r.oil,indices=connections.array;
+   let n=0;
    for(let i=0;i<points.length;i++){
      const q=points[i],a=q.first?q:points[i-1],b=points[i+1]?.first?null:points[i+1];
      const tx=(b||q).x-a.x,tz=(b||q).z-a.z,len=hypot(tx,tz)||1;
@@ -191,27 +225,33 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
        vertices.setXYZ(i*3+1+j,x,max(base,topAt(x,z))+.007+(j===0?.011:0),z)
      }
      if(!q.first)for(let j=0;j<=1;j++){
-       const t=3*i+j;indices.push(t-3,t,t+1,t+1,t-2,t-3)
+       const t=3*i+j;indices.set([t-3,t,t+1,t+1,t-2,t-3],n);n+=6
      }
    }
-   vertices.needsUpdate=true;wet.setIndex(indices);wet.computeVertexNormals();trail.visible=indices.length>0
+   indices.fill(0,n);connections.needsUpdate=true;vertices.needsUpdate=true;
+   wet.setDrawRange(0,n);wet.computeVertexNormals();trail.visible=n>0
  }
+ // Thin wet trails settle into wider pools. Older oil keeps its location
+ // and volume and still travels with the greens, including on late tosses.
+ let coating=[];
  function oilTrace(r){
-   for(let i=oil.count;i<r.oil.length;i++){
-     const o=r.oil[i];
+   coating=[...r.pools.values(),...r.oil];
+   oil=reserve(oil,coating.length);
+   for(let i=0;i<coating.length;i++){
+     const o=coating[i],depth=o.count?Math.log2(o.count+1):0;
      anim.rotation.set(0,i*.9,0);
-     const w=o.first?.033:.022;anim.scale.set(w+.007*cos(i),.008,w+.005*sin(i*.5));
+     const w=o.count?.031+.014*depth/(depth+2):o.first?.033:.022;
+     anim.scale.set(w+.006*cos(i),.008+.024*depth/(depth+6),w+.004*sin(i*.5));
      anim.position.set(o.x,topAt(o.x,o.z)+.012,o.z);
      anim.updateMatrix();oil.setMatrixAt(i,anim.matrix)
    }
-   oil.count=r.oil.length;oil.instanceMatrix.needsUpdate=true;outline(r)
+   oil.count=coating.length;oil.instanceMatrix.needsUpdate=true;outline(r)
  }
- // During mixing each drop is carried on a leaf rather than hanging in the air.
  const inverse=new T.Matrix4(),aMatrix=new T.Matrix4(),temp=new V();
- function bindOil(r){
+ function bindOil(){
    for(const l of leaves)l.o.updateMatrix();
-   for(let i=0;i<r.oil.length;i++){
-     let o=r.oil[i];oil.getMatrixAt(i,aMatrix);temp.setFromMatrixPosition(aMatrix);
+   for(let i=0;i<coating.length;i++){
+     const o=coating[i];oil.getMatrixAt(i,aMatrix);temp.setFromMatrixPosition(aMatrix);
      let best=Infinity;
      for(const {o:mesh} of leaves){
        const d=mesh.position.distanceToSquared(temp)+.6*abs(mesh.position.y-temp.y);
@@ -222,8 +262,8 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
  }
  function carryOil(r,t,turn){
    for(const l of leaves)l.o.updateMatrix();
-   for(let i=0;i<r.oil.length;i++){
-     const o=r.oil[i];aMatrix.multiplyMatrices(o.mesh.matrix,o.relative);
+   for(let i=0;i<coating.length;i++){
+     const o=coating[i];aMatrix.multiplyMatrices(o.mesh.matrix,o.relative);
      if(t===1){
        temp.setFromMatrixPosition(aMatrix);
        const v=M.circle(temp.x,temp.z,.84);
@@ -232,7 +272,7 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
      }
      oil.setMatrixAt(i,aMatrix)
    }
-   trail.visible=false;droplets.opacity=.51-.061*(turn-1+t);oil.instanceMatrix.needsUpdate=true
+   trail.visible=false;droplets.opacity=.27+.24*Math.exp(-.28*(turn-1+t));oil.instanceMatrix.needsUpdate=true
  }
  const seeds=group(),head=group(seeds),bamboo=glaze(0xae632f,29,0x4d3021,{side:T.DoubleSide});
  const spoonGeo=new T.LatheGeometry([[0,-.05],[.08,-.039],[.119,-.009],[.137,.024],[.137,.037],[.125,.039],[.112,.011],[.083,-.01],[0,-.028]].map(v=>new T.Vector2(...v)),36);
@@ -240,13 +280,13 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
  const stem=make(new T.CylinderGeometry(.057,.026,1.49,18),bamboo,head);
  stem.rotation.x=-PI/2+.148;stem.scale.z=.38;stem.position.set(0,.13,-.91);
  const seedShape=new T.SphereGeometry(1,10,6),seedGold=glaze(0xffcf7b,29,0x5c3b0b);
- const seedMesh=new T.InstancedMesh(seedShape,seedGold,195),heap=new T.InstancedMesh(seedShape,seedGold,78);
+ let seedMesh=new T.InstancedMesh(seedShape,seedGold,128);
+ const heap=new T.InstancedMesh(seedShape,seedGold,78);
  seedMesh.frustumCulled=heap.frustumCulled=false;seedMesh.castShadow=true;
  bowl.add(seedMesh);head.add(heap);head.rotation.y=-.85;
- for(let i=0;i<195;i++){
-   const color=new T.Color(i%3?0xfff4db:0xdcb071);
-   seedMesh.setColorAt(i,color);
-   if(i>=78)continue;
+ const toasted=new T.Color(0xdcb071),pale=new T.Color(0xfff4db);
+ for(let i=0;i<78;i++){
+   const color=i%3?pale:toasted;
    const a=i*2.4,d=sqrt(i/78);
    anim.position.set(.104*d*cos(a),.073-.043*d*d+.005*sin(i),.146*d*sin(a));
    anim.scale.set(.011,.009,.022);anim.rotation.set(sin(i)*.48,i*.87,0);anim.updateMatrix();
@@ -258,25 +298,41 @@ function makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,l
  }
  function rain(r,time){
    let moving=false,index=0;
+   seedMesh=reserve(seedMesh,r.piles.size+r.seeds.length);
+   function put(angle){
+     anim.updateMatrix();seedMesh.setMatrixAt(index,anim.matrix);
+     seedMesh.setColorAt(index,sin(angle)>.49?toasted:pale);index++
+   }
+   const height=n=>.22*(1-Math.exp(-.065*(n-1)));
+   for(const s of r.piles.values()){
+     const rise=height(s.count),fat=rise*.018;
+     anim.position.set(s.x,topAt(s.x,s.z)+.012+rise*.5,s.z);
+     anim.scale.set(.013+fat,.01+rise*.5,.024+fat);
+     anim.rotation.set(.09*sin(s.angle),s.angle,.08*cos(s.angle));put(s.angle)
+   }
    for(let i=0;i<r.seeds.length;i++){
      const s=r.seeds[i],t=M.clamp((time-s.start)/336);
      if(t<1)moving=true;
      if(!t)continue;
      const start=s.from,travel=Math.min(1,t*1.25);
-     s.y??=topAt(s.x,s.z)+.014+.003*cos(i);
+     const pile=r.piles.get(R.seedKey(s));
+     const floor=topAt(s.x,s.z)+.014+.003*cos(s.angle)+(pile?height(pile.count)+.014:0);
+     s.y=floor;
      const y=t<.79?1.163+(s.y-1.163)*(t/.79)**2:s.y+sin((t-.79)/.21*PI)*.038;
      anim.position.set(start.x+(s.x-start.x)*travel,y,start.z+(s.z-start.z)*travel);
      anim.scale.set(.013,.009,.024);
      anim.rotation.set((1-t)*6.28+.2*sin(i*18),s.angle,.12*cos(i));
-     anim.updateMatrix();seedMesh.setMatrixAt(index++,anim.matrix)
+     put(s.angle)
    }
-   seedMesh.count=index;seedMesh.instanceMatrix.needsUpdate=true;return moving
+   seedMesh.count=index;seedMesh.instanceMatrix.needsUpdate=true;
+   if(seedMesh.instanceColor)seedMesh.instanceColor.needsUpdate=true;
+   return moving
  }
  function mode(phase,r){
    prep.visible=phase==='cut';dish.visible=!prep.visible;
    if(phase==='place'){transfer(r.pieces);droplets.opacity=.5}
    bottle.visible=phase==='oil';stream.visible=false;seeds.visible=phase==='seed';
-   if(phase==='toss')bindOil(r)
+   if(phase==='toss')bindOil()
  }
  return {stretch,boardPoint,bladeAt,boardLeaves,reset,pour,oilTrace,carryOil,spoonAt,rain,mode}
 }

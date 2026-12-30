@@ -85,7 +85,7 @@ function makeBowl(canvas,invalidate){
      const a=l.a+turn*(l.layer===1?-.19:.12)+sin(l.phase+turn*.7)*.07;
      const dx=move?.x||0,dz=move?.z||0,r=l.r*(1-flight*.29);
      l.o.position.set(r*cos(a)+flight*dx*.19,l.h+flight,r*sin(a)+flight*dz*.19);
-     l.o.rotation.set(l.pitch+flight*(dz*2.1+sin(i)*2),l.yaw+turn*(.13+.27*sin(i))+flight*sin(i*3),l.roll+flight*(cos(i*12)-dx*2.8),'YXZ')
+     l.o.rotation.set(l.pitch+flight*(dz*2.1+sin(i)*2),l.yaw-(a-l.a-.07*sin(l.phase))+.22*sin(turn*(.9+.5*sin(i)))+flight*sin(i*3),l.roll+flight*(cos(i*12)-dx*2.8),'YXZ')
    }
  }
  // Vermilion lacquer chopsticks. Tips separate as the bundle leaves them.

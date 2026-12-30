@@ -31,10 +31,13 @@ const Recipe=(()=>{
    return {angle,x,z,nx:dz/d,nz:-dx/d}
  }
  function slice(pieces,cut){
-   if(pieces.length>=36)return pieces;
    const signed=p=>(p.x-cut.x)*cut.nx+(p.z-cut.z)*cut.nz;
-   const next=[];let added=0;
+   const next=[];let touched=false;
    for(const p of pieces){
+     let lo=Infinity,hi=-Infinity;
+     for(const v of p){const d=signed(v);lo=min(lo,d);hi=max(hi,d)}
+     if(lo>.008||hi<-.008){next.push(p);continue}
+     touched=true;
      const l=[],r=[];
      for(let i=0;i<p.length;i++){
        let a=p[i],b=p[(i+1)%p.length],da=signed(a),db=signed(b);
@@ -45,9 +48,18 @@ const Recipe=(()=>{
          l.push(v);r.push(v)
        }
      }
-     if(min(area(l),area(r))>.009&&pieces.length+added<36){next.push(l,r);added++}else next.push(p)
+     // Once a fleck is only a few pixels across, mince and displace it
+     // locally instead of producing degenerate GPU triangles.
+     if(min(area(l),area(r))>.00053&&min(-lo,hi)>.0026){
+       for(const part of [l,r]){part.press=p.press||0;next.push(part)}
+     }else{
+       const part=p.slice(),beat=(p.press||0)+1;
+       const side=lo+hi<0?-1:1,k=side*(.014+.009*sin(beat*2.4+lo));
+       part.press=beat;part.dx=k*cut.nx+.008*cos(beat);part.dz=k*cut.nz+.008*sin(beat);
+       next.push(part)
+     }
    }
-   return added?next:pieces
+   return touched?next:pieces
  }
  function cutQuality(pieces){
    let q=0;
@@ -58,56 +70,80 @@ const Recipe=(()=>{
    }
    return clamp(q/total*1.10)
  }
- const fresh=()=>({pieces:[leaf()],oil:[],seeds:[],cuts:0,burst:0});
- // Droplets are laid at a fixed arc length. A second pass on the same spot
- // builds up locally. New strokes start at their own point.
+ // Keep precise coverage at the tasting points, even after consolidating
+ // old marks. Recent marks remain individual for gestures and animation.
+ const samples=Array.from({length:43},(_,i)=>{
+   const a=i*2.39996,r=.77*sqrt(i/42);return {x:cos(a)*r,z:sin(a)*r}
+ });
+ const fresh=()=>({pieces:[leaf()],oil:[],seeds:[],cuts:0,burst:0,drops:0,
+   pools:new Map(),piles:new Map(),coating:new Float64Array(samples.length),garnish:new Float64Array(samples.length)});
+ function addDose(total,p,width){
+   for(let i=0;i<samples.length;i++){
+     const q=samples[i],d=(p.x-q.x)**2+(p.z-q.z)**2;
+     if(width!==.026||d<.14)total[i]+=exp(-d/width)
+   }
+ }
+ const cell=(p,spacing)=>Math.round(p.x/spacing)+128*Math.round(p.z/spacing);
+ const seedKey=p=>cell(p,.034),oilKey=p=>cell(p,.049);
+ function consolidate(marks,bins,keyFor,n){
+   for(const point of marks.splice(0,n)){
+     const key=keyFor(point);
+     const old=bins.get(key);
+     if(!old){bins.set(key,{x:point.x,z:point.z,count:1,angle:point.angle});continue}
+     old.count++;
+     old.x+=(point.x-old.x)/old.count;
+     old.z+=(point.z-old.z)/old.count
+   }
+ }
+ const trailBatch=240;
  function drizzle(r,a,b){
-   if(!b||r.oil.length>=256)return;
+   if(!b)return;
    const prev=a||b,d=hypot(prev.x-b.x,prev.z-b.z);
    if(a&&d<.042)return;
    const n=max(1,Math.ceil(d/.056));
-   for(let j=1;j<=n&&r.oil.length<256;j++){
-     r.oil.push({first:!a&&j===1,x:prev.x+(b.x-prev.x)*j/n,z:prev.z+(b.z-prev.z)*j/n})
+   for(let j=1;j<=n;j++){
+     const p={first:!a&&j===1,x:prev.x+(b.x-prev.x)*j/n,z:prev.z+(b.z-prev.z)*j/n};
+     r.oil.push(p);r.drops++;addDose(r.coating,p,.026);
+     if(r.oil.length>2*trailBatch){
+       consolidate(r.oil,r.pools,oilKey,trailBatch);
+       r.oil[0].first=true
+     }
    }
    return b
  }
  function oilAt(r,x,z){
    let sum=0;
-   for(const o of r.oil){
-     const distance=(x-o.x)**2+(z-o.z)**2;
-     if(distance<.14)sum+=exp(-distance/.026)
+   function add(o){
+     const d=(x-o.x)**2+(z-o.z)**2;
+     if(d<.14)sum+=(o.count||1)*exp(-d/.026)
    }
+   for(const o of r.pools.values())add(o);
+   for(const o of r.oil)add(o);
    return sum
  }
- const samples=Array.from({length:43},(_,i)=>{
-   const a=i*2.39996,r=.77*sqrt(i/42);return {x:cos(a)*r,z:sin(a)*r}
- });
- function oilQuality(r){
+ function quality(dose,full,weight,excess){
    let hits=0;
-   for(const p of samples)hits+=min(1,oilAt(r,p.x,p.z)/1.9);
-   return clamp(hits/samples.length*1.32)*clamp(1-max(0,r.oil.length-112)/135)
+   for(const value of dose)hits+=min(1,value/full);
+   return clamp(hits/dose.length*weight)/(1+excess+excess*excess)
+ }
+ function oilQuality(r){
+   return quality(r.coating,1.9,1.32,max(0,r.drops-112)/135)
  }
  function sweep(t,reduced=false){
    return {x:reduced?0:.65*sin(t*2.36),z:0}
  }
  function sprinkle(r,p,time){
-   const count=min(13,195-r.seeds.length);
-   if(count<=0)return;
-   const batch=r.burst++;
+   const count=13,batch=r.burst++;
    for(let i=0;i<count;i++){
      const a=(i+batch*2.3)*2.39996,rad=.216*sqrt(i/count);
-     let dest=M.circle(p.x+rad*cos(a),p.z+rad*sin(a),.83);
-     r.seeds.push({...dest,start:time+i*7,from:p,angle:a})
+     const dest=M.circle(p.x+rad*cos(a),p.z+rad*sin(a),.83);
+     r.seeds.push({...dest,start:time+i*7,from:p,angle:a});
+     addDose(r.garnish,dest,.024)
    }
+   if(r.seeds.length>40*count)consolidate(r.seeds,r.piles,seedKey,20*count)
  }
  function seedQuality(r){
-   let hits=0;
-   for(const p of samples){
-     let grams=0;
-     for(const s of r.seeds)grams+=exp(-((s.x-p.x)**2+(s.z-p.z)**2)/.024);
-     hits+=min(1,grams/2.34)
-   }
-   return clamp(hits/samples.length*1.45)*clamp(1-max(0,r.seeds.length-105)/122)
+   return quality(r.garnish,2.34,1.45,max(0,r.burst*13-105)/122)
  }
  function toss(r,strips,move,turn){
    const cut=cutQuality(r.pieces),coat=oilQuality(r);
@@ -126,6 +162,6 @@ const Recipe=(()=>{
    const kind=score>=92?'legend':score>=77?'master':even<39?'pile':score>=53?'fresh':'rookie';
    return {score,kind,parts}
  }
- return {fresh,blade,slice,area,stats,cutQuality,drizzle,oilQuality,sweep,sprinkle,seedQuality,toss,judge}
+ return {fresh,trailBatch,seedKey,blade,slice,area,stats,cutQuality,drizzle,oilQuality,sweep,sprinkle,seedQuality,toss,judge}
 })();
 if(typeof module!=='undefined')module.exports=Recipe;

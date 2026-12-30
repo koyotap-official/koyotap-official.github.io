@@ -49,6 +49,7 @@
    }
  }
  function silent(){endFlow();for(const v of voices)v.stop();voices.clear()}
+ let queuedMove=null;
  let art,view,phase='cut',origin={x:0,z:.095},strips=null,turn=0,flight=null,pointer=null;
  let award=null,started=0,yaw=0,manual=false,videoFailed=false,played=false,won=false,fault=false;
  let frameId=0,resizeNeeded=true;
@@ -58,7 +59,7 @@
    cut:['タップで縦切り。なぞるとその向きに切れます','Tap to slice or drag along a cut','탭해서 썰거나 원하는 방향으로 그어요'],
    place:['好きな場所で指を離して塩こんぶを置く','Drag and release to drop the kombu','원하는 곳에 다시마를 놓아요'],
    oil:['葉をなぞってごま油を回しかける','Trace over the leaves to drizzle sesame oil','잎 위를 따라 참기름을 둘러요'],
-   toss:['器を3回振って、塩こんぶをまんべんなく広げる','Swipe three times to coat the leaves evenly','그릇을 세 번 밀어 다시마를 고루 섞어요'],
+   toss:['器を振って、塩こんぶをまんべんなく広げる','Swipe to toss the salad evenly','그릇을 흔들어 다시마를 고루 섞어요'],
    seed:['さじに合わせてタップ。触れた位置の高さにごまを落とす','Tap in time with the spoon. Touch higher or lower to aim.','숟가락에 맞춰 원하는 높이를 탭해 깨를 뿌려요']
  };
  let recipe=R.fresh(),blade={x:.12,z:0,angle:.63},cutAt=-1e6,lastOil=-1e6,seedAt=-1e6;
@@ -66,11 +67,11 @@
  function canAdvance(){
    if(pointer||flight||fault)return false;
    switch(phase){
-     case 'cut':return recipe.pieces.length>1;
+     case 'cut':return recipe.cuts>0;
      case 'place':return !!strips;
-     case 'oil':return !!recipe.oil.length;
-     case 'toss':return turn===3;
-     case 'seed':return !!recipe.seeds.length;
+     case 'oil':return recipe.drops>0;
+     case 'toss':return turn>0;
+     case 'seed':return recipe.burst>0;
      default:return false;
    }
  }
@@ -93,13 +94,12 @@
  function ui(){
    const done=phase==='result',toss=phase==='toss';
    document.body.dataset.phase=phase;document.documentElement.lang=$('lang').value=lang;
-   document.title=tr('ひとつまみの達人','Three Good Tosses','한 꼬집의 달인')+' | KoyoTap';
+   document.title=tr('ひとつまみの達人','Kombu Toss','한 꼬집의 달인')+' | KoyoTap';
    $('actions').hidden=done||fault;
    $('award').hidden=$('resultActions').hidden=$('again').hidden=$('share').hidden=$('ad').hidden=!done;
    next.disabled=!canAdvance();
-   $('turns').hidden=!toss||turn>=3;
-   const left=3-turn;
-   txt('turns','あと'+left+'振り',left+(left===1?' toss left':' tosses left'),left+'번 더 흔들기');
+   $('tossHint').hidden=!toss||turn>0;
+   txt('tossHint','器を振る','Swipe to toss','그릇 흔들기');
    txt('nextLabel','次へ','Next','다음');
    label('sound','効果音','Sound','효과음');$('sound').setAttribute('aria-pressed',String(!muted));
    label('settingsBtn','設定','Settings','설정');
@@ -114,7 +114,7 @@
      txt('repeat','もう一度','Play again','다시 하기');txt('shareLabel','に共有','Share','공유');
      label('share','Xに共有','Share on X','X에 공유');
      let share=new URL('https://x.com/intent/tweet');
-     share.searchParams.set('text',tr('キャベツを切って、ごま油を回しかけて、3振りでこの仕上がり！','From chopping to tossing, my salted kombu salad!','세 번 흔들어 만든 양배추 무침!')+'\n'+full+'\n#KoyoTap');
+     share.searchParams.set('text',tr('キャベツを切って、ごま油を回しかけて、塩こんぶキャベツの完成！','From chopping to tossing, my salted kombu salad!','직접 만든 소금 다시마 양배추 무침!')+'\n'+full+'\n#KoyoTap');
      share.searchParams.set('url',location.origin+location.pathname);$('share').href=share.href;
      txt('concept','PRデモ','PR demo','광고 예시');txt('product','レシピを見る','Recipe (JP)','레시피 보기 (일본어)');
      label('offer','くらこんのレシピを見る','View recipe in Japanese','일본어 레시피 보기');
@@ -198,11 +198,14 @@
      const {time,force}=flight;
      const t=low.matches?1:M.clamp((now-time)/(force?650:420));
      if(!flight.sounded&&t>=(force?.035:.39)){
-       flight.sounded=true;cue('rustle'+turn,force?.49+.29*force.power:.48,force?.91+.14*force.power:1.13)
+       flight.sounded=true;cue('rustle'+(force?1+(turn-1)%3:0),force?.49+.29*force.power:.48,force?.91+.14*force.power:1.13)
      }
      art.move(t,turn,force,origin);
      if(force)art.prep.carryOil(recipe,t,turn);
-     if(t>=1){flight=null;ui()}else request()
+     if(t>=1){
+       flight=null;
+       if(queuedMove){const move=queuedMove;queuedMove=null;toss(move)}else ui()
+     }else request()
    }
    if(phase==='place'&&pointer)art.aim(origin);
    if(phase==='result'){
@@ -225,7 +228,8 @@
    strips=M.place(origin.x,origin.z);art.prepare(strips,0);flight={time:performance.now(),force:null};ui()
  }
  function toss(force){
-   if(!force||turn>=3||flight||phase!=='toss')return;
+   if(!force||phase!=='toss'){ui();return}
+   if(flight){queuedMove=force;return}
    strips=R.toss(recipe,strips,force,turn);turn++;art.prepare(strips,turn);flight={time:performance.now(),force};ui()
  }
  function cut(line){
@@ -251,7 +255,6 @@
    drizzle(M.circle(p.x,p.z,.82))
  }
  function seeds(point){
-   if(recipe.seeds.length>=195)return;
    const now=performance.now(),p=M.circle(point.x,point.z,.701);
    seedAt=now;seedAim=p.z;spoon=p;
    R.sprinkle(recipe,p,low.matches?now-500:now);cue('sprinkle',.69,1-(recipe.burst%4)*.036);
@@ -271,7 +274,7 @@
    origin=art.point(e.clientX,e.clientY);art.aim(origin);request()
  }
  stage.addEventListener('pointerdown',e=>{
-   if(pointer||!view||flight||fault||e.button!==0||phase==='toss'&&turn>=3)return;
+   if(pointer||!view||(flight&&phase!=='toss')||fault||e.button!==0)return;
    keyboard=false;
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,old:origin,startYaw:yaw,oldBlade:blade};
    stage.setPointerCapture(e.pointerId);
@@ -314,7 +317,7 @@
  for(const name of ['pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{if(pointer?.id===e.pointerId)stop()});
  stage.oncontextmenu=e=>e.preventDefault();
  stage.onkeydown=e=>{
-   if(!view||pointer||flight||fault)return;
+   if(!view||pointer||(flight&&phase!=='toss')||fault)return;
    const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},dir=dirs[e.key];
    if(!dir&&e.key!==' '&&e.key!=='Enter')return;
    e.preventDefault();unlock();if(e.repeat&&phase!=='result')return;
@@ -355,12 +358,12 @@
  $('again').onclick=()=>{
    if(phase!=='result')return;
    clip.pause();if(clip.readyState>0)clip.currentTime=0;
-   silent();pointer=flight=award=strips=null;phase='cut';turn=0;recipe=R.fresh();
+   silent();queuedMove=pointer=flight=award=strips=null;phase='cut';turn=0;recipe=R.fresh();
    blade={x:.12,z:0,angle:.63};cutAt=lastOil=seedAt=-1e6;keyboard=false;
    oilPoint={x:.24,z:-.16};origin={x:0,z:.095};yaw=0;
    art.reset();art.prep.reset(recipe);ui();stage.focus({preventScroll:true})
  };
- function suspend(){stop();silent();clip.pause();if(phase==='result'){played=true;won=true}}
+ function suspend(){queuedMove=null;stop();silent();clip.pause();if(phase==='result'){played=true;won=true}}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else request()});
  window.addEventListener('blur',suspend);
  window.addEventListener('pagehide',suspend);
