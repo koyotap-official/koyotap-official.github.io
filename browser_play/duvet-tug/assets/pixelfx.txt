@@ -1,0 +1,10 @@
+PixelFx Studio (/sfx/) Exported Audio — CC0 1.0 Universal (Public Domain)
+
+Every .wav file in this pack was synthesized client-side in PixelFx Studio (https://pixelfx.io/sfx/)
+from the CC0 1.0 Public Domain sound definitions originally authored in maximilianfeix/plinkfx.
+
+You may use, modify, remix, and distribute these audio files in commercial and
+non-commercial games, videos, apps, and hardware projects with ZERO attribution required.
+
+Full CC0 1.0 Legal Code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Synthesizer Engine: MIT License, Copyright (c) 2026 Maximilian Feix (https://github.com/maximilianfeix/plinkfx).
