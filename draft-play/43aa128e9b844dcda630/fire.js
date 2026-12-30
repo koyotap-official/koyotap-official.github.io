@@ -71,7 +71,7 @@ function makeGrill(canvas,wake){
  }
  const china=ph(0xfff6de,74,0x88847a),indigo=ph(0x162b43,35);
  // Ingredient slate and porcelain serving ware are separate groups. The split
- // layout is fixed when heating begins so a drag never moves its own target.
+ // layout is introduced on the first flip, after the player releases the cut.
  function makeTray(cooked,split){
    const t=group(scene),w=split?.925:1.982,h=split?1.162:1.016;
    const mat=cooked?china:black,lip=cooked?indigo:ph(0x754832,24),edge=cooked?.136:.062;
@@ -96,8 +96,8 @@ function makeGrill(canvas,wake){
  function trays(step,view){
    const split=!!view.split;
    for(let i=0;i<2;i++){
-     slates[i].visible=step===0&&i===0||step===1&&split&&i===1;
-     porcelain[i].visible=(step===1||step===2)&&i===Number(split);
+     slates[i].visible=(step===0||step===1&&view.rawOnly)&&i===0||step===1&&split&&i===1;
+     porcelain[i].visible=(step===1&&!view.rawOnly||step===2)&&i===Number(split);
      slates[i].position.set(view.tx-i*.521,0,view.tz);
      porcelain[i].position.set(view.tx+i*.521,0,view.tz)
    }
@@ -121,10 +121,19 @@ function makeGrill(canvas,wake){
    return {root,pivot,shade,...body}
  }
  const meatArt=Array.from({length:6},(_,i)=>meat(i));
- const tongs=group(scene);
+ const ray=new T.Raycaster(),cuts=meatArt.map(o=>o.cut);
+ function pick(x,y,v){
+   ray.setFromCamera(new T.Vector2(2*x/v.width-1,1-2*y/v.height),cam);
+   for(const hit of ray.intersectObjects(cuts,false)){
+     const id=cuts.indexOf(hit.object);
+     if(meatArt[id].root.visible&&hit.uv)return {id,g:{x:hit.uv.x,z:hit.uv.y}}
+   }
+   return null
+ }
+ const tongs=group(scene),arms=[];
  for(let sign of [-1,1]){
-   const arm=group(tongs,0,sign*.024,0);arm.rotation.z=sign*.044;
-   const shaft=mesh(arm,new T.BoxGeometry(1.24,.023,.066),steel,.73,.01,0);
+   const arm=group(tongs,0,sign*.024,0);arms.push({arm,sign});
+   mesh(arm,new T.BoxGeometry(1.24,.023,.066),steel,.73,.01,0);
    ball(arm,steel,.092,0,0,.166,.023,.061);
    for(let j=0;j<4;j++)ball(arm,steel,-.042,.001,(j-1.5)*.021,.03,.021,.017);
  }
@@ -282,39 +291,71 @@ function makeGrill(canvas,wake){
    grate.visible=step<2;dish.visible=!grate.visible;
    const glow=reduced?0:sin(.006*now)*.045+.017*sin(.0023*now);
    coalMat.color.setRGB(.96+glow,.86+glow,.83+glow);
-   let tongAt=null,anim=step===1;
+   let tongAt=null,anim=step===1&&list.some(b=>b.active);
    for(const b of list){
      const {root,pivot,shade,update}=meatArt[b.id];
      root.visible=b.active||step<3&&(step!==2||b.used);
      if(!root.visible)continue;
      const p=M.at(b,view);
      let x=p.x,z=p.z,y=b.active?b.y:0,a=p.a,lift=0,angle=b.turns*PI;
-     let size=p.scale||1,bend=0;
-     if(held?.b===b){
-       x=held.p.x;z=held.p.z;lift=.23;bend=reduced?0:.83;
-       size=1;angle+=reduced?0:.28*sin(b.id+1.3)
+     let size=p.scale||1,bend=0,sx=0,sz=0,settle=0,g={x:0,z:0};
+     const inHand=held?.b===b;
+     if(inHand){
+       const pose=M.holdPose(b,p,held.hand,held.p,now,reduced);
+       ({x,z,y,a,size,lift,bend,sx,sz,g}=pose);
+       anim=true
      }else if(b.flight&&!reduced){
-       const f=b.flight,u=M.clamp((now-f.t)/(f.flip?470:376)),t=u*u*(3-2*u);
+       const f=b.flight,u=M.clamp((now-f.t)/f.duration),t=u*u*(3-2*u);
        x+=(f.x-x)*(1-t);z+=(f.z-z)*(1-t);y+=(f.y-y)*(1-t);
        a+=(f.a-a)*(1-t);size+=(f.size-size)*(1-t);
        angle-=f.flip?(1-t)*PI:0;
-       bend=sin(PI*u);lift=bend*(f.flip?.283:.235);
+       g=f.g;
+       const arc=sin(PI*u);
+       if(f.drop){
+         const weight=1-u*u;
+         lift=f.lift*weight;
+         bend=f.bend*weight*(1-.18*u);
+         sx=f.sx*weight;sz=f.sz*weight
+       }else{
+         bend=arc*(f.flip?.46:1);
+         lift=arc*(f.flip?.394:.44)
+       }
        if(u===1)b.flight=null;else anim=true
      }
-     const base=update(b,bend,step===1&&b.active&&!lift?1:0,now);
+     const age=now-b.touchdown;
+     if(!inHand&&!reduced&&age>=0&&age<350){
+       settle=Math.exp(-age*.012)*sin(age*.041);anim=true
+     }
+     const hot=step===1&&M.landing(b,now)&&!inHand;
+     const base=update(b,bend,hot?1:0,now,g,sx,sz,settle);
      root.position.set(x,y+lift,z);root.rotation.y=-a;root.scale.setScalar(size);
      pivot.position.y=base;pivot.rotation.x=angle;
+     // Keep a soft shadow on the grate even when the slice is high above it.
      shade.position.y=(.006-lift)/size;
-     shade.scale.set(M.shrink(b),M.shrink(b),1);
-     shade.material.uniforms.alpha.value=max(0,.36-lift*1.64);
-     if(lift>.005)tongAt={x,y:y+lift+base*size-.048,z}
+     shade.position.x=.012+lift*.066;shade.position.z=.005+lift*.12;
+     const spread=M.shrink(b)*(1+lift*.34);
+     shade.scale.set(spread,spread,1);
+     shade.material.uniforms.alpha.value=.36/(1+lift*5);
+     if(inHand||(!held?.b&&lift>.004)){
+       const gx=g.x*size*M.shrink(b),gz=g.z*size*M.shrink(b);
+       tongAt={x:x+gx*cos(a)-gz*cos(angle)*sin(a),z:z+gx*sin(a)+gz*cos(angle)*cos(a),
+         y:y+lift+base*size-sin(angle)*gz,gap:M.radius(b)*size*(1-.18*bend),lean:sx}
+     }
    }
    if(!tongAt&&step===0&&!list.some(b=>b.active)){
      const a=M.tray(list[2],view);
-     tongAt={x:a.x+.065,z:a.z+.015,y:.086+(reduced?0:.026*sin(now*.004))};anim=true
+     tongAt={x:a.x+.065,z:a.z+.015,y:.169+(reduced?0:.026*sin(now*.004)),gap:.077,lean:0}
    }
    tongs.visible=!!tongAt&&step<3;
-   if(tongs.visible)tongs.position.set(tongAt.x+.058,tongAt.y+.092,tongAt.z);
+   if(tongs.visible){
+     const {x,y,z,gap,lean}=tongAt;
+     tongs.rotation.y=.52+lean*.28;tongs.rotation.z=.26+lean*.12;
+     tongs.position.set(x,y,z);
+     for(const {arm,sign} of arms){
+       arm.position.y=sign*(gap+.011);
+       arm.rotation.z=-sign*(gap+.005)*.78
+     }
+   }
    const p=aim.p,live=now-aim.when;
    const hint=step>=3&&step<=4&&aim.when===-Infinity;
    bottle.visible=step===3&&(hint||live<234);
@@ -330,5 +371,5 @@ function makeGrill(canvas,wake){
    gl.render(scene,cam);return anim||falling.length>0
  }
  function reset(){baked=false;glaze.drawRange.count=0;level.fill(0);wet.fill(0);scatter.clear();falling.length=0;for(const b of rings)b.reset()}
- return {resize,draw,drip,sprinkle,reset}
+ return {resize,draw,drip,sprinkle,reset,pick}
 }

@@ -28,10 +28,58 @@ const Grill=(()=>{
    if(!v.split)return abs(x)<1.12&&z<.644;
    return abs(x-(cooked?.521:-.521))<.50&&z<.68
  }
+ // The grip is stored in the original cut's coordinates. It survives changes
+ // in thickness, orientation, contraction and tray scale.
+ function gripAt(b,v,p,pitch){
+   const q=at(b,v),scale=(q.scale||1)*shrink(b);
+   const dx=p.x-q.x,dz=p.z-q.z+(b.y||0)/Math.tan(pitch);
+   return {x:clamp((cos(q.a)*dx+sin(q.a)*dz)/scale,-.26,.26),
+     z:clamp((cos(q.a)*dz-sin(q.a)*dx)/scale*(b.face?-1:1),-.152,.152)}
+ }
+ function pin(b,q,g){
+   const size=shrink(b)*(q.scale||1),x=g.x*size,z=(b.face?-1:1)*g.z*size;
+   return {x:x*cos(q.a)-z*sin(q.a),z:z*cos(q.a)+x*sin(q.a)}
+ }
+ function startHold(b,q,g,p,now){
+   const offset=pin(b,q,g);
+   return {g,dx:q.x+offset.x-p.x,dz:q.z+offset.z-p.z,t:now,last:now,
+     prev:p,leanX:0,leanZ:0,speedX:0,speedZ:0,pressure:0,lift:0}
+ }
+ // Inertia is integrated independently of the input event rate. The free
+ // ends lag a fast stroke and swing back through the resting pose.
+ function holdPose(b,q,hand,p,now,reduced){
+   const dt=clamp((now-hand.last)*.001,0,.12),age=max(0,(now-hand.t)*.001);
+   const weight=1-.42*sear(b);
+   const gain=weight*17;
+   hand.speedX=clamp(hand.speedX-(p.x-hand.prev.x)*gain,-6,6);
+   hand.speedZ=clamp(hand.speedZ-(p.z-hand.prev.z)*gain,-6,6);
+   hand.last=now;hand.prev=p;
+   const steps=max(1,Math.ceil(dt*120)),h=dt/steps;
+   for(let i=0;i<steps;i++){
+     hand.speedX+=(-152*hand.leanX-10*hand.speedX)*h;
+     hand.speedZ+=(-152*hand.leanZ-10*hand.speedZ)*h;
+     hand.leanX=clamp(hand.leanX+hand.speedX*h,-.46,.46);
+     hand.leanZ=clamp(hand.leanZ+hand.speedZ*h,-.46,.46)
+   }
+   const t=reduced?1:clamp(age/.181);
+   const lift=t*t*(3-2*t),motion=reduced?0:lift;
+   const spring=motion*Math.exp(-4.2*age)*sin(20*age);
+   const size=(q.scale||1)*(1-lift)+lift;
+   const offset=pin(b,{a:q.a,scale:size},hand.g);
+   return {x:p.x+hand.dx-offset.x,z:p.z+hand.dz-offset.z,a:q.a,size,
+     y:(b.active?b.y:0)*(1-lift),lift:(.424+.087*abs(hand.g.x)/.26)*lift+.055*spring,
+     bend:lift-.19*spring,g:hand.g,sx:motion*hand.leanX,sz:motion*hand.leanZ}
+ }
+ function landing(b,now){
+   return b.active&&(!b.touchdown||now>=b.touchdown)
+ }
+ function service(list){
+   const raw=list.some(b=>!b.used);
+   return {split:raw&&list.some(b=>b.turns>0),rawOnly:raw&&!list.some(b=>b.turns>0)}
+ }
  function takeOff(list,b,step){
-   if(!b.active||step===1&&!ready(b))return false;
+   if(!b.active||step<2&&!ready(b))return false;
    move(list,b,null,step===2);
-   if(step===0)b.used=false;
    return true
  }
  function startPlating(list){
@@ -86,11 +134,13 @@ const Grill=(()=>{
    }
    px.rev++
  }
- function cook(list,dt,held){
+ function cook(list,dt,held,now=Infinity){
    if(!dt)return;
-   for(const b of list)if(b.active&&b!==held){
+   for(const b of list)if(b!==held&&landing(b,now)){
+     const seconds=min(dt,max(0,(now-(b.touchdown||0))*.001));
+     if(!seconds)continue;
      const flux=(1.23-.44*(b.x*b.x+b.z*b.z)+.15*sin(6*b.x+2*b.z))/b.thick;
-     const dh=flux*dt/8.9;
+     const dh=flux*seconds/8.9;
      // Sample the surface as the cut contracts, even on slower displays.
      const n=min(64,Math.ceil(dh/.04));
      for(let i=0;i<n;i++){
@@ -118,6 +168,6 @@ const Grill=(()=>{
    const burnt=plates.filter(b=>max(...b.heat)>1.84).length;
    return {score,kind:score>=90?'legend':score>=70?'master':burnt>plates.length/2?'coal':score>=45?'fresh':'rookie'}
  }
- return {grid,cols,rows,radius,sear,shrink,ready,insideTray,takeOff,startPlating,fresh,circle,clamp,tray,at,move,spot,contains,turn,cook,garnish,judge}
+ return {gripAt,pin,startHold,holdPose,landing,service,grid,cols,rows,radius,sear,shrink,ready,insideTray,takeOff,startPlating,fresh,circle,clamp,tray,at,move,spot,contains,turn,cook,garnish,judge}
 })();
 if(typeof module!=='undefined')module.exports=Grill;

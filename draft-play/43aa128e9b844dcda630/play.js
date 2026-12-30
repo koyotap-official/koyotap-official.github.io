@@ -23,11 +23,12 @@
      }if(ctx.state!=='running')ctx.resume().catch(()=>{})
    }catch{}
  }
- function cue(name,volume,rate=1){
+ function cue(name,volume,rate=1,seconds){
    if(muted||document.hidden||!ctx||ctx.state!=='running'||!buffers[name])return;
    const voice=ctx.createBufferSource(),amp=ctx.createGain();voice.buffer=buffers[name];voice.playbackRate.value=rate;
    amp.gain.value=volume;voice.connect(amp).connect(ctx.destination);voices.add(voice);
-   voice.onended=()=>{voice.disconnect();amp.disconnect();voices.delete(voice)};voice.start()
+   voice.onended=()=>{voice.disconnect();amp.disconnect();voices.delete(voice)};
+   if(seconds){amp.gain.setValueAtTime(volume,ctx.currentTime);amp.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+seconds);voice.start(0,.6,seconds*rate)}else voice.start()
  }
  let pouring=null,tail;
  function endFlow(){
@@ -63,7 +64,7 @@
    frying.g.gain.setTargetAtTime(.25+n*.063,ctx.currentTime,.15)
  }
  function silent(){hush();endFlow();for(const v of voices)v.stop();voices.clear()}
- let split=false,art,view,phase='place',step=0,pointer=null,list=M.fresh(),prev=0;
+ let art,view,phase='place',step=0,pointer=null,list=M.fresh(),prev=0;
  let award=null,started=0,yaw=0,manual=false,videoFailed=false,played=false,won=false,fault=false;
  let frameId=0,resizeNeeded=true;
  const fx=$('burst'),pen=fx.getContext('2d'),steps=['place','grill','plate','sauce','green','result'];
@@ -77,7 +78,8 @@
  let aim={p:{x:.29,z:-.19},when:-Infinity,height:0},lastSound=-1e4;
  function canAdvance(){
     if(pointer||fault)return false;
-    if(step===0||step===2)return list.some(b=>b.active);
+    if(step===0)return false;
+    if(step===2)return list.some(b=>b.active);
     if(step===1)return list.some(M.ready);
     return step<5&&aim.when!==-Infinity
  }
@@ -164,7 +166,7 @@
    art.resize(width,height);
    const d=min(2,devicePixelRatio||1);
    fx.width=Math.round(width*d);fx.height=Math.round(height*d);pen.setTransform(d,0,0,d,0,0);
-   view={width,height,cx,cy,r,tx,tz,wide,split};
+   view={width,height,cx,cy,r,tx,tz,wide,...(step<2?M.service(list):{rawOnly:false,split:false})};
  }
  function request(){if(!frameId&&!document.hidden&&art)frameId=requestAnimationFrame(frame)}
  // Original result particles. The food stays clear in the center.
@@ -189,10 +191,25 @@
  }
  function sizzle(now){
    const {r,cx,cy}=view;pen.clearRect(0,0,view.width,view.height);
-   for(const b of list)if(b.active&&pointer?.b!==b){
+   for(const b of list)if(M.landing(b,now)&&pointer?.b!==b){
      const h=b.heat[1-b.face],x=cx+r*b.x,y=cy+r*(b.z*sin(pitch)-.128*cos(pitch));
      const good=h>.8&&h<1.26;
      if(!low.matches){
+       const since=now-b.touchdown;
+       // A tiny spit of fat on contact, with parabolic flights and a quick
+       // fade. The glint indicating a well-seared underside remains distinct.
+       if(since>=0&&since<545){
+         pen.save();
+         for(let j=0;j<13;j++){
+           const u=(since-7*(j%5))/(275+43*(j%6));
+           if(u<0||u>=1)continue;
+           const a=j*2.4+b.id*1.72;
+           const dx=r*(.138+.209*u)*cos(a),dy=r*(.105*sin(a)-(.26+.097*sin(j))*4*u*(1-u)+.08);
+           pen.globalAlpha=.85*(1-u);pen.fillStyle=j%3?'#ffd287':'#fff5cc';
+           pen.beginPath();pen.ellipse(x+dx,y+dy,max(.65,r*.005),max(.72,r*.009),a,0,2*PI);pen.fill()
+         }
+         pen.restore()
+       }
        for(let k=0;k<5;k++){
          const age=(now*.00068+.2*k+b.id*.17)%1;
          const px=x+r*(.25*cos(k*1.87+b.id)+.052*sin(11*age+k)),py=y-r*(.04+.41*age);
@@ -218,14 +235,19 @@
    const dt=prev?M.clamp((now-prev)*.001,0,.33):0;prev=now;
    let tilt=pitch;
    if(step===1){
-     if(document.hasFocus()&&!$('settings').open)M.cook(list,dt,pointer?.b);
+     if(document.hasFocus()&&!$('settings').open)M.cook(list,dt,pointer?.b,now);
      // A very early flip can leave the upper face untouched by the grate.
      const early=list.some(b=>b.active&&b.turns&&b.heat[b.face]<.22&&b.heat[1-b.face]>.72);
-     const line=early?tr('もう一度返して反対側も焼く','Flip again to sear the other side','한 번 더 뒤집어서 양면을 구워요'):tr(...hints[1]);
+     const line=early?tr('もう一度返して反対側も焼く','Flip again to sear the other side','한 번 더 뒤집어서 양면을 구워요'):view.rawOnly?tr('タップでひっくり返す','Tap to turn the beef','탭해서 뒤집어요'):tr(...hints[1]);
      if($('hint').textContent!==line){$('hint').textContent=line;stage.setAttribute('aria-label',line)}
      const block=!canAdvance();
      if(next.disabled!==block)next.disabled=block;
-     fire(list.filter(b=>b.active&&pointer?.b!==b).length);
+     const cooking=list.filter(b=>M.landing(b,now)&&pointer?.b!==b);
+     for(const b of cooking)if(b.splash){
+       b.splash=false;
+       if(now-b.touchdown<400)cue('fire',.24,.91+.036*b.id,.48)
+     }
+     fire(cooking.length);
      sizzle(now)
    }else if(step!==5)pen.clearRect(0,0,view.width,view.height);
    if(phase==='result'){
@@ -260,21 +282,34 @@
    }
    return found
  }
- function act(b,to){
-   const old=M.at(b,view);let flip=false;
-   b.flight={x:to?to.x:old.x,z:to?to.z:old.z,a:old.a,size:old.scale||1,y:to?.178:(b.active?b.y:0),t:performance.now(),flip:false};
+ function act(b,to,hand=null,heldPoint=null){
+   const now=performance.now(),old=M.at(b,view);
+   const dropping=!!(hand&&to);
+   const from=dropping?M.holdPose(b,old,hand,heldPoint,now,low.matches):{
+     x:old.x,z:old.z,a:old.a,size:old.scale||1,y:b.active?b.y:0,g:hand?.g||{x:0,z:0}
+   };
+   let flip=false;
    if(to){
      if(hypot(to.x,to.z)<1.09){
        let a=b.active?b.a:.11*sin(b.id*2.4);
        if(step===2&&hypot(to.x,to.z)>.22)a=Math.atan2(to.x,-to.z);
-       M.move(list,b,{...to,a},step===2)
-     }else if(M.insideTray(to,view,step!==0))M.takeOff(list,b,step);
+       const offset=hand?M.pin(b,{a},hand.g):{x:0,z:0};
+       const target={x:to.x+(hand?.dx||0)-offset.x,z:to.z+(hand?.dz||0)-offset.z,a};
+       M.move(list,b,target,step===2)
+     }else if(!view.rawOnly&&M.insideTray(to,view,true))M.takeOff(list,b,step);
    }else if(!b.active)M.move(list,b,M.spot(list,b,step===2),step===2);
    else if(step===1){M.turn(b);flip=true}
    else if(step===2){b.a+=PI/8;M.move(list,b,b,true)}
-   else M.takeOff(list,b,step);
-   b.flight.flip=flip;
-   cue('tongs',.31,.88+Math.random()*.29);
+   // First placement starts the grill, with no intervening button or timer.
+   if(step===0&&b.active){
+     step=1;phase=steps[step];prev=now;ui()
+   }
+   if(step===1)Object.assign(view,M.service(list));
+   const duration=low.matches?0:dropping?152:flip?422:334;
+   b.flight=duration?{...from,t:now,duration,drop:dropping,flip}:null;
+   b.touchdown=now+duration;
+   b.splash=step===1&&b.active;
+   if(!hand||!dropping)cue('tongs',.27,.88+Math.random()*.25);
    next.disabled=!canAdvance();request()
  }
  function garnish(p){
@@ -300,9 +335,16 @@
  function stop(){pointer=null;endFlow();next.disabled=!canAdvance();request()}
  stage.addEventListener('pointerdown',e=>{
    if(fault||!view||pointer||e.button!==0)return;
-   const p=point(e),b=step<3?hit(p):null;
+   const p=point(e),exact=step<3?art.pick(e.clientX,e.clientY,view):null;
+   const b=exact?list[exact.id]:step<3?hit(p):null;
    stage.focus({preventScroll:true});stage.setPointerCapture(e.pointerId);
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,startYaw:yaw,b,p};
+   if(b){
+     const g=exact?.g||M.gripAt(b,view,p,pitch);
+     pointer.hand=M.startHold(b,M.at(b,view),g,p,performance.now());
+     b.flight=null;
+     cue('tongs',.22,.99+.024*b.id)
+   }
    if(step===3||step===4)garnish(p);
    if(step===5)manual=true;
    next.disabled=true;request()
@@ -316,12 +358,13 @@
  });
  stage.addEventListener('pointerup',e=>{
    if(pointer?.id!==e.pointerId)return;
-   let {b,x,y}=pointer,p=point(e),drag=hypot(e.clientX-x,e.clientY-y)>9;
+   let {b,x,y,hand}=pointer,p=point(e),drag=hypot(e.clientX-x,e.clientY-y)>7;
+   const longHold=hand&&performance.now()-hand.t>255;
    if((step===3||step===4)&&drag)garnish(p);
    pointer=null;
-   if(b)act(b,drag?p:null);
-   else if((step===0||step===2)&&hypot(p.x,p.z)<.91){
-     let o=list.find(o=>!o.active&&(step===0||o.used));if(o)act(o,p)
+   if(b)act(b,drag||longHold?p:null,hand,p);
+   else if((step===0||step===1||step===2)&&hypot(p.x,p.z)<.91){
+     let o=list.find(o=>!o.active&&(step<2?!o.used:o.used));if(o)act(o,p)
    }
    stop()
  });
@@ -336,7 +379,7 @@
    if(step<3){
      const valid=b=>step!==2||b.used;
      const b=list[id]||list.find(b=>valid(b)&&(step===1?b.active&&!b.turns:!b.active))||list.find(valid);
-     if(b&&valid(b))act(b,e.shiftKey&&b.active?M.tray(b,view,step!==0):null)
+     if(b&&valid(b))act(b,e.shiftKey&&b.active?M.tray(b,view,true):null)
    }else if(step<5){
      const p=aim.p;
      garnish(dir?M.circle(p.x+dir[0]*.13,p.z+dir[1]*.13,.87):list[id]?.active?list[id]:p)
@@ -348,8 +391,6 @@
    phase=steps[++step];prev=0;
    aim={p:{x:.29,z:-.19},when:-Infinity,height:0};
    for(const b of list)b.flight=null;
-   split=step===1&&list.some(b=>!b.active);
-   if(step===1)for(const b of list)b.used=b.active;
    if(step===2)M.startPlating(list);
    if(step===5){
      award=M.judge(list);started=performance.now();manual=played=won=false;yaw=0;
@@ -360,7 +401,7 @@
  };
  $('again').onclick=()=>{
    clip.pause();if(clip.readyState>0)clip.currentTime=0;
-   silent();pointer=award=null;phase='place';step=0;list=M.fresh();yaw=0;split=false;
+   silent();pointer=award=null;phase='place';step=0;list=M.fresh();yaw=0;
    art.reset();ui();stage.focus({preventScroll:true})
  };
  function suspend(){stop();prev=0;silent();clip.pause();if(phase==='result'){played=true;won=true}}

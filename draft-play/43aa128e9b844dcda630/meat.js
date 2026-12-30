@@ -12,13 +12,13 @@ function makeBeef(T,M,atlas,id){
    const crest=.013*sin(5*x+3*z+k)+.011*cos(13*x+6*z+k);
    const ripple=.0036*cos(34*x+59*z+k)+.0021*sin(87*x-33*z+k)+.0017*sin(159*x+17*z+k);
    const curl=.024*u*u*(.7+.30*sin(k+5*v))+.011*v*v+.007*sin(8*u+k+v*3);
-   const drop=1.1*(u-.36)**2*.066+.045*v*v;
+   const compliance=1+.085*sin(k+3*u-2*v);
    const edge=max(abs(u),abs(v));
    const lip=1-.055*t*t*edge**6;
    const heft=1+.065*cos(k+u*3+v)-.205*edge**6;
    const m=base.length/4;
    base.push(x*lip,z*lip,t,heft);
-   detail.push(crest+ripple,curl,drop,ripple);
+   detail.push(crest+ripple,curl,compliance,ripple);
    grain.push(x*lip,z*lip,t);
    return m
  }
@@ -46,6 +46,10 @@ function makeBeef(T,M,atlas,id){
  const geom=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(grain.length),3);
  pos.setUsage(T.DynamicDrawUsage);geom.setAttribute('position',pos);
  geom.setAttribute('grain',new T.Float32BufferAttribute(grain,3));geom.setIndex(index);
+ // Ray hits interpolate these undeformed coordinates on top, side and underside.
+ const uv=new Float32Array(pos.count*2);
+ for(let n=0;n<pos.count;n++){uv[n*2]=grain[n*3];uv[n*2+1]=grain[n*3+1]}
+ geom.setAttribute('uv',new T.BufferAttribute(uv,2));
  const data=new T.DataTexture(new Uint8Array(M.cols*M.rows*4),M.cols,M.rows,T.RGBAFormat);
  data.minFilter=data.magFilter=T.LinearFilter;data.needsUpdate=true;
  const u={map:{value:atlas},marks:{value:data},heat:{value:new T.Vector2()},seed:{value:k},
@@ -121,28 +125,65 @@ function makeBeef(T,M,atlas,id){
        col+=vec3(1.,.72,.43)*(.16*roast+.073)*smoothstep(.71,.95,speck)*(1.-coal);
        col+=vec3(1.,.92,.80)*(gloss+.54*glint+.26*rim)*oil;
        col+=vec3(.235,.048,.005)*wall*hot*flicker*max(.1,1.-n.y);
+       // Specks of rendered fat bead up and pop on the warm surface.
+       vec2 local=P.xy*vec2(32.,38.);
+       vec2 cellId=floor(local);
+       float rand=fract(sin(dot(cellId,vec2(17.18,74.25))+seed)*2138.72);
+       float life=fract(clock*(.61+.81*rand)+5.*rand);
+       float glossy=smoothstep(.16,.72,side+other)*hot*(1.-coal)*(1.-wall);
+       vec2 q=fract(local)-vec2(.27+.46*rand,.31+.38*fract(7.8*rand));
+       float bead=smoothstep(.78,.92,rand)*sin(life*3.14159)*glossy;
+       float rr=.08+.21*life;
+       col+=bead*vec3(.96,.82,.56)*(.18*(1.-smoothstep(.0,.067,abs(length(q)-rr)))+
+         .66*(1.-smoothstep(.02,.145,length(q+vec2(.38,-.47)*rr))));
        gl_FragColor=vec4(col,1.);
     }`});
  const cut=new T.Mesh(geom,mat);cut.frustumCulled=false;
  const basePos=new Float32Array(base),ridges=new Float32Array(detail);
  let revision=-1,state=null,liftOld=-1,cookOld=-1,fOld=-1,floor=0;
- function update(b,bend,hot,ms){
+ function update(b,bend,hot,ms,grip={x:0,z:0},swayX=0,swayZ=0,settle=0){
    u.heat.value.set(...b.heat);u.hot.value=hot;u.clock.value=ms*.001;
    if(state!==b||revision!==b.print.rev){
      data.image.data=b.print.rgba;data.needsUpdate=true;revision=b.print.rev;state=b
    }
    const cooked=Math.round(M.sear(b)*100)*.01;
-   if(cookOld===cooked&&liftOld===bend&&fOld===b.face)return floor;
-   liftOld=bend;cookOld=cooked;fOld=b.face;
+   if(!bend&&!settle&&cookOld===cooked&&liftOld===0&&fOld===b.face)return floor;
+   liftOld=bend||settle;cookOld=cooked;fOld=b.face;
    const scale=M.shrink(b),h=M.radius(b),sign=b.face?-1:1;
    // Let the underside settle on the plate instead of balancing on its lowest ridge.
    floor=h*.89;
+   const gx=grip.x*scale,gz=grip.z*scale;
+   // Integrate a circular arc from the clamped point with a straight tail.
+   // The centreline keeps its length. Fibres and browned edges resist flexion.
+   const k=bend*(5.72-2.82*cooked)/(b.thick*b.thick);
+   const leanX=(swayX*cos(b.a)+swayZ*sin(b.a));
+   const leanZ=(swayZ*cos(b.a)-swayX*sin(b.a))*sign;
+   const ca=cos(leanX),sa=sin(leanX),cb=cos(leanZ),sb=sin(leanZ);
    for(let n=0,i=0;i<basePos.length;n++,i+=4){
      const t=basePos[i+2],x=basePos[i],z=basePos[i+1];
      const shape=sign*(h*t*basePos[i+3]+ridges[i]*(1-.21*cooked)+ridges[i+3]*t*.41)+cooked*ridges[i+1];
      const support=max(-floor+max(0,-sign*t-.88)*.009,shape-.012*(1-bend)*M.clamp(-shape/h*2));
-     const y=sign*(support-bend*ridges[i+2]);
-     pos.setXYZ(n,x*scale*(1-bend*.055),y,z*scale)
+     let height=support+settle*(.009*cos(x*15+z*21)-.012*support/h);
+     let X=x*scale,Z=z*scale;
+     if(bend>.0001){
+       const dx=X-gx,dz=Z-gz;
+       const kx=k*ridges[i+2],kz=kx*.69;
+       const ax=M.clamp(kx*dx,-1.34,1.34),az=M.clamp(kz*dz,-.94,.94);
+       const fx=dx-ax/kx,fz=dz-az/kz;
+       const sx=sin(ax),cx=cos(ax),sz=sin(az),cz=cos(az);
+       const squeeze=Math.exp(-720*(dx*dx+dz*dz));
+       height*=1-.255*bend*squeeze;
+       const short=sz/kz+cz*fz+height*sz;
+       const cross=height*cz-(1-cz)/kz-fz*sz;
+       const long=sx/kx+cx*fx+cross*sx;
+       const down=cross*cx-(1-cx)/kx-fx*sx;
+       // Rotate about the jaw itself, never about the centre of the slice.
+       const y=sa*long+ca*down;
+       X=gx+ca*long-sa*down;
+       Z=gz+cb*short-sb*y;
+       height=sb*short+cb*y
+     }
+     pos.setXYZ(n,X,sign*height,Z)
    }
    pos.needsUpdate=true;geom.computeVertexNormals();return floor
  }
