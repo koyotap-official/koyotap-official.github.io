@@ -8,7 +8,7 @@
  const actions=[['好きな色を塗ろう','Brush on a color','색을 칠해 보세요'],['磁石で光を動かそう','Move the sparkle','자석으로 빛을 움직여요'],['タップで飾ろう','Tap to add jewels','탭해서 꾸며 보세요']];
  const awards=[['伝説の星空ネイル','Legendary starlight','전설의 별빛 네일'],['銀河のネイリスト','Galaxy artist','은하수 아티스트'],['月明かりのネイル','Moonlit glow','달빛 네일'],['きらめく一番星','First star','첫 번째 별']];
  const sets=[[['ベリー','Berry','베리'],['夜空','Midnight','밤하늘'],['すみれ','Violet','바이올렛'],['深海','Teal','청록'],['琥珀','Amber','호박색'],['プラム','Plum','자두']],[['太め','Wide','넓게'],['細め','Fine','가늘게']],[['星','Star','별'],['パール','Pearl','진주'],['クリスタル','Crystal','크리스탈'],['ハート','Heart','하트']]];
- let muted=saved('mute')==='yes',audio,voices=new Set(),samples={},lastSfx=0;
+ let muted=saved('mute')==='yes',audio,voices=new Set(),samples={},pending={},lastSfx=0,epoch=0;
  const names=['tap','win','lock','slide','spin'];
  const raw=Object.fromEntries(names.map(k=>[k,fetch(k+'.wav').then(r=>r.arrayBuffer()).catch(()=>null)]));
  function unlock(){
@@ -16,17 +16,24 @@
    try{
      if(!audio){
        audio=new (window.AudioContext||window.webkitAudioContext)();
-       for(const k of names)raw[k].then(b=>b&&audio.decodeAudioData(b)).then(v=>samples[k]=v).catch(()=>{})
+       for(const k of names)pending[k]=raw[k].then(b=>b&&audio.decodeAudioData(b)).then(v=>samples[k]=v).catch(()=>null)
      }
-     if(audio.state==='suspended')audio.resume().catch(()=>{})
+     if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{})
    }catch{}
  }
  function cue(k,gain=.42,rate=1){
-   if(muted||document.hidden||!document.hasFocus()||!samples[k]||audio?.state!=='running'||voices.size>=5)return;
+   if(muted||document.hidden||!document.hasFocus()||!audio||voices.size>=5)return;
+   if(!samples[k]||audio.state!=='running'){
+     const start=performance.now(),ticket=epoch;
+     Promise.all([pending[k],audio.resume()]).then(()=>{
+       if(ticket===epoch&&samples[k]&&audio.state==='running'&&performance.now()-start<240)cue(k,gain,rate)
+     }).catch(()=>{});
+     return
+   }
    let v=audio.createBufferSource(),g=audio.createGain();v.buffer=samples[k];v.playbackRate.value=rate;v.connect(g);g.connect(audio.destination);
    g.gain.value=gain;voices.add(v);v.onended=()=>{voices.delete(v);v.disconnect();g.disconnect()};v.start()
  }
- function silence(){for(const v of voices)v.stop();voices.clear()}
+ function silence(){epoch++;for(const v of voices)v.stop();voices.clear()}
  let art,s=M.create(),mode=0,opt=0,held=null,point=[.43,.25],last=0,touched=false,doneAt=0,job=0,yaw=0,pitch=0,manual=false,played=false,failed=false,spoken=false,ready=false;
  let unit,cx,cy,w,h,score=null;
  const tick=()=>{if(!job&&ready&&!document.hidden)job=requestAnimationFrame(draw)};
@@ -69,7 +76,7 @@
      $('breakdown').textContent=t('塗り '+score.full+'/55　きらめき '+score.shine+'/45','Paint '+score.full+'/55 · Shine '+score.shine+'/45','컬러 '+score.full+'/55 · 빛 '+score.shine+'/45');
      txt('post','に共有','Share','공유');txt('retry','もう一度','Replay','다시 하기');
      txt('cta','PLAZAでこの磁石を見る','See the wand at PLAZA','PLAZA에서 자석 보기');
-     txt('note','非公式のPR企画見本・色や仕上がりはイメージです','Unofficial demo · Illustrative finish','비공식 광고 예시 · 연출된 이미지');
+     $('spot').setAttribute('aria-label',$('cta').textContent);txt('note','非公式のPR企画見本・色や仕上がりはイメージです','Unofficial demo · Illustrative finish','비공식 광고 예시 · 연출된 이미지');
      label($('ad'),'非公式のPR企画見本','Unofficial demo','비공식 광고 예시');label(film,'HOMEIのマグネットスティックの紹介','HOMEI magnet stick demo','HOMEI 자석 스틱 소개');
      const share=new URL('https://x.com/intent/tweet');
      share.searchParams.set('text',title+' ✦ '+score.score+$('unit').textContent+' '+t('ひと塗り、星空ネイル','Starlight Nails','별빛 네일')+' #KoyoTap');
@@ -90,7 +97,7 @@
    film.muted=true;film.play().catch(videoUI)
  }
  for(const ev of ['play','pause','ended'])film.addEventListener(ev,videoUI);
- film.onerror=()=>{failed=true;film.removeAttribute('controls');videoUI()};film.onclick=$('pause').onclick=video;
+ film.onerror=()=>{failed=true;film.removeAttribute('controls');videoUI()};$('pause').onclick=video;
  function draw(now){
    job=0;let time=reduce.matches?0:now/1000,age=(now-doneAt)*.001,done=mode===3;
    if(done){

@@ -49,10 +49,13 @@ main.done #work:before{bottom:-1%;height:8%;width:44%;left:28%;transform:none}
 #actions{display:flex;width:min(92%,48cqh);gap:3cqw}
 #actions>*{border-radius:10cqh;flex:1;min-height:max(38px,6.4cqh);gap:1cqw;font-size:max(14px,min(4.5cqw,2.51cqh))}
 #actions b{font-size:1.25em}
-#ad{width:min(88%,42cqh);background:#f6effb;box-shadow:0 3px 12px #38163244;overflow:hidden;border-radius:1.9cqh}
+#ad{position:relative;width:min(88%,42cqh);background:#f6effb;box-shadow:0 3px 12px #38163244;overflow:hidden;border-radius:1.9cqh}
 #movie{position:relative;aspect-ratio:16/9;overflow:hidden;background:url(poster.jpg) center/cover}
 #movie video{width:100%;height:100%;cursor:pointer;display:block}
-#pause{position:absolute;top:4%;right:2%;border-radius:50%;background:#330d339e;color:white;border:1px solid white;width:clamp(26px,4.2cqh,48px);aspect-ratio:1;font-size:max(14px,2cqh)}
+#spot{position:absolute;inset:0;display:block}
+#spot:active{transform:none}
+#spot:focus-visible{outline-offset:-3px}
+#pause{position:absolute;z-index:2;top:4%;right:2%;border-radius:50%;background:#330d339e;color:white;border:1px solid white;width:clamp(30px,4.5cqh,48px);aspect-ratio:1;font-size:max(14px,2cqh)}
 #offer{color:#fff;min-height:max(35px,5.45cqh);font-size:max(14px,min(4cqw,2.36cqh));background:#532759;gap:.42em}
 #note{font-size:max(12px,min(3.13cqw,1.6cqh));text-shadow:0 0 3px white;line-height:1.15}
 html:not([lang=ja]) h1{font-family:system-ui,sans-serif;font-size:clamp(14px,min(4.8cqw,3cqh),28px)}
