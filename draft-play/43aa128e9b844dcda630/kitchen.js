@@ -3,17 +3,46 @@ const Grill=(()=>{
  const {min,max,hypot,abs,sin,cos,PI}=Math;
  const clamp=(n,lo=0,hi=1)=>max(lo,min(hi,n));
  const circle=(x,z,r=.71)=>{const d=r/max(r,hypot(x,z));return {x:x*d,z:z*d}};
+ const grid=.075,cols=80,rows=48;
+ // Local coordinates stay attached to the two original cut faces after every flip.
+ // R and G store accumulated wire contact. Pixels correspond to 0.008 world units.
+ function contact(){
+   return {rgba:new Uint8Array(cols*rows*4),value:new Float32Array(cols*rows*2),rev:0}
+ }
  const fresh=()=>Array.from({length:6},(_,id)=>({id,heat:[0,0],face:0,turns:0,
-   thick:[.9,1.08,1.05,.93,1.14,.96][id],active:false,x:0,z:0,y:0,a:0,
-   used:false,sauce:0,green:0,layer:id}));
- const tray=(b,v)=>({x:v.tx+((b.id%3)-1)*.613,z:v.tz+(b.id<3?-.195:.195),a:.047*cos(6.8*b.id+1)});
+   thick:[.96,1.09,.92,1.13,1.04,.98][id],active:false,x:0,z:0,y:0,a:0,
+   used:false,sauce:0,green:0,layer:id,print:contact()}));
+ const sear=b=>clamp((b.heat[0]+b.heat[1])*.47);
+ const shrink=b=>1-.132*sear(b);
+ const radius=b=>.067*b.thick*(1+.125*sear(b));
+ const ready=b=>b.turns>0&&min(...b.heat)>=.22;
+ function tray(b,v,cooked=b.used){
+   const split=v.split;
+   const x=split?(cooked?.521:-.521)+(b.id%2-.5)*.417:(b.id%3-1)*.61;
+   const z=split?(Math.floor(b.id/2)-1)*.35:(b.id<3?-.223:.223);
+   return {x:v.tx+x,z:v.tz+z,a:.064*cos(2.84*b.id+1),scale:split?.72:1}
+ }
  function at(b,v){return b.active?b:tray(b,v)}
+ function insideTray(p,v,cooked){
+   const x=p.x-v.tx,z=abs(p.z-v.tz);
+   if(!v.split)return abs(x)<1.12&&z<.644;
+   return abs(x-(cooked?.521:-.521))<.50&&z<.68
+ }
+ function takeOff(list,b,step){
+   if(!b.active||step===1&&!ready(b))return false;
+   move(list,b,null,step===2);
+   if(step===0)b.used=false;
+   return true
+ }
+ function startPlating(list){
+   for(const b of list){b.used=b.used&&ready(b);b.active=false;b.y=0}
+ }
  function spot(list,b,plate){
    let best,dist=-1;
    for(let i=0;i<6;i++){
      let j=(i+b.id)%6,a=j*PI/3;
      let p=plate?{x:.505*sin(a),z:-.505*cos(a),a}:
-       {x:j%2?.31:-.31,z:(Math.floor(j/2)-1)*.435,a:.08*sin(j*2.5)};
+       {x:j%2?.31:-.31,z:(Math.floor(j/2)-1)*.447,a:.135*sin(j*2.5)};
      const d=min(.375,...list.filter(o=>o!==b&&o.active).map(o=>hypot(o.x-p.x,o.z-p.z)));
      if(d>dist){dist=d;best=p}
    }return best
@@ -22,23 +51,52 @@ const Grill=(()=>{
    b.active=!!p;
    if(p){Object.assign(b,circle(p.x,p.z));b.a=p.a??b.a;
      b.layer=1+max(...list.map(o=>o.layer));b.used=true}
+   if(!p)b.y=0;
    if(plate)stack(list);
  }
  function stack(list){
    const placed=list.filter(b=>b.active).sort((a,b)=>a.layer-b.layer);
    for(const b of placed){
-     b.y=max(0,...placed.filter(o=>o.layer<b.layer&&hypot(b.x-o.x,b.z-o.z)<.36).map(o=>o.y+.07));
+     b.y=max(0,...placed.filter(o=>o.layer<b.layer&&hypot(b.x-o.x,b.z-o.z)<.36).map(o=>o.y+radius(o)*2+.007));
    }
  }
  function contains(b,p,k=1){
+   k*=b.heat?shrink(b):b.scale||1;
    const x=p.x-b.x,z=p.z-b.z;
    return (abs(x*cos(b.a)+z*sin(b.a))/(.267*k))**5+(abs(z*cos(b.a)-x*sin(b.a))/(.155*k))**5<1
  }
  function turn(b){b.face=1-b.face;b.turns++}
+ function mark(b,dh){
+   const f=1-b.face,px=b.print,turn=b.face?-1:1;
+   const scale=shrink(b),c=cos(b.a)*scale,s=sin(b.a)*scale;
+   const pitch=grid;
+   for(let j=0;j<rows;j++){
+     const z=((j+.5)*.008-.192)*turn,x0=b.x-z*s,z0=b.z+z*c;
+     for(let i=0;i<cols;i++){
+       const x=(i+.5)*.008-.32,wx=x0+x*c,wz=z0+x*s;
+       const dz=wz-pitch*Math.round(wz/pitch),dx=wx-pitch*Math.round(wx/pitch);
+       // Only the higher wires make full contact. The lower weave leaves broken lines.
+       const bar=max(0,1-dz*dz/.000165),weave=max(0,1-dx*dx/.00009);
+       if(!bar&&!weave)continue;
+       const k=j*cols+i;
+       const pressure=clamp(1.32-5.7*(x*x+z*z)-.33*sear(b)*abs(x)*3);
+       px.value[2*k+f]+=dh*pressure*(bar*bar+.43*weave*weave);
+       px.rgba[4*k+f]=min(255,Math.round(246*px.value[2*k+f]))
+     }
+   }
+   px.rev++
+ }
  function cook(list,dt,held){
+   if(!dt)return;
    for(const b of list)if(b.active&&b!==held){
      const flux=(1.23-.44*(b.x*b.x+b.z*b.z)+.15*sin(6*b.x+2*b.z))/b.thick;
-     b.heat[1-b.face]+=flux*dt/8.9;
+     const dh=flux*dt/8.9;
+     // Sample the surface as the cut contracts, even on slower displays.
+     const n=min(64,Math.ceil(dh/.04));
+     for(let i=0;i<n;i++){
+       if(b.heat[1-b.face]<2.5)mark(b,dh/n);
+       b.heat[1-b.face]+=dh/n
+     }
    }
  }
  function garnish(list,p,key){
@@ -60,6 +118,6 @@ const Grill=(()=>{
    const burnt=plates.filter(b=>max(...b.heat)>1.84).length;
    return {score,kind:score>=90?'legend':score>=70?'master':burnt>plates.length/2?'coal':score>=45?'fresh':'rookie'}
  }
- return {fresh,circle,clamp,tray,at,move,spot,contains,turn,cook,garnish,judge}
+ return {grid,cols,rows,radius,sear,shrink,ready,insideTray,takeOff,startPlating,fresh,circle,clamp,tray,at,move,spot,contains,turn,cook,garnish,judge}
 })();
 if(typeof module!=='undefined')module.exports=Grill;

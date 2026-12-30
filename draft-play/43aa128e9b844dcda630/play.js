@@ -63,13 +63,13 @@
    frying.g.gain.setTargetAtTime(.25+n*.063,ctx.currentTime,.15)
  }
  function silent(){hush();endFlow();for(const v of voices)v.stop();voices.clear()}
- let art,view,phase='place',step=0,pointer=null,list=M.fresh(),prev=0;
+ let split=false,art,view,phase='place',step=0,pointer=null,list=M.fresh(),prev=0;
  let award=null,started=0,yaw=0,manual=false,videoFailed=false,played=false,won=false,fault=false;
  let frameId=0,resizeNeeded=true;
  const fx=$('burst'),pen=fx.getContext('2d'),steps=['place','grill','plate','sauce','green','result'];
  const hints=[
    ['お肉を網へ','Put beef on the grill','고기를 올려요'],
-   ['タップで返す ・ 焼けたら手前へ','Tap to flip · Drag to tray','탭해서 뒤집고 익으면 쟁반으로'],
+   ['タップで返す・両面焼いて白皿へ','Flip and sear both sides','탭해 양면을 굽고 흰 접시로'],
    ['お皿に盛る','Arrange on the plate','접시에 담아요'],
    ['なぞってタレをかける','Drag to drizzle sauce','소스를 뿌려요'],
    ['ねぎとごまを散らす','Scatter scallions & sesame','파와 깨를 뿌려요']
@@ -78,7 +78,7 @@
  function canAdvance(){
     if(pointer||fault)return false;
     if(step===0||step===2)return list.some(b=>b.active);
-    if(step===1)return list.some(b=>b.turns>0);
+    if(step===1)return list.some(M.ready);
     return step<5&&aim.when!==-Infinity
  }
  function videoUI(){
@@ -132,9 +132,10 @@
  $('sound').onclick=()=>{muted=!muted;save('sfx',muted?'off':'on');if(muted)silent();else unlock();ui()};
  document.addEventListener('pointerdown',e=>{if(!$('settings').contains(e.target))$('settings').open=false;unlock()},true);
 
- const pitch=1.335;
+ let pitch=1;
  function measure(){
    resizeNeeded=false;
+   pitch=step<=1?1.008:step===2?1.055:1.17;
    const width=stage.clientWidth,height=stage.clientHeight,wide=width>=height*1.2;
    const dock=$('dock').getBoundingClientRect(),top=$('head').getBoundingClientRect().bottom+6;
    let cx=width*.5,cy,r,tx=0,tz=0;
@@ -146,10 +147,10 @@
      r=max(20,min((bottom-edge)*.492,(wide?dock.left:width)*.464));
    }else if(step<3&&!wide){
      const room=dock.top-top-7;
-     r=min(width*.482,room/3.08);
-     const extra=room-3.08*r;
-     cy=top+1.036*r+extra*.34;
-     tz=(1.55+.105+extra*.27/r)/sin(pitch);
+     r=min(width*.482,room/3.012);
+     const extra=room-3.012*r;
+     cy=top+.925*r+extra*.285;
+     tz=(1.535+extra*.326/r)/sin(pitch);
    }else if(step<3){
      cx=width*.265;r=min(width*.218,(height-top-12)*.48);cy=(height+top)*.5;
      tx=(width*.755-cx)/r;tz=(dock.top/2+10-cy)/r/sin(pitch);
@@ -163,9 +164,7 @@
    art.resize(width,height);
    const d=min(2,devicePixelRatio||1);
    fx.width=Math.round(width*d);fx.height=Math.round(height*d);pen.setTransform(d,0,0,d,0,0);
-   view={width,height,cx,cy,r,tx,tz,wide};
-   if(step===1&&!wide)txt('hint',...hints[1]);
-   if(step===1&&wide)txt('hint','タップで返す ・ 焼けたら右へ','Tap to flip · Drag to tray','탭해서 뒤집고 익으면 오른쪽으로')
+   view={width,height,cx,cy,r,tx,tz,wide,split};
  }
  function request(){if(!frameId&&!document.hidden&&art)frameId=requestAnimationFrame(frame)}
  // Original result particles. The food stays clear in the center.
@@ -191,7 +190,7 @@
  function sizzle(now){
    const {r,cx,cy}=view;pen.clearRect(0,0,view.width,view.height);
    for(const b of list)if(b.active&&pointer?.b!==b){
-     const h=b.heat[1-b.face],x=cx+r*b.x,y=cy+r*(b.z*sin(pitch)-.023);
+     const h=b.heat[1-b.face],x=cx+r*b.x,y=cy+r*(b.z*sin(pitch)-.128*cos(pitch));
      const good=h>.8&&h<1.26;
      if(!low.matches){
        for(let k=0;k<5;k++){
@@ -220,6 +219,12 @@
    let tilt=pitch;
    if(step===1){
      if(document.hasFocus()&&!$('settings').open)M.cook(list,dt,pointer?.b);
+     // A very early flip can leave the upper face untouched by the grate.
+     const early=list.some(b=>b.active&&b.turns&&b.heat[b.face]<.22&&b.heat[1-b.face]>.72);
+     const line=early?tr('もう一度返して反対側も焼く','Flip again to sear the other side','한 번 더 뒤집어서 양면을 구워요'):tr(...hints[1]);
+     if($('hint').textContent!==line){$('hint').textContent=line;stage.setAttribute('aria-label',line)}
+     const block=!canAdvance();
+     if(next.disabled!==block)next.disabled=block;
      fire(list.filter(b=>b.active&&pointer?.b!==b).length);
      sizzle(now)
    }else if(step!==5)pen.clearRect(0,0,view.width,view.height);
@@ -228,7 +233,7 @@
      const p=low.matches?1:M.clamp(age/2.42);
      if(!manual)yaw=PI*2*(1-(1-p)**1.85);
 
-     tilt=manual?1.20:1.095+.105*p-.54*sin(p*PI);
+     tilt=manual?1.035:1.09-.055*p-.58*sin(p*PI);
      const pct=low.matches?1:M.clamp((age-.23)/1.55);
      const score=pct>=1?award.score:Math.floor(award.score*(1-(1-pct)**1.6));
      if($('points').textContent!==String(score))$('points').textContent=score;
@@ -241,32 +246,33 @@
    if(art.draw(view,list,step,pointer,aim,now,tilt,yaw,low.matches))request()
  }
  function point(e){
-   return {x:(e.clientX-view.cx)/view.r,z:((e.clientY-view.cy)/view.r+.018)/sin(pitch)}
+   return {x:(e.clientX-view.cx)/view.r,z:((e.clientY-view.cy)/view.r+.085*cos(pitch))/sin(pitch)}
  }
  function hit(p){
    let found=null,d=.32;
    for(const b of list){
      if(step===2&&!b.used)continue;
-     const v=M.at(b,view),dx=v.x-p.x,dz=v.z-p.z-b.y*.24;
+     const v=M.at(b,view),dx=v.x-p.x,dz=v.z-p.z-b.y/Math.tan(pitch);
      let dist=hypot(dx,dz*1.22);
-     if(M.contains(v,{x:p.x,z:p.z+b.y*.24},1.125))dist=min(.14,dist)-b.layer*.00001;
+     if(!b.active&&!M.insideTray(p,view,b.used))continue;
+     if(M.contains(v,{x:p.x,z:p.z+b.y/Math.tan(pitch)},1.125))dist=min(.14,dist)-b.layer*.00001;
      if(dist<d){found=b;d=dist}
    }
    return found
  }
  function act(b,to){
    const old=M.at(b,view);let flip=false;
-   b.flight={x:old.x,z:old.z,y:b.active?b.y:0,t:performance.now(),flip:false};
+   b.flight={x:to?to.x:old.x,z:to?to.z:old.z,a:old.a,size:old.scale||1,y:to?.178:(b.active?b.y:0),t:performance.now(),flip:false};
    if(to){
      if(hypot(to.x,to.z)<1.09){
        let a=b.active?b.a:.11*sin(b.id*2.4);
        if(step===2&&hypot(to.x,to.z)>.22)a=Math.atan2(to.x,-to.z);
        M.move(list,b,{...to,a},step===2)
-     }else if(Math.abs(to.x-view.tx)<1.15&&Math.abs(to.z-view.tz)<.65)M.move(list,b,null,step===2);
+     }else if(M.insideTray(to,view,step!==0))M.takeOff(list,b,step);
    }else if(!b.active)M.move(list,b,M.spot(list,b,step===2),step===2);
    else if(step===1){M.turn(b);flip=true}
    else if(step===2){b.a+=PI/8;M.move(list,b,b,true)}
-   else M.move(list,b,null,false);
+   else M.takeOff(list,b,step);
    b.flight.flip=flip;
    cue('tongs',.31,.88+Math.random()*.29);
    next.disabled=!canAdvance();request()
@@ -330,7 +336,7 @@
    if(step<3){
      const valid=b=>step!==2||b.used;
      const b=list[id]||list.find(b=>valid(b)&&(step===1?b.active&&!b.turns:!b.active))||list.find(valid);
-     if(b&&valid(b))act(b,e.shiftKey&&b.active?M.tray(b,view):null)
+     if(b&&valid(b))act(b,e.shiftKey&&b.active?M.tray(b,view,step!==0):null)
    }else if(step<5){
      const p=aim.p;
      garnish(dir?M.circle(p.x+dir[0]*.13,p.z+dir[1]*.13,.87):list[id]?.active?list[id]:p)
@@ -341,11 +347,10 @@
    hush();endFlow();unlock();cue('tap',.32);
    phase=steps[++step];prev=0;
    aim={p:{x:.29,z:-.19},when:-Infinity,height:0};
-   for(const b of list){
-      b.flight=null;
-      if(step===1)b.used=b.active;
-      if(step===2)b.active=false
-   }
+   for(const b of list)b.flight=null;
+   split=step===1&&list.some(b=>!b.active);
+   if(step===1)for(const b of list)b.used=b.active;
+   if(step===2)M.startPlating(list);
    if(step===5){
      award=M.judge(list);started=performance.now();manual=played=won=false;yaw=0;
      if(!videoFailed){clip.preload='auto';clip.muted=true}
@@ -355,7 +360,7 @@
  };
  $('again').onclick=()=>{
    clip.pause();if(clip.readyState>0)clip.currentTime=0;
-   silent();pointer=award=null;phase='place';step=0;list=M.fresh();yaw=0;
+   silent();pointer=award=null;phase='place';step=0;list=M.fresh();yaw=0;split=false;
    art.reset();ui();stage.focus({preventScroll:true})
  };
  function suspend(){stop();prev=0;silent();clip.pause();if(phase==='result'){played=true;won=true}}

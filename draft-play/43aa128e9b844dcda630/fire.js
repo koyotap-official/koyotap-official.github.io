@@ -28,7 +28,7 @@ function makeGrill(canvas,wake){
      gl_FragColor=vec4(c,1.);}`
  });
  const dark=ph(0x291f1b),black=ph(0x191617,18,0x323232),gold=ph(0xbb803b);
- const board=group(scene),grate=group(board),dish=group(board),tray=group(scene);
+ const board=group(scene),grate=group(board),dish=group(board);
  function shadow(parent,r,depth,alpha,y){
    const material=new T.ShaderMaterial({transparent:true,depthWrite:false,
      uniforms:{alpha:{value:alpha}},
@@ -41,16 +41,26 @@ function makeGrill(canvas,wake){
  const wall=pole(grate,dark,0,-.098,0,.93,.21,112);wall.material=new T.MeshPhongMaterial({side:T.BackSide,color:0x392319});
  ring(grate,steel,.969,-.037,.066);ring(grate,black,.907,-.018,.018);
  ring(grate,steel,.884,-.008,.013);ring(grate,steel,1.022,-.054,.015);
+ mesh(grate,new T.CylinderGeometry(1.002,1.002,.17,112,1,true),black,0,-.145,0);
+ ring(grate,steel,1.003,-.156,.013);ring(grate,dark,1.009,-.101,.016);
  const wire=ph(0x594540,52,0xd8c6af);
- for(let i=-11;i<=11;i++){
-   let x=i*.075,d=2*Math.sqrt(.88**2-x*x);
-   pole(grate,wire,x,-.025,0,.008,d,8).rotation.x=PI/2;
-   pole(grate,wire,0,-.009,x,.008,d,8).rotation.z=PI/2;
+ const stamp=new T.Object3D();
+ function arrayMesh(parent,geometry,material,count,place){
+   const batch=add(parent,new T.InstancedMesh(geometry,material,count));
+   for(let i=0;i<count;i++){
+     stamp.rotation.set(0,0,0);stamp.scale.set(1,1,1);
+     place(stamp,i);stamp.updateMatrix();batch.setMatrixAt(i,stamp.matrix)
+   }
  }
- for(let i=0;i<64;i++){
-   let a=i*PI/32;
-   const slit=mesh(grate,new T.BoxGeometry(.043,.091,.009),black,.897*sin(a),-.066,.897*cos(a));slit.rotation.y=a;
- }
+ arrayMesh(grate,new T.CylinderGeometry(.008,.008,1,8),wire,46,(o,i)=>{
+   const q=(i%23-11)*M.grid;
+   o.scale.y=2*Math.sqrt(.88**2-q*q);
+   if(i<23){o.position.set(q,-.025,0);o.rotation.x=PI/2}
+   else{o.position.set(0,-.009,q);o.rotation.z=PI/2}
+ });
+ arrayMesh(grate,new T.BoxGeometry(.043,.091,.009),black,64,(o,i)=>{
+   const a=i*PI/32;o.position.set(.897*sin(a),-.066,.897*cos(a));o.rotation.y=a
+ });
  function slab(p,w,d,r,y,h,m){
    const s=new T.Shape(),a=w/2,b=d/2;
    s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);
@@ -59,61 +69,56 @@ function makeGrill(canvas,wake){
    const o=mesh(p,new T.ExtrudeGeometry(s,{depth:h,bevelSegments:4,bevelThickness:.012,bevelSize:.012}),m,0,y,0);
    o.rotation.x=-PI/2;return o
  }
- shadow(tray,1.23,.61,.88,-.13);
- slab(tray,1.977,.895,.075,-.111,.086,black);
- slab(tray,1.946,.872,.072,-.033,.009,ph(0x654235,28));
- slab(tray,1.928,.855,.065,-.025,.01,ph(0x211914,18,0x111111));
- slab(tray,1.874,.811,.053,-.016,.004,black);
- const china=ph(0xffefcf,58,0x656565),indigo=ph(0x162b43,35);
+ const china=ph(0xfff6de,74,0x88847a),indigo=ph(0x162b43,35);
+ // Ingredient slate and porcelain serving ware are separate groups. The split
+ // layout is fixed when heating begins so a drag never moves its own target.
+ function makeTray(cooked,split){
+   const t=group(scene),w=split?.925:1.982,h=split?1.162:1.016;
+   const mat=cooked?china:black,lip=cooked?indigo:ph(0x754832,24),edge=cooked?.136:.062;
+   shadow(t,w*.61,h*.647,.87,-.123);
+   slab(t,w,h,edge,-.121,.076,mat);
+   slab(t,w-.014,h-.014,edge,-.07,.045,lip);
+   slab(t,w-.041,h-.041,edge*.87,-.032,.02,mat);
+   slab(t,w-.068,h-.068,edge*.76,-.02,.009,cooked?ph(0xece4cf,36):ph(0x1e1917,23,0x222222));
+   if(cooked){
+     const blue=ph(0x234f7d,39),s=split?.78:1;
+     for(const dir of [-1,1]){
+       for(let n=-2;n<=2;n++){
+         const x=dir*(w*.5-.105)+.014*n,z=dir*(h*.5-.114)-.012*n;
+         const leaf=ball(t,blue,x,.008,z,.011*s,.003,.069*s);
+         leaf.rotation.y=dir*1.1+.26*n
+       }
+     }
+   }
+   t.visible=false;return t
+ }
+ const slates=[makeTray(false,false),makeTray(false,true)],porcelain=[makeTray(true,false),makeTray(true,true)];
+ function trays(step,view){
+   const split=!!view.split;
+   for(let i=0;i<2;i++){
+     slates[i].visible=step===0&&i===0||step===1&&split&&i===1;
+     porcelain[i].visible=(step===1||step===2)&&i===Number(split);
+     slates[i].position.set(view.tx-i*.521,0,view.tz);
+     porcelain[i].position.set(view.tx+i*.521,0,view.tz)
+   }
+ }
  const profile=[[0,-.13],[.65,-.13],[.95,-.035],[1,.038],[1.003,.067],[.989,.077],[.947,.065],[.879,.012],[.815,0],[0,0]].map(([x,y])=>new T.Vector2(x,y));
  const ceramic=mesh(dish,new T.LatheGeometry(profile,128),china);ceramic.material.side=T.DoubleSide;
  ring(dish,indigo,.992,.076,.01);ring(dish,gold,.975,.075,.004);
  ring(dish,indigo,.861,.012,.006);ring(dish,indigo,.845,.008,.0035);
- for(let i=0;i<100;i++){
+ arrayMesh(dish,new T.SphereGeometry(1,8,5),indigo,100,(o,i)=>{
    const a=i*PI/50;
-   const o=ball(dish,indigo,sin(a)*.923,.046,cos(a)*.923,.006,.004,.052);
-   o.rotation.order='YXZ';o.rotation.y=a;o.rotation.x=-.66;
- }
+   o.position.set(sin(a)*.923,.046,cos(a)*.923);o.scale.set(.006,.004,.052);
+   o.rotation.set(-.66,a,0,'YXZ')
+ });
  const food=group(board);
  function meat(id){
    const root=group(food),pivot=group(root);
-   const shade=shadow(root,.309,.189,.46,.004);
-   const geom=new T.BoxGeometry(1,1,1,26,4,16),pts=geom.attributes.position;
-   const uv=new Float32Array(pts.count*2);
-   for(let i=0;i<pts.count;i++){
-     const x=2*pts.getX(i),z=2*pts.getZ(i),y=2*pts.getY(i);
-     uv[i*2]=x;uv[i*2+1]=z;
-     const edge=1-.061*Math.pow(x*z,4)-.03*y*y;
-     pts.setXYZ(i,.273*(x*edge+.025*sin(7*z+id)+.045*z),
-       .034*y*(1-.15*(x*x+z*z)+.089*sin(11*x+z*3+id)+.04*sin(16*z))+.009*sin(6*x+id)*cos(2*z),
-       .163*(z*edge+.045*sin(8*x+id)+.028*cos(4*x-7*z+id)))
-   }
-   geom.setAttribute('coord',new T.BufferAttribute(uv,2));geom.computeVertexNormals();
-   const u={map:{value:atlas},heat:{value:new T.Vector2()},seed:{value:id+1}};
-   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:`
-     attribute vec2 coord; uniform vec2 heat; varying vec2 q; varying float side;varying vec3 N;
-     void main(){vec3 p=position; q=coord;side=p.y*23.;
-       float s=clamp(.4*(heat.x+heat.y),0.,1.);
-       p.y+=s*(.016*q.x*q.x+.007*sin(7.*q.y+q.x*8.)+.012*q.x*q.y);
-       N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-   fragmentShader:`
-     varying vec2 q; varying float side;varying vec3 N; uniform sampler2D map;uniform vec2 heat;uniform float seed;
-     vec3 tex(vec2 c,vec2 cell){return texture2D(map,(cell+c)*.5).rgb;}
-     void main(){
-       float f=smoothstep(-.4,.4,side);vec2 c=.5+vec2(q.x,-q.y)*.353;
-       c+=.105*vec2(cos(seed*4.),sin(seed+f*2.));if(mod(seed,2.)==1.)c.y=1.-c.y;
-       vec3 red=tex(c,vec2(0.,1.)),pink=tex(c,vec2(1.,1.)),brown=tex(c,vec2(0.,0.)),black=tex(c,vec2(1.,0.));
-       float edge=smoothstep(.52,1.,max(abs(q.x),abs(q.y)));
-       float h=mix(heat.y,heat.x,f)+(.12+.43*edge)*min(1.25,mix(heat.x,heat.y,f))+.06*sin(9.*q.x+2.*q.y)+.09*(.6-red.g);
-       vec3 rgb=mix(red,pink,smoothstep(.08,.52,h));rgb=mix(rgb,brown,smoothstep(.4,.91,h));
-       float burn=smoothstep(1.16,1.82,h);rgb=mix(rgb,black,burn)*mix(1.,.28,smoothstep(1.8,2.55,h));
-       float crossbar=abs(sin(q.x*10.+q.y*4.+brown.g*.6));
-       rgb*=1.-.37*smoothstep(.62,1.22,h)*(1.-smoothstep(.015,.31,crossbar));
-       vec3 n=normalize(N);rgb*=.59+.45*max(0.,n.z)+.12*max(0.,dot(n,normalize(vec3(-.3,.7,.4))));
-       rgb+=vec3(1.,.91,.62)*pow(max(dot(n,normalize(vec3(-.06,.28,1.))),0.),55.)*.15*brown.r*(1.-burn);
-       gl_FragColor=vec4(rgb,1.);}`});
-   const cut=mesh(pivot,geom,mat);
-   return {root,pivot,cut,shade,u}
+   const shade=shadow(root,.304,.188,.46,.005);
+   shade.position.z=.005;
+   const body=makeBeef(T,M,atlas,id);
+   pivot.add(body.cut);
+   return {root,pivot,shade,...body}
  }
  const meatArt=Array.from({length:6},(_,i)=>meat(i));
  const tongs=group(scene);
@@ -182,15 +187,43 @@ function makeGrill(canvas,wake){
  }));
  sauce.frustumCulled=false;sauce.renderOrder=2;
  const rings=[batch(tubular,onion),batch(tubular,lime),batch(ellipse,seed)];
- function surface(list,p,key){
-   let b=key?M.garnish(list,p,key):null;
-   if(!key)for(let o of list)if(o.active&&(!b||b.layer<o.layer)&&M.contains(o,p,.94))b=o;
-   if(b){
-     const x=((p.x-b.x)*cos(b.a)+(p.z-b.z)*sin(b.a))/.267;
-     const z=((p.z-b.z)*cos(b.a)-(p.x-b.x)*sin(b.a))/.155;
-     return b.y+.086+.006*sin(6*x+b.id)*cos(z*2)+.009*x*x
+ // A one-time height raster from the actual, plated triangles supports both
+ // the liquid film and the garnish, including stacks and curled edges.
+ const fieldSize=448,field=new Float32Array(fieldSize*fieldSize);
+ let baked=false;
+ function bakeSurface(list){
+   field.fill(0);
+   const r=(fieldSize-1)*.5;
+   for(const b of list)if(b.active){
+     const obj=meatArt[b.id],geo=obj.cut.geometry,pts=geo.attributes.position;
+     const sign=b.face?-1:1,h=b.y+obj.update(b,0,0,0);
+     const tx=cos(b.a),tz=sin(b.a),vertices=[];
+     for(let i=0;i<pts.count;i++){
+       const x=pts.getX(i),z=pts.getZ(i)*sign;
+       vertices.push({x:r*(1+b.x+x*tx-z*tz),z:r*(1+b.z+x*tz+z*tx),y:h+pts.getY(i)*sign})
+     }
+     const ids=geo.index.array;
+     for(let i=0;i<ids.length;i+=3){
+       const a=vertices[ids[i]],d=vertices[ids[i+1]],c=vertices[ids[i+2]];
+       const ux=d.x-a.x,uz=d.z-a.z,vx=c.x-a.x,vz=c.z-a.z,det=ux*vz-vx*uz;
+       if(det>=-1e-7)continue;
+       const left=max(0,Math.ceil(min(a.x,d.x,c.x))),right=min(fieldSize-1,max(a.x,d.x,c.x));
+       const top=max(0,Math.ceil(min(a.z,d.z,c.z))),bot=min(fieldSize-1,max(a.z,d.z,c.z));
+       for(let j=top;j<=bot;j++)for(let k=left;k<=right;k++){
+         const u=((k-a.x)*vz-(j-a.z)*vx)/det,v=(ux*(j-a.z)-uz*(k-a.x))/det;
+         if(u<0||v<0||u+v>1)continue;
+         const n=j*fieldSize+k;field[n]=max(field[n],a.y+(d.y-a.y)*u+(c.y-a.y)*v)
+       }
+     }
    }
-   return max(.003,(hypot(p.x,p.z)-.84)*.59)
+   baked=true
+ }
+ function surface(list,p,key){
+   if(!baked)bakeSurface(list);
+   const a=(fieldSize-1)*.5,i=Math.round((1+p.x)*a),j=Math.round((1+p.z)*a);
+   const h=field[i+j*fieldSize]||0;
+   if(h>0&&key)M.garnish(list,p,key);
+   return max(.004+h,(hypot(p.x,p.z)-.84)*.59)
  }
  function drip(list,p){
    const y=surface(list,p,'sauce'),x=(1+p.x)*N/2,z=(1+p.z)*N/2;
@@ -241,37 +274,44 @@ function makeGrill(canvas,wake){
     gl.setPixelRatio(min(2,devicePixelRatio||1,1920/max(w,h)));gl.setSize(w,h,false)
  }
  function draw(view,list,step,held,aim,now,pitch,yaw,reduced){
-   const {width,height,cx,cy,r,tx,tz}=view;
+   const {width,height,cx,cy,r}=view;
    cam.left=-cx/r;cam.right=(width-cx)/r;cam.top=cy/r;cam.bottom=(cy-height)/r;
    cam.position.set(0,7*sin(pitch),7*cos(pitch));cam.lookAt(0,0,0);cam.updateProjectionMatrix();
    board.rotation.y=yaw;
-   tray.visible=step<3;tray.position.set(tx,0,tz);
+   trays(step,view);
    grate.visible=step<2;dish.visible=!grate.visible;
    const glow=reduced?0:sin(.006*now)*.045+.017*sin(.0023*now);
    coalMat.color.setRGB(.96+glow,.86+glow,.83+glow);
    let tongAt=null,anim=step===1;
    for(const b of list){
-     const {root,pivot,cut,shade,u}=meatArt[b.id];
+     const {root,pivot,shade,update}=meatArt[b.id];
      root.visible=b.active||step<3&&(step!==2||b.used);
      if(!root.visible)continue;
      const p=M.at(b,view);
      let x=p.x,z=p.z,y=b.active?b.y:0,a=p.a,lift=0,angle=b.turns*PI;
-     if(held?.b===b){x=held.p.x;z=held.p.z;lift=.19;tongAt={x,y:y+lift,z}}
-     else if(b.flight&&!reduced){
-        let f=b.flight,u=M.clamp((now-f.t)/345),t=u*u*(3-2*u);
-        x+=(f.x-x)*(1-t);z+=(f.z-z)*(1-t);y+=(f.y-y)*(1-t);
-        angle-=f.flip?(1-t)*PI:0;lift=sin(PI*u)*.235;
-        if(u===1)b.flight=null;else{anim=true;tongAt={x,z,y:y+lift}}
+     let size=p.scale||1,bend=0;
+     if(held?.b===b){
+       x=held.p.x;z=held.p.z;lift=.23;bend=reduced?0:.83;
+       size=1;angle+=reduced?0:.28*sin(b.id+1.3)
+     }else if(b.flight&&!reduced){
+       const f=b.flight,u=M.clamp((now-f.t)/(f.flip?470:376)),t=u*u*(3-2*u);
+       x+=(f.x-x)*(1-t);z+=(f.z-z)*(1-t);y+=(f.y-y)*(1-t);
+       a+=(f.a-a)*(1-t);size+=(f.size-size)*(1-t);
+       angle-=f.flip?(1-t)*PI:0;
+       bend=sin(PI*u);lift=bend*(f.flip?.283:.235);
+       if(u===1)b.flight=null;else anim=true
      }
-     root.position.set(x,y,z);root.rotation.y=-a;
-     pivot.position.y=.048+lift;pivot.rotation.x=angle;
-     const shrink=1-.075*M.clamp((b.heat[0]+b.heat[1])*.43);
-     cut.scale.set(shrink,b.thick,shrink);
-     shade.material.uniforms.alpha.value=.41-lift*1.4;u.heat.value.set(...b.heat)
+     const base=update(b,bend,step===1&&b.active&&!lift?1:0,now);
+     root.position.set(x,y+lift,z);root.rotation.y=-a;root.scale.setScalar(size);
+     pivot.position.y=base;pivot.rotation.x=angle;
+     shade.position.y=(.006-lift)/size;
+     shade.scale.set(M.shrink(b),M.shrink(b),1);
+     shade.material.uniforms.alpha.value=max(0,.36-lift*1.64);
+     if(lift>.005)tongAt={x,y:y+lift+base*size-.048,z}
    }
    if(!tongAt&&step===0&&!list.some(b=>b.active)){
      const a=M.tray(list[2],view);
-     tongAt={x:a.x+.065,z:a.z+.015,y:.048+(reduced?0:.026*sin(now*.004))};anim=true
+     tongAt={x:a.x+.065,z:a.z+.015,y:.086+(reduced?0:.026*sin(now*.004))};anim=true
    }
    tongs.visible=!!tongAt&&step<3;
    if(tongs.visible)tongs.position.set(tongAt.x+.058,tongAt.y+.092,tongAt.z);
@@ -289,6 +329,6 @@ function makeGrill(canvas,wake){
    rain(reduced||step===5?Infinity:now);
    gl.render(scene,cam);return anim||falling.length>0
  }
- function reset(){glaze.drawRange.count=0;level.fill(0);wet.fill(0);scatter.clear();falling.length=0;for(const b of rings)b.reset()}
+ function reset(){baked=false;glaze.drawRange.count=0;level.fill(0);wet.fill(0);scatter.clear();falling.length=0;for(const b of rings)b.reset()}
  return {resize,draw,drip,sprinkle,reset}
 }
