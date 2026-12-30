@@ -1,5 +1,5 @@
 'use strict';
-(()=>{
+(async()=>{
  const $=id=>document.getElementById(id),main=$('cabinet'),stage=$('glass'),buttons=[$('x'),$('z')];
  const fx=$('stars'),pen=fx.getContext('2d'),clip=$('clip'),params=new URLSearchParams(location.search);
  const M=Prize,{sin,cos,max,min,abs,PI}=Math,reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,16 +40,11 @@
    motor=null;voices.clear()
  }
 
- const text={
-   left:['もう少し右へ','A bit more right','조금 더 오른쪽으로'],right:['もう少し左へ','A bit more left','조금 더 왼쪽으로'],
-   front:['もう少し奥へ','Go a little farther','조금 더 안쪽으로'],back:['もう少し手前へ','A little closer','조금 더 앞으로'],
-   win:['クリームソーダあざらし','Cream soda seal','크림소다 물범'],ace:['クリームソーダあざらし','Cream soda seal','크림소다 물범']
- };
- let art,s=M.ready(0),phase='x',hand=null,job=0,w,h,prev=0;
+ let art,s,phase='x',hand=null,job=0,w,h,prev=0;
  let yaw=0,manual=false,played=false,failed=false,celebrated=false,start=0;
  function videoUI(){
    const running=!clip.paused&&!clip.ended;
-   $('play').dataset.shot=clip.currentTime>.01&&clip.currentTime<6.43?'game':'end';
+   $('play').dataset.shot=clip.currentTime>.01&&clip.currentTime<9.48?'game':'end';
    $('play').textContent=running?'Ⅱ':clip.ended?'↻':'▶';
    $('play').hidden=failed;
    $('play').setAttribute('aria-label',running?t('動画を停止','Pause','일시 정지'):t('動画を再生','Play','재생'))
@@ -64,6 +59,7 @@
  for(const event of ['play','pause','ended','timeupdate'])clip.addEventListener(event,videoUI);
  clip.onerror=()=>{failed=true;videoUI();clip.hidden=true;$('movie').style.display='none'};
  function ui(){
+   if(!s)return;
    document.documentElement.lang=$('lang').value=lang;
    $('sound').setAttribute('aria-pressed',!muted);
    label('settingsBtn','設定','Settings','설정');
@@ -72,13 +68,16 @@
    const done=phase==='result';
    $('result').hidden=!done;
    buttons[0].disabled=s.phase!==0;buttons[1].disabled=s.phase!==1;
+   $('reset').disabled=!!s.held||s.phase===2&&!done;
+   txt('reset','最初から','Reset','처음부터');
+   const count=s.attempts?s.attempts+1:1;
    label('x','① 長押しで右へ','1 Hold to move right','① 길게 눌러 오른쪽으로');
    label('z','② 長押しで奥へ','2 Hold to move back','② 길게 눌러 안쪽으로');
    if(done){
-     const r=s.grab,unit=t('点',' pts','점');
-     let title=r.won?(r.cause==='ace'?t('伝説のキャッチ！','Perfect catch!','전설의 뽑기!'):t('あざらしゲット！','Got the seal!','물범 성공!')):r.slip?t('すべっちゃった！','Slipped away!','미끄러졌어!'):t('つかめず…！','Missed!','놓쳤다!');
+     const r=s.result,unit=t('点',' pts','점');
+     const title=s.attempts===1?t('伝説のキャッチ！','Perfect catch!','전설의 뽑기!'):t(s.attempts+'回目でゲット！','Caught in '+s.attempts+' tries!',s.attempts+'회 만에 성공!');
      $('sign').textContent=title;$('unit').textContent=unit;
-     $('learn').textContent=t(...text[r.cause]);
+     txt('learn','クリームソーダあざらし','Cream soda seal','크림소다 물범');
      txt('note','非公式PR見本｜架空の景品・実物の提供なし','Unofficial demo. Fictional toy, no real prizes.','비공식 예시 · 가상 경품 · 실물 제공 없음');
      txt('sampleLabel','公式掲載例　あひるさんぬいぐるみの取扱店','Real example · Duck plush stores','공식 예시 · 오리 인형 취급점');
      txt('cta','ほかの景品を探す','Other prizes','다른 경품');
@@ -90,12 +89,14 @@
      share.searchParams.set('text',t('クリームソーダあざらしキャッチ！','Cream soda seal!','크림소다 물범!')+' '+title+' '+r.score+unit+' #KoyoTap');
      share.searchParams.set('url',location.origin+location.pathname);
      $('share').href=share.href;videoUI()
-   }else if(phase==='x')txt('sign','① 長押しで右へ','Hold ① to move right','① 길게 눌러 오른쪽으로');
-   else if(phase==='z')txt('sign','② 長押しで奥へ','Hold ② for depth','② 길게 눌러 안쪽으로');
+   }else if(phase==='x')txt('sign','① 長押しで右へ'+(s.attempts?'　'+count+'回目':''),'Hold ① to move right · '+count,'① 길게 눌러 오른쪽으로 · '+count);
+   else if(phase==='z')txt('sign','② 長押しで奥へ'+(s.attempts?'　'+count+'回目':''),'Hold ② for depth · '+count,'② 길게 눌러 안쪽으로 · '+count);
    else if(phase==='down')txt('sign','つかめるかな？','Will it catch?','잡을 수 있을까?');
    else if(phase==='carry')txt('sign','そのまま…！','Hang on…','그대로…!');
    else if(phase==='drop')txt('sign','ゲット！','Got it!','성공!');
-   else txt('sign','惜しい！','So close!','아깝다!');
+   else if(phase==='slip')txt('sign','すべっちゃった！','It slipped!','미끄러졌어!');
+   else if(phase==='shift')txt('sign','動いた！','It moved!','움직였어요!');
+   else txt('sign','もう一度狙おう','Try again!','다시 노려요!');
    request()
  }
  function measure(){
@@ -107,7 +108,7 @@
  }
  const round=Math.round;
  function sparkles(age){
-   if(age>2.4||reduced.matches||!s.grab?.won)return;
+   if(age>2.4||reduced.matches||!s.won)return;
    const colors=['#ffda53','#fffde5','#ff464e','#7bf9da','#ff9831'];
    for(let i=0;i<85;i++){
      const f=age*.59-(i%11)*.031;if(f<0||f>1)continue;
@@ -131,21 +132,32 @@
  function advance(now){
    let dt=max(0,(now-prev)/1000);prev=max(prev,now);
    if(phase==='result')return;
-   const last=s.time;
-   M.advance(s,dt);
+   const last=s.time,before=s.firstContact;
+   M.advance(s,s.phase===2?min(.45,dt):dt);
    if(s.held&&(s.phase?s.z!==M.limit[1]:s.x!==M.limit[0]))drive(s.phase?1:1.1);
    if(s.phase!==2)return;
-   const tm=s.time,r=s.grab;
+   const tm=s.time;
    const cross=t=>tm>=t&&last<t;
-   if(tm<1.45||tm>2.12&&tm<3.21||tm>3.36&&tm<4.65)drive(tm<2?.86:1.14);
+   if(tm<1.45||tm>2.07&&tm<3.14||tm>3.19&&tm<4.78)drive(tm<2?.86:1.14);
    if(cross(1.51))cue('press',.35,.76);
-   if(cross(1.96))cue('hit',.32,1.17);
-   if(r.won&&cross(3.2))change('carry');
-   if(!r.won&&cross(r.slip?3.23:2.45)){change('miss');if(r.touches)cue('box',.39,.84)}
-   if(r.won&&cross(4.84))cue('press',.31,.84);
-   if(r.won&&cross(5.42)){change('drop');cue('balls',.31)}
-   if(tm>(r.won?5.93:4.39)){
-      start=now;manual=played=celebrated=false;yaw=0;$('points').textContent='0';clip.preload='auto';change('result')
+   if(!before&&s.firstContact)cue('hit',.32,1.17);
+   if(cross(4.86))cue('press',.31,.84);
+   const com=s.toy.worldCom();
+   if(s.won){
+      if(phase!=='drop'){change('drop');cue('balls',.36)}
+      if(s.done){
+        s.result={score:max(10,100-(s.attempts-1)*5)};
+        start=now;manual=played=celebrated=false;yaw=0;
+        $('points').textContent='0';clip.preload='auto';change('result')
+      }
+   }else if(s.done){
+      M.next(s);change('x')
+   }else if(s.peak>s.start.y+.26&&s.peak-com.y>.25&&com.y>0&&phase!=='slip'){
+      change('slip');cue('box',.28,.84)
+   }else if(phase==='down'&&com.y>s.start.y+.37&&s.contacts.size){
+      change('carry')
+   }else if(phase==='down'&&tm>3.32){
+      change(Math.hypot(com.x-s.start.x,com.z-s.start.z)>.045?'shift':'miss')
    }
  }
  function request(){if(!job&&art&&!document.hidden&&!suspended)job=requestAnimationFrame(draw)}
@@ -160,8 +172,8 @@
      const p=M.clamp(age/1.6);
      if(!manual)yaw=-.092+(reducedMotion?0:PI*2*(1-(1-p)**2.17));
      const e=reducedMotion?1:M.smooth(age/.88);
-     const score=String(round(s.grab.score*e));if($('points').textContent!==score)$('points').textContent=score;
-     if(!celebrated&&e===1){celebrated=true;cue(s.grab.won?'win':'tap',.44)}
+     const score=String(round(s.result.score*e));if($('points').textContent!==score)$('points').textContent=score;
+     if(!celebrated&&e===1){celebrated=true;cue('win',.44)}
      if(!played&&!reducedMotion&&age>1.64)video();
      sparkles(age)
 
@@ -170,7 +182,7 @@
    if(s.held||motor||s.phase===1&&s.side<1||s.phase===2&&(!done||age<2.6))request()
  }
  function begin(i,id){
-   if(hand||s.phase!==i||phase==='result')return;
+   if(!s||hand||s.phase!==i||phase==='result')return;
    unlock();advance(performance.now());
    if(!M.press(s,i))return;
    hand={i,id};buttons[i].classList.add('pressed');
@@ -199,16 +211,17 @@
  stage.onpointermove=e=>{if(turn?.id===e.pointerId){yaw=turn.yaw+(e.clientX-turn.x)*7/w;request()}};
  stage.onlostpointercapture=()=>turn=null;
  window.addEventListener('keydown',e=>{
-   if($('settings').contains(e.target)||$('settings').open||e.repeat)return;
+   if(!s||$('settings').contains(e.target)||$('settings').open||e.repeat)return;
    if(phase==='result'){if(['ArrowLeft','ArrowRight'].includes(e.key)){manual=true;yaw+=(e.key==='ArrowLeft'?-.23:.23);request()}return}
    const i=['ArrowRight','1'].includes(e.key)?0:['ArrowUp','2'].includes(e.key)?1:[' ','Enter'].includes(e.key)?s.phase:-1;
    if(i>=0&&i<=1){e.preventDefault();begin(i,e.code)}
  });
  window.addEventListener('keyup',e=>release(e.code));
- $('again').onclick=()=>{
+ $('again').onclick=$('reset').onclick=()=>{
+   if(!s||s.held||s.phase===2&&phase!=='result')return;
    clip.pause();if(clip.readyState>0)clip.currentTime=0;
    silence();unlock();cue('tap',.38);
-   s=M.ready(s.round+(s.grab.won?1:0));hand=turn=null;
+   M.free(s);s=M.ready();hand=turn=null;$('settings').open=false;
    prev=performance.now();change('x')
  };
  document.addEventListener('pointerdown',e=>{
@@ -234,11 +247,11 @@
  window.addEventListener('pagehide',pause);window.addEventListener('pageshow',resume);
  document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
  try{
-   art=arcade($('scene'),request);prev=performance.now();measure();ui();
+   await M.init();s=M.ready();art=arcade($('scene'),request);prev=performance.now();measure();ui();
    new ResizeObserver(measure).observe(main);
    new ResizeObserver(measure).observe(stage)
  }catch(e){
    console.error(e);$('controls').hidden=true;
-   txt('sign','WebGLをオンにしてね','Enable WebGL','WebGL을 켜 주세요')
+   txt('sign','再読み込みしてください','Please reload','새로고침 해 주세요')
  }
 })();

@@ -194,30 +194,30 @@ function arcade(canvas,request=()=>{},film=false){
  let count=0;
  for(let i=0;i<15;i++)for(let j=0;j<13;j++){
    let x=-3.27+i*.459+(j%2)*.116,z=-2.74+j*.454;
-   if(x<-.42&&z>.265)continue;
+   if(x<-.119&&z>-.15)continue;
    const c=new T.Object3D();c.position.set(x,-.266-rnd()*.119,z);
    c.scale.setScalar(.231+rnd()*.043);c.updateMatrix();balls.setMatrixAt(count,c.matrix);
    balls.setColorAt(count++,palette[Math.floor(rnd()*palette.length)])
  }
  balls.count=count;bay.add(balls);
- cube(bay,crystal,0,-.05,-1.412,6.98,.084,3.227);
- cube(bay,crystal,1.58,-.05,1.57,3.828,.084,2.737);
+ cube(bay,crystal,0,-.05,-1.46,6.98,.084,3.08);
+ cube(bay,crystal,1.585,-.05,1.54,3.83,.084,2.92);
  for(const i of [-1,1])cube(bay,white,i*3.417,.01,0,.079,.07,5.93);
  cube(bay,crystal,0,-.51,2.969,6.93,.98,.05);
  const pit=group(bay,Prize.home[0],0,Prize.home[1]);
  // A real open chute: the four small walls frame an empty shaft.
  for(const i of [-1,1]){
    for(const n of [0,1]){
-     const w=n?.1:2.863,d=n?2.645:.1,x=n?i*1.387:0,z=n?0:i*1.279;
-     cube(pit,i<0&&n===0?gloss(0x273550):gloss(0x5e657b),x,-1.41,z,w,2.78,d);
+     const w=n?.1:3.02,d=n?2.96:.1,x=n?i*Prize.lip[0]:0,z=n?0:i*Prize.lip[1];
+     cube(pit,i<0&&n===0?gloss(0x273550):gloss(0x5e657b),x,-1.89,z,w,3.96,d);
      cube(pit,steel,x,-.126,z,w+.015,.033,d+.017);
      box(pit,w+.045,.135,d+.045,.038,hot,x,.022,z);
      cube(pit,arrows,x,.091,z,w*.99,.011,d*.99);
    }
  }
- cube(pit,dark,0,-2.722,0,2.76,.103,2.6);
+ cube(pit,dark,0,-3.73,0,2.90,.103,2.836);
  for(let i=-1;i<2;i++){
-   const v=group(pit,0,-.33-i*.192,-1.202);
+   const v=group(pit,0,-.33-i*.192,-1.345);
    for(let j of [-1,1])cube(v,milky,j*.135,0,0,.32,.067,.054).rotation.z=j*.465
  }
  // Contact shadows and the soft moving shadow of the crane.
@@ -259,8 +259,8 @@ function arcade(canvas,request=()=>{},film=false){
  oval(head,milky,0,-.222,.739,.06,.06,.019);
  const arms=[];
  for(const side of [-1,1]){
-   const arm=group(head,.602*side,-.316,0);arms.push(arm);
-   const a=[0,0],b=[.742*side,-.856],c=[.417*side,-2.028],d=[.034*side,-2.262];
+   const arm=group(bay);arms.push(arm);
+   const [a,b,c,d]=Prize.armShape.map(([x,y])=>[x*side,y]);
    function band(u,v,w,m,depth){
      let dx=v[0]-u[0],dy=v[1]-u[1],len=Math.hypot(dx,dy);
      let part=group(arm,(u[0]+v[0])/2,(u[1]+v[1])/2);
@@ -280,6 +280,27 @@ function arcade(canvas,request=()=>{},film=false){
      cube(arm,dark,x,y,.142,r,.017,.017).rotation.z=.818
    }
  }
+ // Collapse fixed display parts of identical geometry and material into a single draw.
+ function batch(root,children){
+   root.updateMatrixWorld(true);
+   const inv=root.matrixWorld.clone().invert(),sets=new Map();
+   for(const parent of children)parent.traverse(node=>{
+     if(!node.isMesh||node.isInstancedMesh||node.material.transparent||node.material.isShaderMaterial)return;
+     const key=node.geometry.uuid+node.material.uuid;
+     if(!sets.has(key))sets.set(key,[]);
+     sets.get(key).push(node)
+   });
+   for(const nodes of sets.values())if(nodes.length>2){
+     const group=new T.InstancedMesh(nodes[0].geometry,nodes[0].material,nodes.length);
+     nodes.forEach((child,i)=>{
+       group.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,child.matrixWorld));
+       child.removeFromParent()
+     });
+     root.add(group)
+   }
+ }
+ batch(bay,bay.children.filter(o=>o!==bridge&&!arms.includes(o)&&o!==sideAd));
+ batch(plush,[plush]);
  let w=0,h=0;
  function resize(width,height,pixelRatio){
    w=width;h=height;renderer.setPixelRatio(pixelRatio||min(2,devicePixelRatio||1));renderer.setSize(w,h,false);
@@ -290,7 +311,7 @@ function arcade(canvas,request=()=>{},film=false){
    camera.fov=360/PI*Math.atan(span/(2*dist));camera.updateProjectionMatrix();camera.lookAt(tx,ty,tz)
  }
  function draw(s,time,done=false,yaw=0,mode=''){
-   const p=Prize.pose(s),{x,y,z,px,py,pz,open,tilt,roll,side,zoom,squash}=p;
+   const p=Prize.pose(s),{x,y,z,px,py,pz,q,side,zoom}=p;
    bay.visible=!done;
    if(!done){
      bridge.position.z=z;truck.position.x=x;head.position.y=y;
@@ -298,20 +319,23 @@ function arcade(canvas,request=()=>{},film=false){
      wire.scale.y=ht;wire.position.y=y+.59;
      mast.scale.y=ht;mast.position.y=y+.58+ht/2;
      pipe.scale.y=ht*.56;pipe.position.y=7.86-.28*ht;
-     for(const [i,arm] of arms.entries())arm.rotation.z=(i?1:-1)*(.264*open);
-     plush.position.set(px,py,pz);plush.rotation.set(tilt,-.048,roll);
-     plush.scale.set(1-squash,1+squash*.7,1+squash*.55);
-     under.position.x=px;under.position.z=pz;under.material.uniforms.alpha.value=.58/(1+max(0,py)*3);
+     for(const [i,arm] of arms.entries()){
+       const body=s.arms[i].arm;
+       arm.position.copy(body.translation());arm.quaternion.copy(body.rotation())
+     }
+     plush.position.set(px,py,pz);plush.quaternion.copy(q);
+     const center=s.toy.worldCom();
+     under.position.x=center.x;under.position.z=center.z;under.material.uniforms.alpha.value=.58/(1+max(0,center.y-.93)*3);
      underHead.position.x=x;underHead.position.z=z;underHead.material.uniforms.alpha.value=.205;
-     for(const o of [under,underHead])o.visible=o.position.z<.23||o.position.x>-.44;
+     for(const o of [under,underHead])o.visible=o.position.z<.082||o.position.x>-.327;
      sideAd.visible=side>.05;
      // From the right-hand side the back of the cabinet is screen right.
      const angle=side*PI*.5;
      const span=max(10.18,(7.28-side*.72)/(w/h));
-     lens(angle,.195+side*.046,(1-side)*zoom*.42*px,3.64-1.18*zoom,zoom*pz*.55,span*(1-.226*zoom),28);
+     lens(angle,.195+side*.046,(1-side)*zoom*.52*(s.ax??0),3.64-1.18*zoom,zoom*(s.az??0)*.55,span*(1-.226*zoom),28);
      if(mode==='shot')lens(angle,.245,0,3.38,0,10.85,22);
-     if(mode==='close')lens(-.244,.14,.31,py*.68+2.19,-.1,5.64,16);
-     if(mode==='drop')lens(.226,.265,-1.1,max(1.72,py*.56+1.5),.8,7.61,16)
+     if(mode==='close')lens(-.135,.21,.18*x+.6*center.x,center.y*.75+1.48,.58*center.z,5.24,16);
+     if(mode==='drop')lens(.17,.33,-.85,max(1.51,center.y*.6+1.36),.88,7.19,18)
    }else{
      plush.scale.set(1,1,1);plush.position.set(0,0,0);plush.rotation.set(0,yaw,0);
      lens(0,.105,0,1.31,0,max(3.12,2.96/(w/h)),8.3)
