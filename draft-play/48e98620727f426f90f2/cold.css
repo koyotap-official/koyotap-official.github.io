@@ -42,7 +42,7 @@ body[data-phase=result] #dock{width:auto;max-width:min(500px,53dvh);gap:clamp(9p
 #again svg{width:1.1em;stroke-width:2.8}
 #ad{display:block;width:100%;background:linear-gradient(#fffcf0,#fff3da);border:1px solid #fffaea;
  border-radius:clamp(13px,3.9vw,19px);box-shadow:0 4px 12px #59260749;overflow:hidden}
-.movie{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:inherit;background:#211409 url(poster.jpg) center/cover no-repeat}
+.movie{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:inherit;background:#211409 url(poster.jpg?v=13) center/cover no-repeat}
 video{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;touch-action:manipulation;cursor:pointer}
 #play{position:absolute;display:grid;place-items:center;right:8px;bottom:8px;color:white;background:#210e06b5;min-width:36px;min-height:36px;font:800 16px/1 system-ui;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #210c0455}
 #play:active{transform:scale(.93)}
