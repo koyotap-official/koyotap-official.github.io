@@ -4,22 +4,25 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#e6dbf4">
 <title>ひと塗り、星空ネイル | KoyoTap</title><link rel="icon" href="data:,">
-<link rel="preload" href="silk.webp" as="image"><link rel="stylesheet" href="nail.css?v=2">
-<script defer src="three.min.js"></script><script defer src="model.js"></script><script defer src="render.js"></script><script defer src="tools.js"></script><script defer src="play.js?v=2"></script>
+<link rel="preload" href="silk.webp" as="image"><link rel="stylesheet" href="nail.css?v=salon1">
+<script defer src="three.min.js"></script><script defer src="model.js?v=salon1"></script><script defer src="charms.js"></script><script defer src="render.js?v=salon1"></script><script defer src="tools.js?v=salon1"></script><script defer src="play.js?v=salon1"></script>
 </head>
 <body><main id="case">
 <header><details id="prefs"><summary aria-label="設定">⚙</summary><div><select aria-label="Language" id="lang"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KO</option></select><button id="reset">最初から</button></div></details>
 <h1 id="cue" role="status">準備中…</h1>
 <button id="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 28 28"><path d="M3 11h5l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M18 9q5 5 0 10m3-13q8 8 0 16" id="waves"/><path d="m18 11 6 6m0-6-6 6" id="off"/></svg></button></header>
 <div id="work" tabindex="0" role="application" aria-label="ネイルチップ"><canvas id="tip"></canvas><canvas id="tools"></canvas></div>
+<button id="peel" hidden>はがす</button>
 <div id="shelf" hidden>
-<div id="tray" role="group"></div><button id="next" class="berry" disabled><span>次へ</span> 〉</button></div>
+<div id="tray" role="group"></div>
+<div id="row"><div id="tabs"></div><button id="next" class="berry" disabled><span>次へ</span> 〉</button></div></div>
 <section id="result" hidden>
-<div id="points" aria-live="polite"><b id="mark"></b><span id="unit">点</span></div>
-<div id="breakdown"></div>
-<div id="dock"><div id="actions"><a id="share" target="_blank" rel="nofollow noopener noreferrer"><b>𝕏</b> <span id="post">に共有</span></a><button id="retry" class="berry">もう一度</button></div>
+<div id="dock"><div id="actions">
+<a id="share" target="_blank" rel="nofollow noopener noreferrer"><b>𝕏</b> <span id="post">に共有</span></a>
+<button id="shoot" class="berry"><svg width="21" height="21" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5l2-3h6l2 3h5v15H3Z" stroke-linejoin="round"/><circle cx="13" cy="14" r="5"/></svg><span id="shootTxt">撮影</span></button>
+<button id="retry">もう一度</button></div>
 <div id="ad" aria-label="非公式のPR企画見本">
-<div id="movie"><a id="spot" target="_blank" rel="nofollow noopener noreferrer" href="https://www.plazastyle.com/shop/g/g4589889619955/" aria-label="PLAZAでこの磁石を見る"><video id="film" poster="poster.jpg" src="light.mp4" muted playsinline disablepictureinpicture preload="none"></video></a><button id="pause" aria-label="動画を再生">▶</button></div>
+<div id="movie"><a id="spot" target="_blank" rel="nofollow noopener noreferrer" href="https://www.plazastyle.com/shop/g/g4589889619955/" aria-label="PLAZAでこの磁石を見る"><video id="film" poster="wand.jpg" src="wand.mp4" muted playsinline disablepictureinpicture preload="none"></video></a><button id="pause" aria-label="動画を再生">▶</button></div>
 <a id="offer" target="_blank" rel="nofollow noopener noreferrer" href="https://www.plazastyle.com/shop/g/g4589889619955/"><span id="cta">PLAZAでこの磁石を見る</span> ↗</a></div>
 <div id="note">非公式のPR企画見本・色や仕上がりはイメージです</div>
-</div></section></main></body></html>
+</div></section><dialog id="studio"><img id="shot" alt="ネイル写真"><div><button id="closeShot">戻る</button><a id="save" download="KoyoTap-nail.png">写真を保存</a></div></dialog></main></body></html>

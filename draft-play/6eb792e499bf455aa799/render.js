@@ -24,52 +24,90 @@ function jewelBox(canvas,film=false){
   gl_FragColor=vec4(col,1.);
  }`});
  function tex(){const t=new T.DataTexture(null,M.W,M.H,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;return t}
- const pigment=tex(),iron=tex();
- const uniforms={gel:{value:pigment},flux:{value:iron},clock:{value:0},tilt:{value:0}};
+ const pigment=tex(),iron=tex(),coatMap=tex(),resist=tex(),alignment=tex();
+ const uniforms={gel:{value:pigment},flux:{value:iron},orientation:{value:alignment},coats:{value:coatMap},tape:{value:resist},clock:{value:0},tilt:{value:0},vertical:{value:0},lightAngle:{value:0},lift:{value:0}};
  const varnish=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:`
  varying vec3 N;varying vec2 U;
- uniform sampler2D gel,flux;
- uniform float clock,tilt;
+ uniform sampler2D gel,flux,coats,tape,orientation;
+ uniform float clock,tilt,vertical,lightAngle,lift;
  float hash(vec2 v){
    vec3 p=fract(vec3(v.xyx)*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
  }
- float particle(vec2 p,float t){
-   vec2 i=floor(p),z=fract(p)-.5;float h=hash(i);
-   z-=.44*(vec2(hash(i+7.),hash(i-13.))-.5);
-   float a=smoothstep(.04,.22,cos(6.28*h+t+sin(i.x)*.35));
-   return pow(max(0.,1.-length(z)*2.55),1.45)*a*step(.27,h);
+ float fleck(vec2 p,float phase){
+   vec2 i=floor(p),z=fract(p)-.5;
+   float h=hash(i);z-=.66*(vec2(hash(i+3.6),hash(i-2.4))-.5);
+   float a=pow(max(.0,cos(6.28*h+phase)),3.);
+   return max(0.,1.-dot(z,z)*6.4)*a*smoothstep(.2,.65,h);
+ }
+ float bell(float d,float k){return exp(-d*d*k);}
+ // A spread of aligned normal vectors below the clear surface. Both the depth
+ // sample and the reflected key move with the camera relative to the gel.
+ float caustic(vec4 m,vec3 n,vec3 h,float spread,float noise,float placed){
+   vec2 align=(m.gb*255.-128.)/121.;
+   float order=smoothstep(.003,.64,dot(align,align));
+   vec3 flake=normalize(vec3(n.xy*.42+vec2(align.x,-align.y)*.93,n.z*.29+.71));
+   float facing=clamp(dot(flake,h),0.,1.);
+   float lobe=exp((facing-1.)*spread);
+      return mix(.12+.10*lobe,lobe*(.75+.47*m.r)+.08*(1.-order)+.29*max(0.,m.r-.44),smoothstep(.08,.84,placed))*(.64+.65*noise);
  }
  void main(){
-  vec3 n=normalize(N);
-  vec4 coat=texture2D(gel,U),m=texture2D(flux,U);
-  vec2 u=U*2.-1.,p=vec2(u.x,u.y*1.792);
-  float edge=1.-max(0.,n.z);
-  float l=dot(n,normalize(vec3(-.32,.66,.69)));
-  float spin=.11*sin(clock*.95)+tilt;
-  float ridge=m.r+dot(m.gb-.5,vec2(.50+spin,.1))*1.45;
-  float beam=smoothstep(.21,.97,ridge);
-  float ambient=.18+.61*exp(-6.*pow(abs(n.x+spin*.51+.22*n.y-.13),2.));
-  float t=clock*1.94+n.x*29.+n.y*13.+tilt*16.;
-  float dust=hash(floor(p*211.));
-  float flakes=particle(p*74.,t)+1.23*particle(p*46.,t*1.31)+2.8*particle(p*23.,t*.84)*smoothstep(.67,.94,hash(floor(p*23.)+31.));
-  vec3 base=coat.rgb;
-  vec3 light=mix(vec3(1.,.75,.9),vec3(.65,.88,1.),smoothstep(.15,.52,base.b-base.r+.16));
-  vec3 bare=mix(vec3(.81,.505,.565),vec3(1.,.885,.891),.35+.63*l);
-  bare+=.049*vec3(.96,.84,.95)*sin(p.y*2.2+2.5)+.023*dust;
-  vec3 hue=base*(.61+.22*l+.27*ambient-.29*edge);
-  hue+=light*((.08+.23*ambient)*m.r+(.33+.32*dust)*beam+.13*(dust-.51)*m.r);
-  hue+=mix(light,vec3(1.),dust)*flakes*(.13+.63*beam+.30*ambient+.33*m.r);
-  hue+=.12*(.5+.5*sin(vec3(1.,2.5,4.)+6.2*dust))*beam;
-  vec3 col=mix(bare,hue,coat.a);
-  vec3 r=reflect(vec3(0.,0.,-1.),n);
-  float sx=n.x+.075*n.y+.027*u.y;
-  float bar=exp(-520.*pow(abs(sx-.35),2.))*smoothstep(-.3,.5,n.y+.12);
-  float neon=smoothstep(.95,1.,1.-abs(sx-.386))*smoothstep(.15,.28,n.y)*(1.-smoothstep(.35,.6,n.y));
-  float strip=exp(-980.*pow(abs(sx+.534),2.))*.33*(.5+.5*sin(4.*p.y));
-  float glint=pow(max(0.,dot(r,normalize(vec3(-.46,.71,.72)))),67.);
-  col+=vec3(1.,.94,1.)*(.47*bar+.72*neon+strip+glint*.48);
-  col+=mix(vec3(.95,.78,.95),vec3(1.),dust)*(.59*pow(edge,2.15)+.16*smoothstep(.32,.78,edge));
-  gl_FragColor=vec4(col,1.);
+   vec3 n=normalize(N);
+   vec4 coat=texture2D(gel,U),z=texture2D(coats,U),v=texture2D(tape,U);
+   vec2 viewSlope=vec2(sin(tilt),sin(vertical));
+   vec2 uv=clamp(U+.019*viewSlope,vec2(.001),vec2(.999));
+   vec4 m=texture2D(flux,U),deep=texture2D(flux,uv);
+   vec2 u=U*2.-1.,p=vec2(u.x,u.y*1.792);
+   float edge=1.-max(0.,n.z),t=clock*.84;
+   float sun=.085*sin(t)+lightAngle;
+   vec3 key=normalize(vec3(-.47+sun,.67,1.));
+   float l=max(0.,dot(n,key));
+   float amt=coat.a,glitter=z.b*amt,mag=m.a*amt,matte=z.a*amt;
+   float gloss=mix(mix(.145,.7,z.r),.43-.39*matte,amt);
+   gloss=mix(gloss,1.,z.g);
+   float dust=hash(floor(p*163.));
+   vec3 base=mix(vec3(.815,.574,.62),vec3(1.,.9,.892),.48+.48*l);
+   base=mix(base,vec3(1.,.743,.785)*(.74+.24*l),.53*z.r);
+   base+=.017*dust+.028*sin(p.y*1.6+.55);
+   vec3 light=mix(vec3(1.,.76,.91),vec3(.62,.885,1.),smoothstep(.1,.52,coat.b-coat.r+.18));
+   float ambient=.15+.66*bell(n.x+.18*n.y-.15-sun,5.);
+   vec3 hue=coat.rgb*(.69+.235*l+.17*ambient-.31*edge-.098*z.g);
+   hue+=.043*matte*vec3(1.,.93,.96);
+   vec3 col=mix(base,hue,amt);
+   if(glitter+mag>.002){
+     float phase=n.x*24.+n.y*15.+t*1.5+tilt*11.+sun*7.;
+     float large=fleck(p*27.,phase)*1.44;
+     float small=fleck(p*60.,phase*.63)+.88*fleck(p*41.,phase*1.36);
+     float beam=0.;
+     if(mag>.002){
+       vec3 h=normalize(vec3(.045+sun-.36*sin(tilt),.039-.31*sin(vertical),1.));
+       float halo=caustic(deep,n,h,9.,dust,texture2D(orientation,uv).r);
+       float peak=caustic(m,n,h,39.,dust,texture2D(orientation,U).r);
+       beam=.4*halo+.6*peak;
+       col+=mag*light*(.073*dust+beam*(.41+.28*dust)+.045*ambient);
+       col+=mag*vec3(.19,.12,.16)*pow(peak,3.);
+     }
+     col+=mix(light,vec3(1.),dust)*(small+large)*((.09+.88*beam)*mag+glitter*(.64+.51*ambient));
+     col+=glitter*mix(light,vec3(1.,.81,.49),dust)*(.35*dust*dust+.025);
+   }
+   // Soft box, rim and elongated salon lights on the clear coat.
+   vec3 reflection=reflect(vec3(0.,0.,-1.),n);
+   float sx=n.x+.091*n.y+.021*u.y;
+   float bar=bell(sx-.358-sun*.51,480.+790.*gloss)*smoothstep(-.5,.23,n.y+.155);
+   float neon=bell(sx-.405-sun*.51,3120.)*smoothstep(-.13,.2,n.y)*(1.-smoothstep(.41,.61,n.y));
+   float strip=bell(sx+.502-sun*.38,960.)*.6*(.52+.47*sin(3.4*p.y+.18));
+   float glint=pow(max(0.,dot(reflection,normalize(vec3(-.46+sun,.71,.72)))),66.);
+   col+=vec3(1.,.94,1.)*gloss*(.75*bar+.94*neon+strip+glint*.89);
+   col+=mix(vec3(.95,.78,.95),vec3(1.),dust)*(.17+.75*gloss)*(.79*edge*edge+.16*smoothstep(.32,.78,edge));
+   col+=vec3(.15,.10,.12)*gloss*bell(sx+.18,18.)*(.52+.48*l);
+   col+=vec3(.085,.071,.077)*z.r*(1.-amt)*(.7+.3*l);
+   if(v.a>.001){
+     float stripe=smoothstep(.78,.83,fract((U.x+U.y*1.79)*24.));
+     vec3 paper=mix(vec3(.95,.82,.62),vec3(1.,.955,.82),stripe)*(.78+.22*l);
+     float edgeOfLift=smoothstep(lift-.025,lift+.003,U.x);
+     col=mix(col,mix(paper,v.rgb,smoothstep(.015,.25,length(v.rgb))*.77),.88*v.a*edgeOfLift);
+     col+=vec3(.38)*bell(U.x-lift,1470.)*v.a*edgeOfLift;
+   }
+   gl_FragColor=vec4(col,1.);
  }`});
  const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[];
  function zAt(x,y){let k=x/Math.max(.00001,M.width(y));return .48*Math.sqrt(Math.max(0,1-.9998*k*k))*Math.pow(Math.max(0,1-Math.pow(Math.abs(y),2.68)),.46)}
@@ -91,48 +129,7 @@ function jewelBox(canvas,film=false){
  add(scene,new T.HemisphereLight(0xffffff,0xffbef8,1.43));
  add(scene,new T.DirectionalLight(0xfff5ed,1.9),-4,5,4);
  add(scene,new T.DirectionalLight(0xb4efff,.91),5,-2,2);
- const charm=[];
- const pearl=new T.MeshPhongMaterial({color:0xffecd9,shininess:72,specular:0xffffff});
- const pink=new T.MeshPhongMaterial({color:0xfa4490,shininess:54,specular:0xfffafa,flatShading:true});
- const silver=new T.MeshPhongMaterial({color:0xc8d9ff,specular:0xffffff,shininess:10,flatShading:true});
- const gold=new T.MeshPhongMaterial({color:0xffbd48,shininess:67,specular:0xfff4b0});
- const glint=basic(0xffffff);
- const orb=new T.SphereGeometry(1,20,16);
- const star=new T.Shape();
- for(let i=0;i<10;i++){
-   const a=D*.5+i*D/5,r=i%2?.057:.129;star[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)
- }
- star.closePath();
- const heart=new T.Shape();heart.moveTo(0,-.12);heart.bezierCurveTo(.285,.06,.064,.155,0,.059);heart.bezierCurveTo(-.064,.155,-.285,.06,0,-.12);
- const cut=g=>new T.ExtrudeGeometry(g,{depth:.034,bevelThickness:.031,bevelSize:.017,bevelSegments:3,curveSegments:12});
- const starG=cut(star),heartG=cut(heart),gem=new T.IcosahedronGeometry(.135,0),rim=new T.TorusGeometry(.125,.013,6,24);
- function buildStones(s){
-   // One batch per material, including long sessions.
-   const bucket=new Map();
-   const addStone=(kind,id,x,y)=>{
-     const u=M.width(y),a=zAt(x,y),ro=new T.Object3D();
-     ro.position.set(x,-y*A,a+.015);
-     ro.rotation.set(y*.29,x/u*.52,kind===0?-.12:0);ro.updateMatrix();
-     const put=(g,m,v,x=0,y=0,z=0)=>{
-       let a=bucket.get(g);if(!a){a={m,items:[]};bucket.set(g,a)}
-       let q=new T.Matrix4().makeScale(v,v,v);q.setPosition(x,y,z);a.items.push(q.premultiply(ro.matrix))
-     };
-     if(kind===0)put(starG,gold,1);
-     if(kind===1)put(orb,pearl,.099,0,0,.055);
-     if(kind===2){put(gem,silver,1,0,0,.048);put(rim,gold,1,0,0,.027)}
-     if(kind===3)put(heartG,pink,1);
-   };
-   s.stones.forEach(({kind,x,y},i)=>addStone(kind,i,x,y));
-   for(const m of charm)m.count=0;
-   for(const [g,{m,items}] of bucket){
-     let group=charm.find(q=>q.geometry===g);
-     if(!group||group.instanceMatrix.count<items.length){
-       if(group){group.removeFromParent();group.dispose();charm.splice(charm.indexOf(group),1)}
-       group=new T.InstancedMesh(g,m,Math.max(8,items.length*2));group.frustumCulled=false;jewels.add(group);charm.push(group)
-     }
-     group.count=items.length;items.forEach((mat,i)=>group.setMatrixAt(i,mat));group.instanceMatrix.needsUpdate=true
-   }
- }
+ const buildStones=salonCharms(T,jewels,zAt,M,uniforms.lightAngle);
  function resize(x,y,ratio=1.5,hero=false){
     w=x;h=y;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
     unit=Math.min(w*(hero?.412:.345),h/(hero?4.12:4.7));
@@ -141,12 +138,13 @@ function jewelBox(canvas,film=false){
     stand.visible=!hero;
     return {unit,cx:w/2,cy:origin}
  }
- function draw(s,clock,yaw=0,pitch=0,scale=1){
+ function draw(s,clock,yaw=0,pitch=0,scale=1,light=0,lift=0){
    if(last!==s||rev!==s.revision){
      pigment.image.data=s.paint;iron.image.data=s.field;
-     pigment.needsUpdate=iron.needsUpdate=true;last=s;rev=s.revision
+     coatMap.image.data=s.finish;resist.image.data=s.cover;
+     alignment.image.data=s.order;alignment.needsUpdate=pigment.needsUpdate=iron.needsUpdate=coatMap.needsUpdate=resist.needsUpdate=true;last=s;rev=s.revision
    }
-   uniforms.clock.value=clock;uniforms.tilt.value=yaw;
+   uniforms.clock.value=clock;uniforms.tilt.value=yaw;uniforms.vertical.value=pitch;uniforms.lightAngle.value=light;uniforms.lift.value=lift;
    nail.rotation.set(pitch,yaw,0);nail.scale.setScalar(scale);
    renderer.render(scene,camera)
  }
