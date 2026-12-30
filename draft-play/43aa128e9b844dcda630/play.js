@@ -315,17 +315,23 @@
  function garnish(p){
    const now=performance.now();
    if(hypot(p.x,p.z)>1.08){if(pointer)pointer.prev=null;return}
-   const q=M.circle(p.x,p.z,.91),old=pointer?.prev||q;
+   const hit=pointer?art.aimAt(list,p,pitch):p;
+   const q=M.circle(hit.x,hit.z,.91),old=pointer?.prev||q;
    const dist=hypot(q.x-old.x,q.z-old.z);
    if(step===3){
-     let n=max(1,Math.ceil(dist/.017));
+     const first=!pointer?.prev;
+     if(!first&&dist<.002)return;
+     const n=max(1,Math.ceil(dist/.014));
+     // Volume is per travelled distance, independent of pointer event density.
+     const dt=first?0:min(100,now-aim.when);
+     const dose=(dist/.015+dt*.022)/n;
      for(let j=1;j<=n;j++){
-       aim.height=art.drip(list,{x:old.x+(q.x-old.x)*j/n,z:old.z+(q.z-old.z)*j/n})
+       aim.height=art.drip(list,{x:old.x+(q.x-old.x)*j/n,z:old.z+(q.z-old.z)*j/n},now,first&&j===1,dose)
      }flow()
    }else{
      if(pointer?.prev&&dist<.065&&now-aim.when<90)return;
      const n=max(1,Math.ceil(dist/.13));
-     for(let j=1;j<=n;j++)art.sprinkle(list,{x:old.x+(q.x-old.x)*j/n,z:old.z+(q.z-old.z)*j/n},now);
+     for(let j=1;j<=n;j++)aim.height=art.sprinkle(list,{x:old.x+(q.x-old.x)*j/n,z:old.z+(q.z-old.z)*j/n},now);
      if(now-lastSound>=93){cue('sprinkle',.38,.89+Math.random()*.19);lastSound=now}
    }
    aim.p=q;aim.when=now;

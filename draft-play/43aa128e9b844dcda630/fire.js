@@ -111,16 +111,17 @@ function makeGrill(canvas,wake){
    o.position.set(sin(a)*.923,.046,cos(a)*.923);o.scale.set(.006,.004,.052);
    o.rotation.set(-.66,a,0,'YXZ')
  });
- const food=group(board);
+ const food=group(board),meatArt=[];
+ const finish=makeFinish(T,M,food,ceramic,meatArt);
  function meat(id){
    const root=group(food),pivot=group(root);
    const shade=shadow(root,.304,.188,.46,.005);
    shade.position.z=.005;
-   const body=makeBeef(T,M,atlas,id);
+   const body=makeBeef(T,M,atlas,id,finish);
    pivot.add(body.cut);
    return {root,pivot,shade,...body}
  }
- const meatArt=Array.from({length:6},(_,i)=>meat(i));
+ for(let i=0;i<6;i++)meatArt.push(meat(i));
  const ray=new T.Raycaster(),cuts=meatArt.map(o=>o.cut);
  function pick(x,y,v){
    ray.setFromCamera(new T.Vector2(2*x/v.width-1,1-2*y/v.height),cam);
@@ -138,145 +139,24 @@ function makeGrill(canvas,wake){
    for(let j=0;j<4;j++)ball(arm,steel,-.042,.001,(j-1.5)*.021,.03,.021,.017);
  }
  tongs.rotation.order='YXZ';tongs.rotation.y=.52;tongs.rotation.z=.31;
- const bottle=group(scene),tare=ph(0x732302,41,0x723005);
+ const bottle=group(scene),tare=ph(0x651a02,74,0xe9b586);
  const pour=group(bottle);pour.rotation.z=-.87;
  pole(pour,indigo,0,.072,0,.024,.132,24,.05);
  pole(pour,gold,0,.023,0,.034,.013,24);
  ball(pour,indigo,0,.297,0,.153,.234,.153);
  pole(pour,gold,0,.474,0,.109,.03,32);
  pole(pour,indigo,0,.528,0,.075,.101,32,.092);
- const stream=pole(scene,tare,0,0,0,.014,1,10,.011);
+ const stream=pole(scene,tare,0,0,0,.009,1,16,.015);
+ const bead=ball(scene,tare,0,0,0,.018,.022,.018);
  const spoon=group(scene),handle=mesh(spoon,new T.BoxGeometry(.75,.034,.056),gold,.446,.089,0);
  handle.rotation.z=.176;
  ball(spoon,steel,0,0,0,.162,.057,.124);
  spoon.rotation.order='YXZ';spoon.rotation.y=.59;spoon.rotation.x=.69;
- const onion=ph(0x509611,22,0x161f0a),lime=ph(0x8ec832),seed=ph(0xf2ce85);
- const tubular=new T.TorusGeometry(.024,.0075,6,11),ellipse=new T.SphereGeometry(1,10,6);
- for(let i=0;i<29;i++){
-   const d=.115*Math.sqrt(i/29);
-   mesh(spoon,tubular,i%2?onion:lime,d*cos(2.4*i),.09-d*.53,d*.82*sin(2.4*i)).rotation.x=1.38+i*.59
- }
- // Keep settled toppings in expandable instance buffers. Further pours over the same
- // spot deepen its glaze, while chives spring out and settle on the existing pile.
- const dummy=new T.Object3D(),scatter=new Map(),falling=[];
- function batch(g,m){
-   let count=0,size=128,o;
-   function grow(){
-     const b=new T.InstancedMesh(g,m,size);b.frustumCulled=false;b.count=count;
-     if(o){b.instanceMatrix.array.set(o.instanceMatrix.array);food.remove(o);o.dispose()}
-     food.add(b);o=b
-   }
-   grow();
-   return {add(){if(count===size){size*=2;grow()}o.count=++count;return count-1},
-    set(i,x,y,z,a,b,w,h,d){
-      dummy.position.set(x,y,z);dummy.rotation.set(a,b,0,'YXZ');dummy.scale.set(w,h,d);dummy.updateMatrix();
-      o.setMatrixAt(i,dummy.matrix);o.instanceMatrix.needsUpdate=true
-    },reset(){o.count=count=0}}
- }
- // A continuous film follows the ceramic and the ridges of the meat.
- // Each sample spreads radially, merging with previous strokes. Only touched
- // vertices and triangles are uploaded. No history of pointer paths is retained.
- const N=192,L=N+1,level=new Float32Array(L*L),wet=new Uint8Array(L*L);
- const positions=new Float32Array(L*L*3),idx=new Uint16Array(N*N*6);
- for(let j=0;j<L;j++)for(let i=0;i<L;i++){
-   const k=j*L+i;positions[3*k]=2*i/N-1;positions[3*k+2]=2*j/N-1
- }
- const glaze=new T.BufferGeometry();
- const pos=new T.BufferAttribute(positions,3),tri=new T.BufferAttribute(idx,1);
- glaze.setAttribute('position',pos);glaze.setIndex(tri);glaze.setDrawRange(0,0);
- const sauce=mesh(food,glaze,new T.ShaderMaterial({
-   side:T.DoubleSide,vertexShader:`varying vec3 vPos;
-    void main(){vPos=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(vPos,1.);}`,
-   fragmentShader:`varying vec3 vPos;
-    void main(){vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos)));n=n.z<0.?-n:n;
-    float e=pow(max(dot(n,normalize(vec3(-.26,.46,1.))),0.),36.);
-    vec3 col=mix(vec3(.25,.037,.008),vec3(.56,.17,.023),abs(n.z))+.026*sin(28.*vPos.x+21.*vPos.y);
-    col+=vec3(.43,.32,.17)*e;gl_FragColor=vec4(col,.91);}`,
-   transparent:true
- }));
- sauce.frustumCulled=false;sauce.renderOrder=2;
- const rings=[batch(tubular,onion),batch(tubular,lime),batch(ellipse,seed)];
- // A one-time height raster from the actual, plated triangles supports both
- // the liquid film and the garnish, including stacks and curled edges.
- const fieldSize=448,field=new Float32Array(fieldSize*fieldSize);
- let baked=false;
- function bakeSurface(list){
-   field.fill(0);
-   const r=(fieldSize-1)*.5;
-   for(const b of list)if(b.active){
-     const obj=meatArt[b.id],geo=obj.cut.geometry,pts=geo.attributes.position;
-     const sign=b.face?-1:1,h=b.y+obj.update(b,0,0,0);
-     const tx=cos(b.a),tz=sin(b.a),vertices=[];
-     for(let i=0;i<pts.count;i++){
-       const x=pts.getX(i),z=pts.getZ(i)*sign;
-       vertices.push({x:r*(1+b.x+x*tx-z*tz),z:r*(1+b.z+x*tz+z*tx),y:h+pts.getY(i)*sign})
-     }
-     const ids=geo.index.array;
-     for(let i=0;i<ids.length;i+=3){
-       const a=vertices[ids[i]],d=vertices[ids[i+1]],c=vertices[ids[i+2]];
-       const ux=d.x-a.x,uz=d.z-a.z,vx=c.x-a.x,vz=c.z-a.z,det=ux*vz-vx*uz;
-       if(det>=-1e-7)continue;
-       const left=max(0,Math.ceil(min(a.x,d.x,c.x))),right=min(fieldSize-1,max(a.x,d.x,c.x));
-       const top=max(0,Math.ceil(min(a.z,d.z,c.z))),bot=min(fieldSize-1,max(a.z,d.z,c.z));
-       for(let j=top;j<=bot;j++)for(let k=left;k<=right;k++){
-         const u=((k-a.x)*vz-(j-a.z)*vx)/det,v=(ux*(j-a.z)-uz*(k-a.x))/det;
-         if(u<0||v<0||u+v>1)continue;
-         const n=j*fieldSize+k;field[n]=max(field[n],a.y+(d.y-a.y)*u+(c.y-a.y)*v)
-       }
-     }
-   }
-   baked=true
- }
- function surface(list,p,key){
-   if(!baked)bakeSurface(list);
-   const a=(fieldSize-1)*.5,i=Math.round((1+p.x)*a),j=Math.round((1+p.z)*a);
-   const h=field[i+j*fieldSize]||0;
-   if(h>0&&key)M.garnish(list,p,key);
-   return max(.004+h,(hypot(p.x,p.z)-.84)*.59)
- }
- function drip(list,p){
-   const y=surface(list,p,'sauce'),x=(1+p.x)*N/2,z=(1+p.z)*N/2;
-   const radius=3.24+.42*sin(19*p.x+13*p.z);
-   for(let j=Math.floor(z)-4;j<=z+4;j++)for(let i=Math.floor(x)-4;i<=x+4;i++){
-     let d=1-((x-i)**2+(z-j)**2)/radius**2;
-     if(d<=0)continue;
-     let k=j*L+i;
-     if(!wet[k]){
-       wet[k]=1;
-       const a=glaze.drawRange.count;
-       idx.set([k,k+L,k+1,k+1,k+L,k+L+1],a);glaze.drawRange.count=a+6
-     }
-     level[k]=min(6,level[k]+d*.76);
-     for(const v of [k,k+1,k+L,k+1+L]){
-       let q={x:positions[3*v],z:positions[3*v+2]};
-       positions[3*v+1]=surface(list,q)+.017*(1-Math.exp(-level[v]));
-     }
-   }
-   pos.needsUpdate=true;tri.needsUpdate=true;
-   return y
- }
- function sprinkle(list,p,now){
-   for(let i=0;i<9;i++){
-     const angle=Math.random()*2*PI,d=i?Math.random()*.165:0;
-     const q=M.circle(p.x+cos(angle)*d,p.z+sin(angle)*d,.91);
-     const type=i%3,key=Math.round(q.x*31)+Math.round(q.z*31)*128+type*16384;
-     const h=surface(list,q,'green');
-     let o=scatter.get(key);
-     if(!o){o={batch:rings[type],index:rings[type].add(),doses:0};scatter.set(key,o)}
-     o.doses++;
-     Object.assign(o,{from:p,x:q.x,z:q.z,h:h+.017+.066*(1-Math.exp(-o.doses*.18)),
-       a:angle,b:1.2+Math.random()*.65,type,when:now+i*8});
-     if(!o.live){o.live=true;falling.push(o)}
-   }
- }
- function rain(now){
-   for(let i=falling.length-1;i>=0;i--){
-     const o=falling[i],t=M.clamp((now-o.when)/320),s=t**2;
-     const h=o.h+(1-s)*.39+.036*Math.sin(PI*t);
-     const w=o.type===2?[.011,.006,.019]:[.92,1.08,1.37];
-     o.batch.set(o.index,o.from.x+(o.x-o.from.x)*t,h,o.from.z+(o.z-o.from.z)*t,o.b+(1-t)*4,o.a,...w);
-     if(t===1){o.live=false;falling.splice(i,1)}
-   }
+ for(let i=0;i<27;i++){
+   const d=.113*Math.sqrt(i/26),kind=finish.rings[i%3];
+   const sprig=mesh(spoon,kind.g,kind.m,d*cos(2.4*i),.09-d*.53,d*.82*sin(2.4*i));
+   sprig.scale.set(.021,.009,.028);
+   sprig.rotation.set(.74*sin(i*2.14),i*1.63,.36*cos(i))
  }
  const under=shadow(board,1.15,1.13,.84,-.199);
  function resize(w,h){
@@ -323,7 +203,7 @@ function makeGrill(canvas,wake){
        if(u===1)b.flight=null;else anim=true
      }
      const age=now-b.touchdown;
-     if(!inHand&&!reduced&&age>=0&&age<350){
+     if(step<3&&!inHand&&!reduced&&age>=0&&age<350){
        settle=Math.exp(-age*.012)*sin(age*.041);anim=true
      }
      const hot=step===1&&M.landing(b,now)&&!inHand;
@@ -331,7 +211,7 @@ function makeGrill(canvas,wake){
      root.position.set(x,y+lift,z);root.rotation.y=-a;root.scale.setScalar(size);
      pivot.position.y=base;pivot.rotation.x=angle;
      // Keep a soft shadow on the grate even when the slice is high above it.
-     shade.position.y=(.006-lift)/size;
+     shade.position.y=(.006-lift-(step>=2?y:0))/size;
      shade.position.x=.012+lift*.066;shade.position.z=.005+lift*.12;
      const spread=M.shrink(b)*(1+lift*.34);
      shade.scale.set(spread,spread,1);
@@ -359,17 +239,28 @@ function makeGrill(canvas,wake){
    const p=aim.p,live=now-aim.when;
    const hint=step>=3&&step<=4&&aim.when===-Infinity;
    bottle.visible=step===3&&(hint||live<234);
-   stream.visible=step===3&&live<112;
+   stream.visible=step===3&&live<110;
+   bead.visible=step===3&&live<208;
    spoon.visible=step===4&&(hint||live<475);
    if(bottle.visible){
-     bottle.position.set(p.x,.42+aim.height,p.z);stream.position.set(p.x,.21+aim.height,p.z);stream.scale.y=.43;
+     const q=M.clamp((live-82)/94),drop=M.clamp((live-110)/89);
+     const wobble=reduced?0:sin(now*.042)*.0014;
+     bottle.position.set(p.x,.42+aim.height,p.z);
+     stream.position.set(p.x+wobble,.21+aim.height,p.z);
+     stream.scale.set((1-q)*(1+wobble*51),.423,1-q);
+     bead.position.set(p.x,.009+aim.height+.398*(1-drop**2),p.z);
+     bead.scale.set(.014+.004*drop,.014+.016*sin(PI*drop),.014+.004*drop);
      pour.rotation.z=stream.visible?-.84:-1.17
    }
-   if(spoon.visible)spoon.position.set(p.x,.39+.064*sin(PI*M.clamp(live/244)),p.z);
+   if(spoon.visible){
+     const t=M.clamp(live/315);
+     spoon.position.set(p.x,.405+(aim.height||0)+.052*sin(PI*t),p.z);
+     spoon.rotation.x=.54+(reduced?0:.81*sin(PI*t))
+   }
    if(!hint&&step>=3&&live<490)anim=true;
-   rain(reduced||step===5?Infinity:now);
-   gl.render(scene,cam);return anim||falling.length>0
+   const finishing=finish.frame(step,now,yaw,reduced,list);
+   gl.render(scene,cam);return anim||finishing
  }
- function reset(){baked=false;glaze.drawRange.count=0;level.fill(0);wet.fill(0);scatter.clear();falling.length=0;for(const b of rings)b.reset()}
- return {resize,draw,drip,sprinkle,reset,pick}
+ const {drip,sprinkle,reset,aimAt}=finish;
+ return {resize,draw,drip,sprinkle,reset,aimAt,pick}
 }

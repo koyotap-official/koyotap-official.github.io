@@ -1,7 +1,7 @@
 'use strict';
 // A shared boundary connects the two slices to six curved bands around the cut.
 // "grain" is in undeformed meat space. Only the geometry stretches and contracts.
-function makeBeef(T,M,atlas,id){
+function makeBeef(T,M,atlas,id,finish){
  const {sin,cos,abs,min,max,PI}=Math;
  const nx=38,nz=22,line=nx+1,count=line*(nz+1),order=[],index=[],grain=[],base=[],detail=[];
  const k=id*1.716+1.13;
@@ -54,16 +54,17 @@ function makeBeef(T,M,atlas,id){
  data.minFilter=data.magFilter=T.LinearFilter;data.needsUpdate=true;
  const u={map:{value:atlas},marks:{value:data},heat:{value:new T.Vector2()},seed:{value:k},
     hot:{value:0},clock:{value:0}};
- const mat=new T.ShaderMaterial({uniforms:u,vertexShader:`
+ const mat=new T.ShaderMaterial({uniforms:Object.assign(u,finish?.uniforms),vertexShader:(finish?.vertex||'')+`
     attribute vec3 grain;
     varying vec3 P,N,eye;
     void main(){
        P=grain;
        vec4 v=modelViewMatrix*vec4(position,1.);
        N=normalMatrix*normal;eye=v.xyz;
+       ${finish?.displace||''}
        gl_Position=projectionMatrix*v;
     }`,
-   fragmentShader:`
+   fragmentShader:(finish?.fragment||'')+`
     varying vec3 P,N,eye;
     uniform sampler2D map,marks;uniform vec2 heat;uniform float seed,hot,clock;
     // The original marbling is used as a fat and fibre mask only. Cooking
@@ -136,13 +137,14 @@ function makeBeef(T,M,atlas,id){
        float rr=.08+.21*life;
        col+=bead*vec3(.96,.82,.56)*(.18*(1.-smoothstep(.0,.067,abs(length(q)-rr)))+
          .66*(1.-smoothstep(.02,.145,length(q+vec2(.38,-.47)*rr))));
-       gl_FragColor=vec4(col,1.);
+       gl_FragColor=vec4(${finish?'finishDish(col,normalize(N),true)':'col'},1.);
     }`});
  const cut=new T.Mesh(geom,mat);cut.frustumCulled=false;
  const basePos=new Float32Array(base),ridges=new Float32Array(detail);
  let revision=-1,state=null,liftOld=-1,cookOld=-1,fOld=-1,floor=0;
  function update(b,bend,hot,ms,grip={x:0,z:0},swayX=0,swayZ=0,settle=0){
    u.heat.value.set(...b.heat);u.hot.value=hot;u.clock.value=ms*.001;
+   if(state!==b)cookOld=-1;
    if(state!==b||revision!==b.print.rev){
      data.image.data=b.print.rgba;data.needsUpdate=true;revision=b.print.rev;state=b
    }
