@@ -1,184 +1,25 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex"><meta name="referrer" content="no-referrer"><title>ポーチの中の大捜索 | KoyoTap</title>
-<link rel="stylesheet" href="../material-adb9adfe7d/ui.css"><link rel="icon" href="data:,"></head>
-<body class="solo">
-
-<main id="app">
-<header>
-<button id="logo" type="button" aria-label="KoyoTap"><span class="flower"><i></i><i></i><i></i><i></i></span>KoyoTap</button>
-<div class="tools">
-<button id="se" aria-label="効果音"><svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2z"/><path class="live" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-<button id="music" aria-label="BGM"><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.9" cy="18.5" rx="3.1" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg></button>
-<select id="language" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KR</option></select></div>
-</header>
-<section id="intro"><h1 id="title"></h1><p id="hint"></p></section>
-<section id="stage" tabindex="0">
-<canvas id="scene" width="720" height="800"></canvas><div id="words"></div><div id="flash"></div>
-<section id="result" class="result" role="status" aria-live="polite" hidden>
-<div><div id="grade"></div><div id="score"></div></div>
-<div id="detail"></div><button id="retry"></button>
-</section></section>
-<footer><strong id="meter" aria-live="off"></strong><div id="options"><button id="menu" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg></button><button id="restart" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="M5 7.5a8 8 0 1 1-1 8M4.5 3v5h5"/></svg></button></div></footer>
-</main>
-<script src="../material-adb9adfe7d/three.js"></script>
-<script src="../material-adb9adfe7d/engine.js?v=d41490908f"></script>
-<script>window.JA={"29":"ポーチの中の大捜索"};
-(()=>{
-  const {PI,cos,sin,abs,min,max,hypot,round,sqrt,floor,random}=Math, tau=PI*2;
-  const ink='#30374D', white='#FFFBF0', gold='#FFBA42', green='#248267', red='#E95E49';
-  const P=(ja,en,ko)=>[ja,en,ko];
-  const shuffle=a=>{for(let i=a.length-1;i>0;--i){let j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const seq=n=>Array.from({length:n},(_,i)=>i);
-  function end(s,score,text,delay=.95){
-    if(s.done)return;
-    s.done=true; s.since=0;
-    let n=round(clamp(score,0,100));
-    sound(n>=65?'good':'bad');
-    if(n>=80) fx(180,154,gold);
-    finish(n,text,delay);
-  }
-  function gauge(x,y,w,k,c,z=125){
-    box(x,y,z,w+6,16,4,ink,7);
-    const p=w*clamp(k);
-    if(p>2)box(x-(w-p)/2,y,z+5,p,10,4,c,min(5,p/2));
-  }
-  function pill(x,y,w,h,c,txt,fg=white){
-    box(x,y+4,170,w,h,6,ink,13);
-    box(x,y,180,w,h,8,c,13);
-    label(x,y,txt,16,fg);
-  }
-  function ceramic(x,y,r,z,c){
-    ball(x+4,y+8,z,r,r,2,'#AB9280');
-    disc(x,y,z+8,r,10,c);disc(x,y,z+15,r-8,6,white);
-    disc(x,y,z+20,r-18,5,'#E6E7DB');
-  }
-
-  {
-    function trinket(id,x,y,z,t){
-      switch(id){
-        case 0: // retractable pencil
-          bar(x-14,y+22,x+15,y-23,z,17,'#E1A326',8);
-          bar(x-6,y+7,x+13,y-22,z+8,4,'#FFDD77');
-          bar(x-13,y+20,x-19,y+29,z+10,9,'#DB9A59');
-          bar(x-18,y+27,x-21,y+31,z+15,5,ink);
-          bar(x+13,y-20,x+17,y-26,z+9,16,'#F78799');
-          bar(x+6,y-24,x+19,y-16,z+16,6,white);
-          break;
-        case 1: // watch
-          box(x,y,z,25,66,5,'#368174',6);
-          box(x,y,z+7,43,44,6,gold,11);
-          disc(x,y,z+15,17,5,white);
-          bar(x,y,x+8,y-7,z+21,3,ink);
-          bar(x,y,x-5,y-10,z+23,3,ink);
-          disc(x,y,z+28,3,3,red);
-          break;
-        case 2: // cherry keyring
-          disc(x,y-15,z,15,6,'#E69D28');disc(x,y-15,z+7,9,4,'#F4EECA');
-          for(let q of [-1,1]){
-            bar(x,y-4,x+q*12,y+14,z+12,4,green);
-            ball(x+q*13,y+15,z+19,13,13,8,red);
-            ball(x-3+q*13,y+11,z+28,3,3,2,white);
-          }
-          ball(x+12,y-2,z+20,11,5,3,'#5AA950',-.37);
-          break;
-        case 3: // daisy hair clip
-          bar(x-21,y+19,x+22,y-19,z,9,'#6880D2',6);
-          for(let i=0;i<6;i++){
-            const a=tau*i/6;
-            ball(x+14*cos(a),y+14*sin(a),z+10,12,8,4,'#F590AE',a);
-          }
-          ball(x,y,z+17,11,11,7,gold);ball(x-3,y-4,z+25,3,2,2,white);
-          break;
-        case 4: // little camera
-          box(x-12,y-17,z,19,14,7,ink,3);
-          box(x,y,z+8,58,39,10,'#6686D3',7);
-          disc(x,y,z+17,15,5,white);disc(x,y,z+23,11,3,ink);
-          box(x+19,y-11,z+18,9,6,5,gold,2);
-          ball(x-3,y-4,z+28,4,3,2,'#85CCEB');
-          break;
-        case 5: // cookie
-          disc(x,y,z,28,9,'#B46539');disc(x,y,z+8,26,5,'#EEB567');
-          for(let j=0;j<8;j++){
-            const a=j*2.4,r=sqrt(j+1)*7;
-            ball(x+r*cos(a),y+r*sin(a),z+14,4,4,3,'#714231',a);
-          }
-          break;
-        case 6: // berry lipstick
-          box(x,y-9,z,19,29,7,'#CE456F',7);
-          ball(x,y-21,z+6,11,5,3,'#F06A80',-.4);
-          box(x,y+6,z+8,24,18,7,gold,4);
-          box(x,y+17,z+16,30,27,7,ink,6);
-          bar(x-7,y+9,x-7,y+24,z+22,3,'#758399');
-          break;
-        case 7: // tape
-          box(x,y+2,z,37,55,6,'#AA72CE',14,.2);
-          disc(x+1,y-7,z+7,13,6,white);disc(x+1,y-7,z+14,8,5,'#7545A1');
-          bar(x-13,y+17,x+7,y+19,z+18,5,gold);
-          break;
-      }
-    }
-    function layout(i,count){return [180+94*(i%3-(min(count-3*floor(i/3),3)-1)/2),191+103*floor(i/3)]}
-    function roundStart(s){
-      const count=3+s.round;
-      let all=shuffle(seq(8));s.parts=all.slice(0,count);s.extra=all[count];
-      s.after=shuffle([...s.parts,s.extra]);s.answer=s.after.indexOf(s.extra);s.pick=-1;s.time=0;s.stage='look'
-    }
-    register(29,{en:'Pouch Surprise',ko:'파우치 속 새 친구',bg:'#E7D9F0',
-      hint:P('タップで開始。ポーチから出た後、増えた1個を選ぼう','Tap to start. Find the new item after the shuffle.','눌러 시작! 파우치에서 새로 나온 물건 하나를 골라요.'),
-      init(){let s={round:0,correct:0};roundStart(s);return s},
-      down(s,x,y){
-        if(s.done)return;
-        if(s.stage==='look'&&!s.active){s.active=true;s.time=0;sound('tap');return}
-        if(s.stage!=='pick')return;
-        const idx=s.after.findIndex((_,i)=>dist(...layout(i,s.after.length),x,y)<43);
-        if(idx<0)return;
-        s.pick=idx;s.stage='review';s.time=0;
-        if(idx===s.answer){s.correct++;sound('good');fx(x,y,gold)}else sound('bad');
-      },
-      step(s,dt){
-        if(!s.active||s.done)return;
-        s.time+=dt;
-        if(s.stage==='look'&&s.time>=1.6){s.stage='swirl';s.time=0;sound('whoosh')}
-        if(s.stage==='swirl'&&s.time>=.83){s.stage='pick';s.time=0;sound('pop')}
-        if(s.stage==='review'&&s.time>.88){
-          if(++s.round===3)end(s,s.correct*100/3,s.correct+' / 3',.5);
-          else roundStart(s);
-        }
-      },
-      draw(s,t){
-        const q=s.stage==='swirl'?clamp(s.time/.83):0;
-        const before=s.stage==='look'||(s.stage==='swirl'&&q<.5);
-        const list=before?s.parts:s.after;
-        const squeeze=s.stage==='swirl'?sin(PI*q):0;
-        box(180,232,6,316,239,6,'#CFBBDC',19);
-        box(180,226,14,316,239,7,'#FAF4E8',19);
-        for(let i=0;i<list.length;i++){
-          const [u,v]=layout(i,list.length),x=mix(u,180,squeeze),y=mix(v,72,squeeze);
-          if(squeeze>.9)continue;
-          if(!squeeze)disc(x,y,26,39,5,s.stage==='review'&&s.answer===i?'#76D2A5':
-            s.pick===i?'#FF9980':'#F2E4CB');
-          trinket(list[i],x,y,36+10*i,t);
-        }
-        const angle=.085*sin(3*t)+squeeze*.24;
-        box(180,80,124,203,85,10,'#883E79',18,angle);
-        box(180,73,135,203,82,8,'#DB6798',16,angle);
-        bar(85,63-angle*95,275,63+angle*95,148,8,'#7C3667');
-        for(let j=0;j<18;j++){
-          const x=95+10*j;
-          box(x,63+(x-180)*angle,154,4,9,3,'#FFD681',1,angle);
-        }
-        box(114,75-angle*66,160,15,24,5,gold,6,angle);
-        label(184,89,'+ 1',18,white);
-        let caption=s.stage==='review'?(s.answer===s.pick?P('正解！','That’s it!','정답!'):P('緑の丸が正解','Green circle = new','초록색이 정답')):
-          !s.active?P('覚えたらタップ','Tap when ready','외웠으면 눌러요'):
-          before?P('覚えて！','Memorize!','기억해요!'):P('増えたのはどれ？','Which one is new?','새로 생긴 건?');
-        label(180,374,caption,18);hud(min(3,s.round+1)+' / 3');
-      }
-    });
-  }
-
-
-
-})();</script>
-<script>start();</script>
-</body></html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#e6dbf4">
+<title>ひと塗り、星空ネイル | KoyoTap</title><link rel="icon" href="data:,">
+<link rel="preload" href="silk.webp" as="image"><link rel="stylesheet" href="nail.css">
+<script defer src="three.min.js"></script><script defer src="model.js"></script><script defer src="render.js"></script><script defer src="tools.js"></script><script defer src="play.js"></script>
+</head>
+<body><main id="case">
+<header><details id="prefs"><summary aria-label="設定">⚙</summary><div><select aria-label="Language" id="lang"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KO</option></select><button id="reset">最初から</button></div></details>
+<h1 id="cue" role="status">準備中…</h1>
+<button id="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 28 28"><path d="M3 11h5l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M18 9q5 5 0 10m3-13q8 8 0 16" id="waves"/><path d="m18 11 6 6m0-6-6 6" id="off"/></svg></button></header>
+<div id="work" tabindex="0" role="application" aria-label="ネイルチップ"><canvas id="tip"></canvas><canvas id="tools"></canvas></div>
+<div id="shelf" hidden>
+<div id="tray" role="group"></div><button id="next" class="berry" disabled><span>次へ</span> 〉</button></div>
+<section id="result" hidden>
+<div id="points" aria-live="polite"><b id="mark"></b><span id="unit">点</span></div>
+<div id="breakdown"></div>
+<div id="dock"><div id="actions"><a id="share" target="_blank" rel="nofollow noopener noreferrer"><b>𝕏</b> <span id="post">に共有</span></a><button id="retry" class="berry">もう一度</button></div>
+<div id="ad" aria-label="非公式のPR企画見本">
+<div id="movie"><video id="film" poster="poster.jpg" src="light.mp4" muted playsinline disablepictureinpicture preload="none"></video><button id="pause" aria-label="動画を再生">▶</button></div>
+<a id="offer" target="_blank" rel="nofollow noopener noreferrer" href="https://www.plazastyle.com/shop/g/g4589889619955/"><span id="cta">PLAZAでこの磁石を見る</span> ↗</a></div>
+<div id="note">非公式のPR企画見本・色や仕上がりはイメージです</div>
+</div></section></main></body></html>
