@@ -42,9 +42,11 @@
 
  let art,s,phase='x',hand=null,job=0,w,h,prev=0;
  let yaw=0,manual=false,played=false,failed=false,celebrated=false,start=0;
+ const direct=$('filmLink');direct.href=$('sample').href;
  function videoUI(){
+   direct.hidden=failed||clip.ended||clip.currentTime<5.50;
+   $('movie').classList.toggle('finished',clip.ended);
    const running=!clip.paused&&!clip.ended;
-   $('play').dataset.shot=clip.currentTime>.01&&clip.currentTime<9.48?'game':'end';
    $('play').textContent=running?'Ⅱ':clip.ended?'↻':'▶';
    $('play').hidden=failed;
    $('play').setAttribute('aria-label',running?t('動画を停止','Pause','일시 정지'):t('動画を再生','Play','재생'))
@@ -55,9 +57,10 @@
    if(!clip.paused&&!clip.ended){clip.pause();return}
    clip.muted=true;if(clip.ended)clip.currentTime=0;clip.play().catch(videoUI)
  }
+ clip.addEventListener('loadeddata',()=>{failed=false;clip.hidden=false;videoUI()});
  clip.onclick=$('play').onclick=video;
  for(const event of ['play','pause','ended','timeupdate'])clip.addEventListener(event,videoUI);
- clip.onerror=()=>{failed=true;videoUI();clip.hidden=true;$('movie').style.display='none'};
+ clip.onerror=()=>{failed=true;videoUI();clip.hidden=true;direct.hidden=true};
  function ui(){
    if(!s)return;
    document.documentElement.lang=$('lang').value=lang;
@@ -77,16 +80,16 @@
      const r=s.result,unit=t('点',' pts','점');
      const title=s.attempts===1?t('伝説のキャッチ！','Perfect catch!','전설의 뽑기!'):t(s.attempts+'回目でゲット！','Caught in '+s.attempts+' tries!',s.attempts+'회 만에 성공!');
      $('sign').textContent=title;$('unit').textContent=unit;
-     txt('learn','クリームソーダあざらし','Cream soda seal','크림소다 물범');
-     txt('note','非公式PR見本｜架空の景品・実物の提供なし','Unofficial demo. Fictional toy, no real prizes.','비공식 예시 · 가상 경품 · 실물 제공 없음');
-     txt('sampleLabel','公式掲載例　あひるさんぬいぐるみの取扱店','Real example · Duck plush stores','공식 예시 · 오리 인형 취급점');
-     txt('cta','ほかの景品を探す','Other prizes','다른 경품');
-     txt('near','地域で探す','By area','지역별 찾기');
+     txt('learn','福招きの未ウルトラBIG','Lucky Sheep · Ultra BIG','복을 부르는 양 울트라 BIG');
+     txt('headline','ゲームで取ったこの子を、お店でも。','Try for this lamb in store!','이번엔 매장에서 이 양을 노려 보세요!');
+     txt('sampleLabel','この景品の取扱店を探す','Find stores for this prize','이 경품 취급점 찾기');
+     txt('guide','タイトー公式の「取扱店舗を見る」から地域を選択','Select 取扱店舗を見る, then your area on Taito','타이토 공식 사이트에서 取扱店舗を見る → 지역 선택');
+     txt('note','非公式の企画イメージ・実施未定｜実物の提供なし','Unofficial concept · Not confirmed · No prize awarded','비공식 기획안 · 실시 미정 · 실물 지급 없음');
      txt('retry','もう一度','Retry','다시 하기');txt('post','に共有','Share','공유');
      label('ad','非公式の広告見本','Unofficial ad demo','비공식 광고 예시');
-     label('clip','架空のあざらしとタイトーの店舗検索の紹介動画','Demo of the fictional seal and store finder','가상 경품 소개');
+     label('clip','福招きの未ウルトラBIGの紹介動画','Lucky Sheep plush concept video','양 인형 소개 영상');
      let share=new URL('https://x.com/intent/tweet');
-     share.searchParams.set('text',t('クリームソーダあざらしキャッチ！','Cream soda seal!','크림소다 물범!')+' '+title+' '+r.score+unit+' #KoyoTap');
+     share.searchParams.set('text',t('福招きの未ウルトラBIG キャッチ！（非公式の無料ゲーム）','Lucky Sheep! (Unofficial demo)','복을 부르는 양! (비공식 게임)')+' '+title+' '+r.score+unit+' #KoyoTap');
      share.searchParams.set('url',location.origin+location.pathname);
      $('share').href=share.href;videoUI()
    }else if(phase==='x')txt('sign','① 長押しで右へ'+(s.attempts?'　'+count+'回目':''),'Hold ① to move right · '+count,'① 길게 눌러 오른쪽으로 · '+count);
@@ -109,7 +112,7 @@
  const round=Math.round;
  function sparkles(age){
    if(age>2.4||reduced.matches||!s.won)return;
-   const colors=['#ffda53','#fffde5','#ff464e','#7bf9da','#ff9831'];
+   const colors=['#ffda53','#fffde5','#ff464e','#fff4b5','#ff9831'];
    for(let i=0;i<85;i++){
      const f=age*.59-(i%11)*.031;if(f<0||f>1)continue;
      const a=i*2.39996,r=w*(.17+(.39+.14*sin(i))*(1-(1-f)**3));

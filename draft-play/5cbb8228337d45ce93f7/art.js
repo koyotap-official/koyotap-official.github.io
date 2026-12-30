@@ -82,78 +82,130 @@ function arcade(canvas,request=()=>{},film=false){
  }
  let seed=11927;
  function rnd(){seed=Math.imul(16807,seed)>>>0;return seed/4294967296}
- // Soft microfibres, a pale grazing edge and local occlusion around the cap.
- const coat=new T.ShaderMaterial({vertexShader:`
+ // Original woolly zodiac lamb. The nine-piece prize rigid body is unchanged.
+ const wool=new T.ShaderMaterial({vertexShader:`
    varying vec3 vN,P;
-   void main(){P=position;vN=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   void main(){
+     #ifdef USE_INSTANCING
+      vec4 pos=instanceMatrix*vec4(position,1.);
+      P=pos.xyz*1.25;
+      vN=normalMatrix*normalize(.64*normalize(pos.xyz-vec3(0.,1.,0.))+.36*normal);
+      gl_Position=projectionMatrix*modelViewMatrix*pos;
+     #else
+      P=position;vN=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     #endif
+   }`,
    fragmentShader:`varying vec3 vN,P;
-   float grain(vec3 x){x=fract(x*.1031);x+=dot(x,x.yzx+33.33);return fract((x.x+x.y)*x.z);}
+   float hash(vec3 x){x=fract(x*.1031);x+=dot(x,x.yzx+33.33);return fract((x.x+x.y)*x.z);}
+   float tuft(vec3 p){
+     vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+     vec3 v=vec3(0,1,0);
+     return mix(mix(mix(hash(i),hash(i+v.yxx),f.x),mix(hash(i+v),hash(i+v.yyx),f.x),f.y),
+         mix(mix(hash(i+v.xxy),hash(i+v.yxy),f.x),mix(hash(i+v.xyy),hash(i+1.),f.x),f.y),f.z);
+   }
    void main(){
      vec3 n=normalize(vN);
-     float d=dot(n,normalize(vec3(-.46,.8,.72)));
-     float shade=.53+.45*smoothstep(-.83,.78,d)+.04*n.z;
-     vec3 c=mix(vec3(.514,.295,.202),vec3(1.,.971,.909),shade);
-     float g=grain(floor(P*vec3(133.,53.,116.)+P.y*14.))-.5;
-     c+=.054*g+.042*(grain(floor(P*298.))-.5);
-     c+=vec3(.16,.195,.23)*pow(1.-max(0.,n.z),3.);
-     c-=vec3(.114,.124,.115)*smoothstep(.18,.43,P.y);
-     gl_FragColor=vec4(c,1.);
+     float c=tuft(P*17.);
+     float h=tuft(P*46.+3.*c);
+     float b=hash(floor(P*vec3(186.,119.,164.)+c*8.));
+     float d=.49+.41*dot(n,normalize(vec3(-.48,.74,.55)))+.11*n.z;
+     d+=(c-.43)*.28+(h-.5)*.23+(b-.5)*.115;
+     vec3 clr=mix(vec3(.67,.48,.37),vec3(1.007,.978,.945),smoothstep(-.25,1.,d));
+     clr+=vec3(.115,.125,.145)*pow(1.-max(0.,n.z),3.)+.075*(b-.48);
+     gl_FragColor=vec4(clr,1.);
    }`});
- const coffee=gloss(0x351c18,78,0x484449),ink=gloss(0x552b22,12,0x1a1515);
- const blush=gloss(0xff9691),tongue=gloss(0xff7384),red=gloss(0xef1445,68),green=gloss(0x13d392,70,0x777777),mint=gloss(0x67efbc,45);
+ const coffee=gloss(0x251510,61,0x444044),ink=gloss(0x723521,3,0x161519);
+ const red=gloss(0xd70819,9,0x130409),edge=gloss(0xab0214,9,0x101010);
+ const gold=gloss(0xffc249,27,0x734e1b),cream=gloss(0xffdfb8,6,0x0a0907);
+ const fleece=gloss(0xfff7ed,6,0x090706);
  const plush=group(world);
- const body=oval(plush,coat,.0,.94,0,1.057,.978,.925);
- // Flippers, short twin tail, cheek highlights and embroidered lines are volume geometry.
- for(const side of [-1,1]){
-   oval(plush,coat,side*.729,.322,.562,.256,.351,.29).rotation.z=side*.56;
-   oval(plush,coat,side*.225,.224,-.937,.26,.174,.40).rotation.y=-side*.49;
-   oval(plush,coffee,side*.329,1.133,.869,.096,.111,.069).rotation.y=side*.31;
-   oval(plush,milky,side*.329-.026,1.177,.928,.025,.025,.012);
-   oval(plush,blush,side*.52,.962,.797,.138,.082,.023).rotation.y=side*.51;
-   for(let j=0;j<2;j++)cord(plush,ink,[[side*.425,.973-j*.055,.867],[side*.573,.994-j*.097,.808],[side*.71,.965-j*.126,.705]],.011);
- }
- oval(plush,ink,0,.961,.92,.108,.129,.046);
- oval(plush,tongue,0,.899,.954,.079,.072,.036);
- for(const i of [-1,1])oval(plush,gloss(0xcbad97),i*.077,1.05,.95,.109,.061,.066).rotation.z=-i*.32;
- oval(plush,coffee,0,1.116,1.002,.082,.052,.045);
- const hat=group(plush,0,1.313,0);hat.rotation.z=-.095;
- lathe(hat,green,[[.94,-.042],[1,-.031],[1.014,.028],[.974,.157],[.887,.314],[.761,.463],[.582,.575],[0,.632]],.912);
- rim(hat,1,.037,mint,.006).scale.y=.912;
- for(let i=0;i<85;i++){
-   const a=rnd()*TAU,y=.055+rnd()*.448;
-   const radius=1.024-.172*y-1.03*y*y,w=.008+rnd()**2*.034;
-   oval(hat,i%3?mint:milky,sin(a)*radius,y,.912*cos(a)*radius,w,w,w)
- }
- cord(hat,milky,[[-.822,.294,.292],[-.748,.337,.383],[-.609,.391,.51]],.026);
- oval(hat,milky,.664,.193,.62,.039,.071,.022).rotation.z=-.76;
- const cream=gloss(0xfff4dd,11),cake=group(hat,0,.53,0);
- oval(cake,cream,0,.097,0,.605,.152,.573);
- const swirl=[];
- for(let j=0;j<=60;j++){
-   const t=j/60,r=.481*(1-t)**.7,a=13.6*t;
-   swirl.push([r*cos(a),.103+.345*t+.131*t**8,r*sin(a)])
- }
- cord(cake,cream,swirl,.119,95);
- oval(cake,red,.197,.426,.141,.193,.185,.187);
- cord(cake,ink,[[.19,.561,.138],[.257,.71,.112],[.432,.79,.066]],.018);
- oval(cake,gloss(0x42ae64),.355,.707,.072,.113,.041,.062).rotation.z=.27;
- // Fine geometry along the silhouette avoids a solid plastic edge to the fur.
+ const face=new T.ShaderMaterial({vertexShader:`varying vec3 vN,P;
+   void main(){P=position;vN=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 vN,P;
+   void main(){
+     vec3 n=normalize(vN),p=fract(floor(P*vec3(170.,74.,103.))*.1031);
+     p+=dot(p,p.yzx+33.33);float b=fract((p.x+p.y)*p.z);
+     float cheek=1.-smoothstep(.06,.38,length(vec2((abs(P.x)-.635)*1.27,P.y+.196)));
+     float d=dot(n,normalize(vec3(-.35,.57,.69)));
+     vec3 col=mix(vec3(.8,.577,.433),vec3(1.038,.906,.75),smoothstep(-.81,.89,d));
+     col+=vec3(.12,-.16,-.11)*cheek-.079*smoothstep(.53,.94,P.y)+.073*(b-.5);
+     gl_FragColor=vec4(col,1.);
+   }`});
  const fur=[];
- for(let i=0;i<13900;i++){
-   const a=rnd()*TAU,b=rnd()*1.39-.995,dx=sin(a)*cos(b),dz=cos(a)*cos(b),dy=sin(b);
-   let x=dx*1.057,y=.94+dy*.958,z=dz*.925;
-   const l=.009+rnd()*.018;fur.push(x,y,z,x+dx*l,y+dy*l-.013,z+dz*l)
+ const puff=(x,y,z,w,h,d,N=0)=>{
+   const o=oval(plush,wool,x,y,z,w,h,d);
+   for(let i=0;i<N;i++){
+     const a=rnd()*TAU,s=rnd()*2-1,r=sqrt(1-s*s),nx=sin(a)*r,nz=cos(a)*r;
+     let px=x+nx*w,py=y+s*h,pz=z+nz*d;
+     const l=.01+rnd()*.036;
+     fur.push(px,py,pz,px+nx*l+.014*sin(39*py),py+s*l-.012,pz+nz*l+.01*cos(46*px))
+   }return o
+ };
+ puff(0,1.003,-.032,1.038,.944,.933,11200);
+ puff(0,1.43,.042,.957,.664,.848,4300);
+ puff(0,1.874,.025,.611,.365,.577,2300);
+ puff(.194,2.128,.149,.246,.211,.239,530);
+ // Rear feet, round tail and a tufted white hood around the face.
+ puff(0,.455,-.896,.338,.341,.316,550);
+ const tuftGeo=new T.SphereGeometry(1,10,8),curls=new T.InstancedMesh(tuftGeo,wool,435);
+ const tuftM=new T.Object3D();
+ for(let j=0;j<435;j++){
+    const a=j*2.39996,y=2*(j+.5)/435-1,r=sqrt(1-y*y);
+    let k=.09+rnd()*.046;
+    tuftM.position.set(sin(a)*r*.957,1.014+y*.89,-.04+cos(a)*r*.883);
+    tuftM.scale.set(k,k*1.15,k*.93);tuftM.updateMatrix();curls.setMatrixAt(j,tuftM.matrix)
  }
+ plush.add(curls);
+ for(const i of [-1,1]){
+   oval(plush,cream,i*.677,.217,.553,.225,.263,.261).rotation.z=i*.34;
+   oval(plush,cream,i*.452,.161,-.735,.207,.212,.251).rotation.z=i*.21;
+   const ear=group(plush,i*.886,1.469,.33);ear.rotation.z=-i*.666;ear.rotation.y=i*.33;
+   oval(ear,wool,0,0,0,.351,.19,.205);
+   oval(ear,red,i*.039,-.059,.078,.288,.134,.141);
+   oval(ear,wool,0,.06,.101,.34,.115,.112);
+ }
+ // Soft curved bib with stitched piping; five embroidered strokes form 未.
+ const bib=group(plush,0,.688,.911);
+ const bibZ=(x,y)=>.09-.53*x*x-.51*y*y+.25*y;
+ const drape=oval(bib,red,0,.024,-.105,.474,.422,.20);
+ drape.rotation.x=.265;
+ const stitch=(pts,ink,size)=>cord(bib,ink,pts.map(([x,y])=>[x,y,bibZ(x,y)+.011]),size,18);
+ const piping=[];
+ for(let j=0;j<=36;j++){
+    const a=PI*(.86+j*1.28/36);
+    const x=.448*cos(a),y=.015+.39*sin(a);
+    piping.push([x,y,-.105+.25*y+.067])
+ }
+ cord(bib,edge,piping,.012,42);
+ stitch([[-.135,.118],[-.015,.119],[.133,.127]],gold,.024);
+ stitch([[-.19,.018],[0,.018],[.19,.028]],gold,.024);
+ stitch([[-.005,.204],[0,0],[0,-.211]],gold,.028);
+ for(const i of [-1,1])stitch([[0,.014],[i*.078,-.071],[i*.202,-.157]],gold,.024);
+ // Inset face, embroidered smile, oval glass eyes and fuzzy bangs.
+ puff(0,1.396,.455,.774,.574,.472,1450);
+ oval(plush,face,0,1.386,.756,.628,.447,.308);
+ for(let j=-3;j<=3;j++){
+   let x=j*.162,edge=abs(j)/3;
+   puff(x,1.819-.093*edge+.029*cos(j*5),.759-.164*edge,.192,.155+.025*cos(j),.165,163)
+ }
+ for(let j=-2;j<=2;j++)puff(j*.182,1.983-.071*abs(j),.505,.23,.203,.222,118);
+ for(let i of [-1,1]){
+   oval(plush,coffee,i*.283,1.409,1.029,.054,.082,.038).rotation.y=i*.21;
+   oval(plush,milky,i*.283-.012,1.445,1.061,.011,.012,.007);
+   cord(plush,ink,[[0,1.336,1.074],[i*.041,1.36,1.075],[i*.075,1.389,1.065]],.012);
+   cord(plush,ink,[[0,1.264,1.058],[i*.052,1.238,1.051],[i*.094,1.249,1.049],[i*.121,1.276,1.052]],.009)
+ }
+ cord(plush,ink,[[0,1.337,1.073],[0,1.301,1.069],[0,1.261,1.058]],.011);
  const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fur,3));
- plush.add(new T.LineSegments(fg,new T.LineBasicMaterial({color:0xfff6dd,transparent:true,opacity:.203,depthWrite:false})));
+ plush.add(new T.LineSegments(fg,new T.LineBasicMaterial({color:0xfff8eb,transparent:true,opacity:.39,depthWrite:false})));
  // Cabinet lining, shelf of display mascots and under-bed ball pit.
- const tex=new T.TextureLoader().load('soda.webp',request);tex.colorSpace=T.SRGBColorSpace;
+ const tex=new T.TextureLoader().load('ume.webp',request);tex.colorSpace=T.SRGBColorSpace;
  const pop=new T.MeshBasicMaterial({map:tex});
  cube(bay,pop,0,4.03,-3.06,7.05,9.9,.035);
- const sideAd=cube(bay,flat(0xb9eef4),-3.51,4,0,.035,10,6.25);
+ const sideAd=cube(bay,flat(0xffd5ca),-3.51,4,0,.035,10,6.25);
  // Diffused lights at the edge of the next bay, visible from the side.
  for(let i=-3;i<4;i++){
-   cube(bay,i%2===0?milky:flat(0xcbfcff),-3.46,4.61,i*.81,i===0?.013:.021,8.18,i===0?.046:.149);
+   cube(bay,i%2===0?milky:flat(0xffefe3),-3.46,4.61,i*.81,i===0?.013:.021,8.18,i===0?.046:.149);
    cube(bay,white,-3.436,1.341,i*.823,.042,.17,.79)
  }
  const arrows=flat(0xffc2d4),trim=gloss(0xb5bfcb),tint=flat(0xe8fdfc);
@@ -179,17 +231,20 @@ function arcade(canvas,request=()=>{},film=false){
  const little=(p,m,x,y,z,w,h,d)=>{let o=mesh(p,small,m,x,y,z);o.scale.set(w,h,d);return o};
  for(let i=-2;i<=2;i++){
    let q=group(bay,i*1.31,3.288,-2.604);q.rotation.y=-i*.12;
-   little(q,cream,0,.36,0,.435,.365,.386);
-   little(q,[light,mint,green,mint,light][i+2],0,.542,0,.419,.256,.375);
-   little(q,cream,0,.763,0,.22,.112,.208);
-   little(q,red,.07,.868,.036,.082,.077,.082);
+   little(q,fleece,0,.419,0,.434,.376,.376);
+   little(q,fleece,0,.586,.095,.38,.305,.315);
+   little(q,red,0,.293,.375,.194,.166,.041);
+   little(q,cream,0,.548,.323,.258,.194,.138);
+   little(q,fleece,0,.763,.229,.254,.111,.175);
    for(let k of [-1,1]){
-     little(q,coffee,k*.135,.39,.368,.036,.039,.03);
-     little(q,cream,k*.307,.133,.224,.096,.115,.118)
+     little(q,coffee,k*.109,.55,.45,.025,.034,.026);
+     little(q,fleece,k*.35,.591,.206,.136,.081,.088).rotation.z=-k*.5;
+     little(q,red,k*.359,.563,.245,.105,.056,.08).rotation.z=-k*.5;
+     little(q,cream,k*.266,.086,.22,.101,.104,.113)
    }
-   little(q,ink,0,.341,.39,.043,.031,.033)
+   little(q,ink,0,.52,.46,.027,.018,.014)
  }
- const palette=[0xffacbe,0xfffbdb,0xd3f4ff,0x9cefe0,0xf6d2f8,0xffc7d8,0xd5f5f0].map(c=>new T.Color(c));
+ const palette=[0xf5968f,0xfffbdb,0xffd6ae,0xffe9c4,0xffbfcb,0xffc7d8,0xffdb92].map(c=>new T.Color(c));
  const balls=new T.InstancedMesh(small,gloss(0xffffff,58,0xc7c7c7),240);
  let count=0;
  for(let i=0;i<15;i++)for(let j=0;j<13;j++){
@@ -338,7 +393,8 @@ function arcade(canvas,request=()=>{},film=false){
      if(mode==='drop')lens(.17,.33,-.85,max(1.51,center.y*.6+1.36),.88,7.19,18)
    }else{
      plush.scale.set(1,1,1);plush.position.set(0,0,0);plush.rotation.set(0,yaw,0);
-     lens(0,.105,0,1.31,0,max(3.12,2.96/(w/h)),8.3)
+     lens(0,.105,0,1.14,0,max(2.72,2.79/(w/h)),8.3);
+     if(film&&mode.span) lens(0,mode.elev,0,mode.y,0,mode.span,8.3)
    }
    renderer.render(scene,camera)
  }
