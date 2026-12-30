@@ -5,47 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0e504a">
-<title>あと1ミリ、押せ！ | KoyoTap</title>
+<meta name="theme-color" content="#f1fcff">
+<title>クリームソーダあざらしキャッチ！ | KoyoTap</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="cabinet.webp" as="image">
-<link rel="preload" href="print.webp" as="image">
-<link rel="stylesheet" href="arcade.css">
+<link rel="preload" href="soda.webp" as="image">
+<link rel="stylesheet" href="arcade.css?v=claw2">
 <script defer src="three.min.js"></script>
-<script defer src="physics.js"></script>
-<script defer src="art.js"></script>
-<script defer src="play.js"></script>
+<script defer src="physics.js?v=claw2"></script>
+<script defer src="art.js?v=claw2"></script>
+<script defer src="play.js?v=claw2"></script>
 </head>
 <body>
-<main id="cabinet" data-state="aim">
-<div id="window"></div>
-<div id="light"></div>
-<canvas id="scene" aria-hidden="true"></canvas>
-<canvas id="stars" aria-hidden="true"></canvas>
-<div id="stage" role="application" tabindex="0" aria-label="上下に動かして高さを合わせる"></div>
-<div id="sign" role="status" aria-live="polite">高さを狙って、長押し</div>
-<details id="settings">
+<main id="cabinet" data-state="x">
+ <div id="glass"><canvas id="scene" aria-hidden="true"></canvas></div>
+ <div id="frame"><i></i><i></i></div>
+ <div id="marquee"><div id="sign" role="status" aria-live="polite">① 長押しで右へ</div></div>
+ <details id="settings">
    <summary class="round" id="settingsBtn" aria-label="設定"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="m9.6 1-.52 2.8-1.86.83-2.39-1.52-3.22 3.45L3.24 9l-.57 1.48L.5 11.1v3.6l2.75.53.91 1.8-1.21 2.19 3.21 2.83 2.38-1.45 1.69.63.41 2.27h3.58l.65-2.62 1.75-.77 2.34 1.32 2.95-3.26-1.49-2.32.68-1.62 2.4-.61V9.7l-2.66-.66-.68-1.71 1.31-2.18-3.21-3-2.36 1.56-1.58-.56L13.8 1Zm2.4 6.8a4.4 4.4 0 1 0 .01 8.8A4.4 4.4 0 1 0 12 7.8Z"/></svg></summary>
    <div class="switches">
   <button class="round" id="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Z" fill="currentColor" stroke="none"/><path d="M15.5 8q4.5 4 0 8M18.5 5q7 7 0 14"/></svg></button>
   <select id="lang" aria-label="Language"><option value="ja">JP</option><option value="en">EN</option><option value="ko">KO</option></select>
   </div>
   </details>
-<div id="controls">
-<div id="arrows" aria-hidden="true">↕</div>
-<button id="lever" aria-label="上下に動かす"></button>
-<button id="push">長押し</button>
-</div>
-<section id="result" hidden aria-live="polite">
-<div id="rank"><strong id="points"></strong><span id="unit">点</span></div>
-<div id="learn"></div>
-<div id="dock">
-<section id="ad" aria-label="非公式の広告見本">
-<div id="movie"><video id="clip" poster="poster.jpg" muted playsinline disablepictureinpicture preload="none" src="prize.mp4"></video>
-<button id="play" aria-label="再生">▶</button></div>
-<div id="info"><small id="note">PR見本</small><a id="offer" href="https://www.taito.co.jp/prize" rel="noopener noreferrer nofollow" target="_blank"><span id="cta">タイトーの景品を見る</span> ↗</a></div>
-</section>
-<div id="actions"><a id="share" target="_blank" rel="noopener noreferrer nofollow"><b aria-hidden="true">𝕏</b> <span id="post">に共有</span></a>
+
+ <div id="controls">
+   <i></i><i></i>
+   <button id="x" aria-label="① 長押しで右へ"><span>① →</span><b></b></button>
+   <button id="z" aria-label="② 長押しで奥へ" disabled><span>② ↑</span><b></b></button>
+ </div>
+ <canvas id="stars" aria-hidden="true"></canvas>
+ <section id="result" hidden aria-live="polite">
+  <div id="rank"><strong id="points"></strong><span id="unit">点</span></div>
+  <div id="learn"></div>
+  <div id="dock">
+   <section id="ad" aria-label="非公式の広告見本">
+    <div id="movie"><video id="clip" poster="poster.jpg?v=claw2" muted playsinline disablepictureinpicture preload="none" src="prize.mp4?v=claw2"></video>
+    <button id="play" aria-label="再生">▶</button></div>
+    <div id="note">非公式PR見本・架空の景品です。実物の提供はありません。</div>
+    <a id="sample" href="https://www.taito.co.jp/prize/0480552010" rel="noopener noreferrer nofollow" target="_blank"><span id="sampleLabel">公式掲載例　あひるのぬいぐるみの取扱店</span> ↗</a>
+    <div id="info">
+     <a id="offer" href="https://www.taito.co.jp/prize" rel="noopener noreferrer nofollow" target="_blank"><span id="cta">ほかの景品を探す</span> ↗</a>
+     <a id="area" href="https://www.taito.co.jp/store" rel="noopener noreferrer nofollow" target="_blank"><span id="near">地域で探す</span> ↗</a>
+    </div>
+   </section>
+   <div id="actions"><a id="share" target="_blank" rel="noopener noreferrer nofollow"><b aria-hidden="true">𝕏</b> <span id="post">に共有</span></a>
 <button id="again"><span aria-hidden="true">↻</span> <span id="retry">もう一度</span></button></div>
 </div>
 </section>
