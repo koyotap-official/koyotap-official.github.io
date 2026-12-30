@@ -44,48 +44,37 @@ function makeBowl(canvas,invalidate){
  const material=glaze(0xfffef7,46,0x242719,{map:texture,side:T.DoubleSide,vertexColors:true});
  material.shadowSide=T.DoubleSide;
  const leaves=[];
- function cabbage(index,radius,angle,h,layer){
-   const n=12,g=new T.PlaneGeometry(1,1,n,n),pos=g.attributes.position,uv=g.attributes.uv;
-   const width=range(.33,.436),length=range(.32,.45);
-   const patch=[0,1,2,3,2,3,0,2,3,1,0][index%11],phase=rnd()*TAU;
-   const curl=range(.012,.072),wave=range(.017,.034),bend=range(-.045,.066);
-   const col=[],shade=(layer===0?.76:layer===1?.90:1)*range(.91,1.02);
-   for(let v=0;v<pos.count;v++){
-     const u=pos.getX(v)*2,w=-pos.getY(v)*2;
-     const edge=pow(abs(u),4)+pow(abs(w),4);
-     const crinkle=sin(13*u+2*w+phase)*cos(11*w-u*3)+.35*sin(24*w+13*u+phase);
-     let x=u*width*.5*(.96+.083*sin(4*w+phase)+.049*sin(11*w+phase)-.077*w*w)+range(-.007,.007);
-     let z=w*length*.5*(.96+.097*cos(6*u+phase)-.05*u*u)+range(-.009,.009);
-     let y=curl*u*u+bend*w*w+.028*sin(4*u+phase+w)*cos(3.5*w)+wave*crinkle*(.24+.53*edge)+.025*u*w;
-     pos.setXYZ(v,x,y,z);
-     const val=(.92+.085*sin(4*u+w+phase)*cos(3.5*w)+.026*crinkle)*shade;
-     col.push(val,val,val);
-     uv.setXY(v,(patch%2)*.5+.016+uv.getX(v)*.468,(patch<2?.5:0)+.016+uv.getY(v)*.468)
-   }
-   g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
-   let o=make(g,material);
-   leaves.push({o,r:radius,a:angle,h,yaw:rnd()*TAU,pitch:range(-.44,.44),roll:range(-.38,.38),phase,layer})
- }
- for(const [n,rad,h,layer,offset] of [[1,0,.32,0,0],[8,.35,.28,0,.2],[15,.607,.294,0,0],[14,.641,.367,1,.4],[8,.40,.386,1,.7],[4,.16,.43,1,.12],[15,.677,.438,2,.08],[10,.48,.475,2,.24],[5,.247,.528,2,.4],[1,0,.575,2,.1]]){
-   for(let i=0;i<n;i++)cabbage(leaves.length,rad+range(-.026,.026),offset+TAU*i/n+range(-.065,.065),h+range(-.018,.018),layer)
- }
  // A small height field is rebuilt only at rest from actual leaf vertices.
  const side=111,bed=new Float32Array(side*side),tmp=new V();
  const coord=v=>Math.max(0,Math.min(side-1,Math.round((v+1)*55)));
  function settle(){
-   bed.fill(.28);
+   bed.fill(.13);
    for(const leaf of leaves){
      const o=leaf.o;o.updateMatrix();const p=o.geometry.attributes.position;
+     const coords=leaf.surface??=new Float32Array(p.count*3),idx=o.geometry.index.array;
      for(let i=0;i<p.count;i++){
        tmp.fromBufferAttribute(p,i).applyMatrix4(o.matrix);
-       const j=coord(tmp.x)+coord(tmp.z)*side;
-       bed[j]=max(bed[j],tmp.y)
+       coords[3*i]=(tmp.x+1)*55;coords[3*i+1]=tmp.y;coords[3*i+2]=(tmp.z+1)*55
+     }
+     // Rasterize the triangles to remove gaps between widely spaced vertices.
+     for(let i=0;i<idx.length;i+=3){
+       const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
+       const x=coords[a],z=coords[a+2],dx=coords[b]-x,dz=coords[b+2]-z,ex=coords[c]-x,ez=coords[c+2]-z;
+       const det=dx*ez-ex*dz;if(abs(det)<1e-6)continue;
+       const l=max(0,Math.ceil(x+min(0,dx,ex))),h=min(side-1,Math.floor(x+max(0,dx,ex)));
+       const u=max(0,Math.ceil(z+min(0,dz,ez))),v=min(side-1,Math.floor(z+max(0,dz,ez)));
+       for(let iz=u;iz<=v;iz++)for(let ix=l;ix<=h;ix++){
+         const s=((ix-x)*ez-(iz-z)*ex)/det,t=(dx*(iz-z)-dz*(ix-x))/det;
+         if(s<0||t<0||s+t>1)continue;
+         const j=iz*side+ix;
+         bed[j]=max(bed[j],(1-s-t)*coords[a+1]+s*coords[b+1]+t*coords[c+1])
+       }
      }
    }
  }
  function topAt(x,z){
    const p=coord(x)+coord(z)*side;
-   let y=.32;
+   let y=.133+.224*Math.pow(hypot(x,z),4);
    for(let k=-2;k<=2;k++)for(let j=-2;j<=2;j++)y=max(y,bed[p+k+side*j]-.006*(k*k+j*j));
    return y
  }
@@ -228,6 +217,7 @@ function makeBowl(canvas,invalidate){
  function draw(view,yaw,pitch){
    box=view;
    const {width:w,height:h,cx,cy,r}=view;
+   prep.stretch(view);
    // Offset the camera frustum, keeping camera orbit centered on the food.
    cam.left=-cx/r;cam.right=(w-cx)/r;cam.top=cy/r;cam.bottom=(cy-h)/r;
    cam.position.set(sin(yaw)*cos(pitch)*7,.398+sin(pitch)*7,cos(yaw)*cos(pitch)*7);
@@ -238,6 +228,6 @@ function makeBowl(canvas,invalidate){
    bowl.rotation.set(0,0,0);bowl.position.set(0,0,0);leafPose();
    aim({x:0,z:.095})
  }
- reset();
- return {resize,aim,reset,rest,prepare,move,point,draw}
+ const prep=makePrep({T,scene,bowl,dish,make,glaze,texture,material,leaves,settle,leafPose,topAt,invalidate});
+ return {resize,aim,reset,rest,prepare,move,point,draw,prep}
 }
