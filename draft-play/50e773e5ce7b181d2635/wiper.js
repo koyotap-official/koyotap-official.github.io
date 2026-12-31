@@ -233,6 +233,7 @@
         else {c.translate((x>=0?1:-1)*247,y);c.rotate(PI/2)}
         c.scale(.7,.46);
         c.rotate((rand()-.5)*.62);
+        if(m.crumb){c.restore();continue}
         if(m.hair){
           c.scale(.85,1.12);strand(c,rand);
         }else{
@@ -248,6 +249,21 @@
       c.restore();
     }
     c.restore();
+  }
+  function tufts(c,loft){
+    if(!loft)return;
+    const rng=random(228);
+    for(const sign of [-1,1]){
+      c.save();c.scale(1,sign);
+      for(let col=0;col<12;col++){
+        let t=loft[col],h=4+t*13;
+        for(let j=0;j<18;j++){
+          const x=-246+(col+rng())*41;
+          curve(c,x,91,x+6,97+h,x+2+rng()*6,97+h*(.4+rng()*.66),j%3?'#fffef3e0':'#cbd1cdb8',3.9)
+        }
+      }
+      c.restore()
+    }
   }
   function shaft(c,length){
     c.save();
@@ -273,11 +289,11 @@
     for(let i=0;i<7;i++)box(c,-241-i*2,-87-i*2,495+i*4,197+i*4,16+i*2,'#281a1013');
     box(c,-246,-90,498,195,13,'#331a1022');
   }
-  window.paintWiper=function(c,x,y,width,angle=0,marks=[],lean=0,bottom){
+  window.paintWiper=function(c,x,y,width,angle=0,marks=[],lean=0,bottom,loft){
     if(!(width>0))return;
     c.save();
     place(c,x,y,width,angle);
-    shadow(c);showDeck(c);debris(c,marks,true);
+    shadow(c);tufts(c,loft);showDeck(c);debris(c,marks,true);
     c.rotate(-angle-lean);c.scale(1.48,1);
     const edge=bottom??(c.canvas?.height||y+width*4);
     shaft(c,Math.max(86,(edge-y+width*.12)/Math.cos(lean)*500/width));
