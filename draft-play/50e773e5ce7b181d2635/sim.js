@@ -45,6 +45,8 @@ function stroke(s,x){
  const old=s.lastX??x;
  if(s.lastX===null||Math.abs(x-old)>.002){
   const lo=Math.min(old,x),hi=Math.max(old,x);
+  s.strokeLength=(s.strokeLength||0)+hi-lo;
+  if(s.strokeLength>.045)s.readyToSweep=true;
   for(let i=0;i<12;i++){
     const mid=(i+.5)/12,dist=Math.max(0,lo-mid,mid-hi);
     if(dist<.119)s.loft[i]=Math.max(s.loft[i],clamp((.119-dist)*14,0,1))

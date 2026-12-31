@@ -59,12 +59,12 @@ function intro(c,s,h,L,t,opt){
   let u=20+s.finger*350;
   c.fillStyle='#fffb';c.strokeStyle='#147667';c.lineWidth=2;c.beginPath();c.arc(u,mid,14,0,tau);c.fill();c.stroke();
   for(let j=0;j<5;j++)sparkle(c,u+cos(j*1.86)*31,mid+sin(j*1.86)*27,5+sin(t*10+j)*2)
- }else if(!visited&&!opt.ad){
+ }else if(!s.readyToSweep&&!opt.ad){
   let u=opt.reduce?248:132+123*(.5-.5*cos(t*3.15)),y=mid+21;
   c.lineCap='round';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#007369';c.shadowColor='#fff';c.shadowBlur=6;
   c.beginPath();c.moveTo(u-56,y);c.lineTo(u,y);c.lineTo(u-10,y-10);c.moveTo(u,y);c.lineTo(u-10,y+10);c.stroke()
  }
- if(opt.guide){pill(c,x,mid+141,160,48);txt(c,w.go,x,mid+141,20,149)}
+ if(opt.guide&&s.readyToSweep){pill(c,x,mid+141,160,48);txt(c,w.go,x,mid+141,20,149)}
  c.restore()
 }
 

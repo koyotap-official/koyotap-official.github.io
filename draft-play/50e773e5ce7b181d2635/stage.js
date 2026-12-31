@@ -1,7 +1,8 @@
 'use strict';
 (()=>{
 const el=id=>document.getElementById(id),game=window.Sim,C=el('stage'),ctx=C.getContext('2d',{alpha:false}),box=el('result'),parent=document.querySelector('main'),video=document.querySelector('video'),live=el('live'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let s=game.init(),lang=0,ready=false,sound=true,cache={},ac,level,last,clock=0,rest=0,own=null,anim=0,retryTimer,keys=new Set(),done=false,bg=new Image();
+function newGame(){const state=game.init();game.openSheet(state);return state}
+let s=newGame(),lang=0,ready=false,sound=true,cache={},ac,level,last,clock=0,rest=0,own=null,anim=0,retryTimer,keys=new Set(),done=false,bg=new Image();
 const loc=(...a)=>a[lang],words=()=>game.text[lang],speak=t=>{if(live.textContent!==t)live.textContent=t};
 const fetchSound=async name=>{try{const raw=await(await fetch(name+'.wav')).arrayBuffer();cache[name]=await ac.decodeAudioData(raw)}catch{}};
 function activate(){if(!sound)return;try{if(!ac){ac=new AudioContext();level=ac.createGain();level.connect(ac.destination);Object.keys(game.sounds).forEach(fetchSound)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}}
@@ -14,17 +15,17 @@ video.addEventListener('error',()=>{if(video.error){el('play').hidden=true;video
 el('play').onclick=()=>{clearTimeout(retryTimer);if(video.paused){if(video.ended)video.currentTime=0;pr()}else video.pause()};
 function share(){el('share').href='https://x.com/intent/tweet?text='+encodeURIComponent(words().title+' '+game.summary(s,lang)+' #KoyoTap')}
 function end(){done=true;own=null;keys.clear();parent.classList.add('ended');box.hidden=false;share();size();if(!reduced.matches)retryTimer=setTimeout(pr,1250)}
-el('retry').onclick=()=>{clearTimeout(retryTimer);video.pause();if(video.readyState>0)video.currentTime=0;done=false;box.hidden=true;parent.classList.remove('ended');s=game.init();last=undefined;rest=0;clock=0;controls="";locale();size();C.focus({preventScroll:true})};
+el('retry').onclick=()=>{clearTimeout(retryTimer);video.pause();if(video.readyState>0)video.currentTime=0;done=false;box.hidden=true;parent.classList.remove('ended');s=newGame();last=undefined;rest=0;clock=0;controls="";locale();size();C.focus({preventScroll:true})};
 el('audio').onclick=()=>{sound=!sound;el('audio').setAttribute('aria-pressed',sound);if(level)level.gain.value=sound?1:0;if(sound){activate();se(game.cue)}};
 el('lang').onchange=e=>{lang=+e.target.value;locale();size()};
 let W,H,safe;
 function size(){const b=C.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2,1440/b.height);W=390;H=W*b.height/b.width;parent.style.setProperty('--band',(game.band(H)*b.width/W)+'px');C.width=Math.round(b.width*d);C.height=Math.round(b.height*d);safe=Math.max(0,(document.querySelector('.opts').getBoundingClientRect().top-12)*W/b.width);if(ready)render()}
 let controls='';
 function sync(){
- const k=[s.mode,s.prep,s.started,done,s.loft.some(Boolean)].join('');
+ const k=[s.mode,s.prep,s.started,done,s.readyToSweep,s.loft.some(Boolean)].join('');
  if(controls===k)return;controls=k;
  const p=s.mode==='play'&&!done;
- el('sweep').hidden=!s.prep;el('fluff').hidden=!p||s.prep||s.started||s.loft.some(Boolean);
+ el('sweep').hidden=!s.prep||!s.readyToSweep;el('fluff').hidden=!p||s.prep||s.started||s.loft.some(Boolean);
 
  if(!p){own=null;keys.clear()}
 }
@@ -33,7 +34,7 @@ window.scene(ctx,s,W,H,bg,lang,clock,{safe,room,wide,reduce:reduced.matches});sp
 function frame(t){let seconds=last==null?0:Math.min(.46,(t-last)/1000);last=t;clock+=seconds;rest+=seconds;
 while(rest>=1/120){if(!done){if(keys.size)game.key(s,keys,1/120);game.step(s,rest<.13?se:undefined);if(s.done)end()}rest-=1/120}
 render();anim=requestAnimationFrame(frame)}
-function begin(){if(!s.prep)return;activate();game.prepare(s,se);el('sweep').hidden=true;keys.clear();own=null;locale();size();C.focus({preventScroll:true})}
+function begin(){if(!s.prep||!s.readyToSweep)return;activate();game.prepare(s,se);el('sweep').hidden=true;keys.clear();own=null;locale();size();C.focus({preventScroll:true})}
 el('sweep').onclick=begin;
 el('fluff').onclick=()=>{activate();game.openSheet(s);locale();render()};
 function input(e){let r=C.getBoundingClientRect();game.move(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,H/W)}
