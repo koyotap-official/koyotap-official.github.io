@@ -55,10 +55,10 @@ window.scene=function(c,s,w,h,img,L,time,opt){
  const T=Sim.text[L],a=s.i,t=s.t/Sim.beats[a],D=s.t-Sim.beats[a],shot=s.shot,lift=opt.reduce?0:1,ry=h*.733,R=Sim.r*w;
  c.save();c.drawImage(court(h,img),0,0,w,h);
  if(s.done){
-  strip(c,0,h,'#04243275','#021b28f5');let room=opt.room-opt.safe,cy=opt.safe;let rad=Math.min(88,room*.21);
+  strip(c,0,h,'#04243275','#021b28f5');let room=opt.room-opt.safe,cy=opt.safe;let rad=Math.min(88,room*.185);
   type(c,Sim.scoreName(s,L),195,cy+room*.125,Math.min(27,room*.10),'#fff7db');
   type(c,s.score+' '+T.pts,195,cy+room*.29,Math.min(64,room*.235),'#ffef62');
-  let Y=cy+room*.635;paintRacket(c,195,Y,rad,-.79,0,0);
+  let Y=cy+room*.623;paintRacket(c,195,Y,rad,-.79,0,0);
   for(let i=0;i<s.hits.length;i++){let hit=s.hits[i],x=195+clamp(hit.delta,-1.52,1.52)*rad,y=Y+(hit.vertical+(i%3-1)*.056)*rad;
     disk(c,x,y,7.5,'#092533bc');if(!hit.kind){line(c,x-4,y-4,x+4,y+4,2,'#ffb7a0');line(c,x-4,y+4,x+4,y-4,2,'#ffb7a0')}else disk(c,x,y,5.7,hit.kind===4?'#ffec3d':hit.kind===3?'#ceffff':'#ff7349')}
   type(c,T.hits+' '+s.success+'/8    '+T.sweet+' '+s.sweet+T.unit,195,cy+room*.906,Math.min(22,room*.088));c.restore();return

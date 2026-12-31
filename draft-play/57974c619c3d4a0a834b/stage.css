@@ -15,5 +15,5 @@ button:active,.buttons a:active,#link:active{transform:scale(.95)}#audio[aria-pr
 #link{font-size:clamp(13px,1.85dvh,17px);min-height:clamp(36px,5dvh,48px);color:#102237;background:white;padding:4px}
 small{font-size:12px;text-shadow:0 1px 4px #000}
 @keyframes up{from{transform:translateY(15px);opacity:0}}
-@media (orientation:landscape){main{width:100vw;display:grid;place-items:center}canvas{width:min(100vw,96dvh)}main.ended{grid-template-columns:1fr 1fr}main.ended canvas{width:min(50vw,96dvh)}.ended #result{position:relative;inset:auto;gap:5px;width:100%}.ended article{width:min(94%,95dvh)}.ended #link{min-height:32px}.ended .opts{left:4px;right:4px;top:4px}.ended .opts>*{width:34px;height:34px}}
+@media (orientation:landscape){main{width:100vw;display:grid;grid-template-rows:minmax(0,1fr);place-items:center}canvas{height:100dvh;min-height:0;width:min(100vw,96dvh)}main.ended{grid-template-columns:1fr 1fr}main.ended canvas{width:min(50vw,96dvh)}.ended #result{position:relative;inset:auto;gap:5px;width:100%}.ended article{width:min(92%,85dvh)}.ended #link{min-height:32px}.ended .opts{left:4px;right:4px;top:4px}.ended .opts>*{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
