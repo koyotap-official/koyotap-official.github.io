@@ -1,0 +1,54 @@
+'use strict';
+(()=>{
+const el=id=>document.getElementById(id),game=window.Sim,C=el('stage'),ctx=C.getContext('2d',{alpha:false}),box=el('result'),parent=document.querySelector('main'),video=document.querySelector('video'),live=el('live'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function newGame(){const state=game.init();return state}
+let s=newGame(),lang=0,ready=false,sound=true,cache={},ac,level,last,clock=0,rest=0,own=null,anim=0,retryTimer,keys=new Set(),done=false,bg=new Image();
+const loc=(...a)=>a[lang],words=()=>game.text[lang],speak=t=>{if(live.textContent!==t)live.textContent=t};
+const fetchSound=async name=>{try{const raw=await(await fetch(name+'.wav')).arrayBuffer();cache[name]=await ac.decodeAudioData(raw)}catch{}};
+function activate(){if(!sound)return;try{if(!ac){ac=new AudioContext();level=ac.createGain();level.connect(ac.destination);Object.keys(game.sounds).forEach(fetchSound)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}}
+function se(k,pitch=1){if(!sound||!cache[k]||document.hidden||ac.state!=='running')return;let src=ac.createBufferSource(),g=ac.createGain();src.buffer=cache[k];src.playbackRate.value=pitch;g.gain.value=game.sounds[k];src.connect(g);g.connect(level);src.start()}
+function locale(){const w=words();document.documentElement.lang=['ja','en','ko'][lang];document.title=w.title;el('audio').ariaLabel=loc('効果音','Sound','효과음');el('lang').ariaLabel=loc('言語','Language','언어');el('retry').textContent=loc('もう一度','Retry','다시 하기');el('share').textContent=loc('𝕏 に共有','Share on 𝕏','𝕏 공유');el('disclose').textContent=loc('非公式の企画見本｜猫の登場はゲームの演出','Unofficial concept • Simulated gameplay','비공식 광고 예시 · 게임 연출');el('link').textContent=w.cta+' ↗';C.ariaLabel=game.hint(s,lang);if(done)share();playIcon()}
+function playIcon(){el('play').textContent=video.paused?'▶':'Ⅱ';el('play').ariaLabel=video.paused?loc('動画を再生','Play video','영상 재생'):loc('動画を停止','Pause video','영상 정지')}
+function pr(){if(!done||document.hidden)return;video.muted=true;video.play().catch(playIcon)}
+for(const event of ['play','pause','ended','error'])video.addEventListener(event,playIcon);
+video.addEventListener('error',()=>{if(video.error){el('play').hidden=true;video.hidden=true;el('product').style.background='url(poster.jpg) center/cover'}});
+el('play').onclick=()=>{clearTimeout(retryTimer);if(video.paused){if(video.ended)video.currentTime=0;pr()}else video.pause()};
+function share(){el('share').href='https://x.com/intent/tweet?text='+encodeURIComponent(words().title+' '+game.summary(s,lang)+' #KoyoTap')}
+function end(){done=true;own=null;keys.clear();parent.classList.add('ended');box.hidden=false;share();size();if(!reduced.matches)retryTimer=setTimeout(pr,1250)}
+el('retry').onclick=()=>{clearTimeout(retryTimer);video.pause();if(video.readyState>0)video.currentTime=0;done=false;box.hidden=true;parent.classList.remove('ended');s=newGame();last=undefined;rest=0;clock=0;locale();size();C.focus({preventScroll:true})};
+el('audio').onclick=()=>{sound=!sound;el('audio').setAttribute('aria-pressed',sound);if(level)level.gain.value=sound?1:0;if(sound){activate();se(game.cue)}};
+el('lang').onchange=e=>{lang=+e.target.value;locale();size()};
+let H,room,safe,cats=new Image(),fixed=1/120,layers={};
+function size(){
+ const b=C.getBoundingClientRect(),d=Math.min(2.5,devicePixelRatio||1,1800/b.height);
+ H=390*b.height/b.width;C.width=Math.round(b.width*d);C.height=Math.round(b.height*d);
+ room=done&&matchMedia('(orientation:portrait)').matches?H-(box.offsetHeight+7)*390/b.width:H;
+ safe=(document.querySelector('.opts').offsetTop+21)*390/b.width;
+ ctx.setTransform(C.width/390,0,0,C.height/H,0,0)
+}
+function point(e){let b=C.getBoundingClientRect();return [(e.clientX-b.left)*390/b.width,(e.clientY-b.top)*390/b.width-H/2]}
+function release(){game.up(s);own=null}
+C.onpointerdown=e=>{if(!ready||done||own!==null)return;e.preventDefault();activate();own=e.pointerId;C.setPointerCapture(own);game.down(s,...point(e),se)};
+C.onpointermove=e=>{if(e.pointerId===own)game.move(s,...point(e),se)};
+C.onpointerup=e=>{if(e.pointerId===own){game.move(s,...point(e),se);release()}};
+C.onpointercancel=C.onlostpointercapture=e=>{if(e.pointerId===own)release()};
+window.onkeydown=e=>{
+ if(!ready||done||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.tagName==='SELECT')return;
+ e.preventDefault();activate();const left=e.key==='ArrowLeft',paper=s.mode==='paper',x=paper?(left?41:205):18,y=paper?-57:0;
+ game.down(s,x,y,se);game.move(s,x+(paper?145:353),y,se);game.up(s)
+};
+function frame(t){
+ if(document.hidden)return;
+ const dt=last==null?0:Math.min(.26,(t-last)/1000);last=t;clock+=dt;rest+=dt;
+ while(rest>=fixed){game.step(s,se);rest-=fixed}
+ if(s.done&&!done)end();
+ const hint=game.hint(s,lang);
+ speak(done?hint:[s.n+1+'/4',hint,s.count+words().units,s.score+words().points].join(' '));
+ scene(ctx,s,H,bg,cats,lang,{room,safe,layers,reduce:reduced.matches});
+ anim=requestAnimationFrame(frame)
+}
+window.onresize=size;new ResizeObserver(size).observe(box);
+document.addEventListener('visibilitychange',()=>{last=undefined;release();cancelAnimationFrame(anim);if(document.hidden){video.pause();if(ac)ac.suspend().catch(()=>{})}else if(ready){if(ac&&sound)ac.resume().catch(()=>{});anim=requestAnimationFrame(frame)}});
+function load(img,path){return new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=path})}
+Promise.all([load(bg,'paper.png'),load(cats,'cats.png')]).then(()=>{size();locale();ready=true;live.className='read';anim=requestAnimationFrame(frame)}).catch(()=>{speak('画像を読み込めません。再読み込みしてください')})
+})();
