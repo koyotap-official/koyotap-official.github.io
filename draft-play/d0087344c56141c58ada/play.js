@@ -52,7 +52,8 @@
    for(const e of s.events){
      if(e.k==='open')cue('open',.72);
      if(e.k==='step'&&e.t-lastSfx>.18&&s.t-e.t<.23){lastSfx=e.t;cue('step',.34,.96+.08*Math.sin(e.t*13))}
-     if(e.k==='shake')cue('shake',.65,e.x<0?1:1.1);
+     if(e.k==='land')cue('step',.59,.77);
+     if(e.k==='shake')cue('shake',.49,e.x<0?1:1.1);
      if(e.k==='charm')cue('charm',.76)
    }
    s.events.length=0
@@ -69,16 +70,16 @@
       txt('cue','ふたりを守れた距離','Both kept dry','둘을 지킨 거리');
       $('dist').textContent=n;
       $('card').textContent=title;
-      const message=t('28mの帰り道、柴犬ふたりを雨から '+n+'m 守れた！「'+title+'」','Kept both pups dry for '+n+' m out of 28!','28m 중 '+n+'m 동안 두 강아지를 지켰어요!');
+      const message=t('28mの帰り道、ふたりを雨から '+n+'m 守れた！「'+title+'」','Kept both of us dry for '+n+' m out of 28!','28m 중 '+n+'m 동안 두 사람을 지켰어요!');
       $('share').href='https://x.com/intent/tweet?text='+encodeURIComponent(message+' #KoyoTap')
    }else txt('cue','おうちまで','Home in','집까지')
  }
  function localize(){
    document.documentElement.lang=lang;$('lang').value=lang;
    label($('prefs').firstElementChild,'設定','Settings','설정');label($('sound'),'効果音','Sound','효과음');
-   label(work,'傘を左右に動かして柴犬を雨から守る','Move the umbrella to shelter both puppies','우산을 좌우로 움직여 강아지들을 지켜요');
+   label(work,'傘を左右に動かしてふたりを雨から守る','Move the umbrella to shelter both walkers','우산을 좌우로 움직여 두 사람을 지켜요');
    txt('reset','最初から','Restart','처음부터');txt('post','に共有','Share','공유');
-   txt('retry','もう一度','Retry','다시 하기');txt('next','次の散歩','Next walk','다음 산책');
+   txt('retry','もう一度','Retry','다시 하기');txt('next','別の道へ','New route','다른 길');
    sizeLabel();
    label($('spot'),'Ultra Waterproof 折りたたみ傘 公式商品ページ','Ultra Waterproof product page','Ultra Waterproof 제품 페이지');
    txt('note','非公式のPR企画見本','Unofficial concept · Japanese video','비공식 기획 예시 · 일본어 영상');
@@ -88,17 +89,28 @@
    const idle=s.state==='idle',home=s.state==='home';
    const dist=String(Math.max(0,Math.ceil(M.total-s.distance)));
    if($('dist').textContent!==dist)$('dist').textContent=dist;
-   const hint=idle?t('傘を動かして、ふたりを守ろう','Slide to shelter both pups','우산을 움직여 둘을 지켜요'):
+   const speaker=s.people.find(d=>d.hit>.18);
+   const hop=s.people.find(d=>d.jump>.39);
+   const who=speaker||hop,quip=$('quip');
+   if(who&&!home){
+      const i=who.sign;
+      const speech=speaker?(who.miss>1.38?t('半分ちょうだい！','Share it!','나도 씌워 줘!'):i<0?t('つめたっ！','So cold!','차가워!'):t('わっ、顔に！','My face!','앗, 얼굴에!')):t('よいしょっ！','Hop!','폴짝!');
+      if(quip.textContent!==speech){quip.textContent=speech;quip.classList.toggle('right',i>0)}
+      quip.style.left=(M.clamp(50+who.x/art.width()*100,24,76))+'%';
+      quip.style.top=(art.tag(who)-1.65)+'%';quip.hidden=false
+   }else quip.hidden=true;
+   const hint=idle?t('傘を動かして、ふたりを守ろう','Slide to shelter both of us','우산을 움직여 둘을 지켜요'):
       home?t('ただいま！','Home!','도착!'):
       s.time<1.8?t('左右にスライド','Slide left and right','좌우로 밀어요'):
-      s.wind>.25?t('← 左からの雨','← Rain from the left','← 왼쪽에서 비가 와요'):
-      s.wind<-.25?t('右からの雨 →','Rain from the right →','오른쪽에서 비가 와요 →'):
+      s.pools.some(a=>!a.jump&&a.t-s.time>.22&&a.t-s.time<1.05)?t('ふたりが離れる！','They’re splitting up!','둘이 멀어져요!'):
+      s.wind>.25?t('← 左に寄せて','← Rain from the left','← 왼쪽에서 비가 와요'):
+      s.wind<-.25?t('右に寄せて →','Rain from the right →','오른쪽에서 비가 와요 →'):
       s.time>13?t('あと少し！','Almost home!','조금만 더!'):'';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
    for(let i=0;i<2;i++){
-     let d=s.dogs[i],tag=wet[i];
-     tag.style.opacity=d.exposure>.055?'1':'0';
-     tag.style.left=(48+d.x/art.width()*100)+'%';tag.style.top=(50+3*Math.sin(s.t*8+i))+'%'
+     let d=s.people[i],tag=wet[i];
+     tag.style.opacity=d!==speaker&&d!==hop&&d.exposure>.04?'1':'0';
+     tag.style.left=(48+d.sign*5+d.x/art.width()*100)+'%';tag.style.top=(art.tag(d)-1.2+.72*Math.sin(s.t*10+i))+'%'
    }
  }
  function restart(course){
@@ -154,7 +166,7 @@
    begin();active=e.pointerId;work.setPointerCapture(active);drag(e)
  };
  work.onpointermove=e=>{if(active===e.pointerId){advance(performance.now());drag(e)}};
- work.onlostpointercapture=work.onpointercancel=work.onpointerup=e=>{if(active===e.pointerId)active=null};
+ work.onlostpointercapture=work.onpointercancel=work.onpointerup=e=>{if(active===e.pointerId){if(e.type==='pointerup'){advance(performance.now());drag(e)}active=null}};
  work.onkeydown=e=>{
    if(!ready||shown||$('prefs').open||!['ArrowLeft','ArrowRight','Space'].includes(e.code))return;
    e.preventDefault();if(!e.repeat){begin();keys.add(e.code)}

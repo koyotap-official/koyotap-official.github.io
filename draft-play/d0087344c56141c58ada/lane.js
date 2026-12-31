@@ -40,7 +40,7 @@ function lane(canvas,studio=false){
      gl_FragColor=vec4(c,1.);
     }`
  })));town.renderOrder=-200;town.frustumCulled=false;
- const dogs=[rainPup(T,0),rainPup(T,1)];dogs.forEach(o=>add(o.group));
+ const people=[rainWalker(T,0),rainWalker(T,1)];people.forEach(o=>add(o.group));
  const canopy=rainCanopy(T);add(canopy.group);
  function disc(color,order){
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{ink:{value:new T.Color(color)},strength:{value:1}},
@@ -49,7 +49,7 @@ function lane(canvas,studio=false){
     void main(){float r=dot(v,v);float a=(1.-smoothstep(.01,1.,r))*exp(-1.9*r);gl_FragColor=vec4(ink,a*strength);}`});
    const o=add(new T.Mesh(new T.PlaneGeometry(1,1),mat));o.renderOrder=order;return o
  }
- const shadows=dogs.map((d,i)=>[disc(0x030510,-5),disc(i?0x171624:0x97643a,-6),disc(0x020310,-4)]);
+ const shadows=people.map((d,i)=>[disc(0x030510,-5),disc(i?0x171624:0x97643a,-6),disc(0x020310,-4)]);
  const shade=disc(0x020923,-9);
  let w,h,span=1.08,H=2;
  function resize(width,height,dpr=1){
@@ -89,10 +89,11 @@ function lane(canvas,studio=false){
  }
  function effects(s){
    for(const e of s.events){
-     if(e.k==='hit')burst(e.t,e.x,.347,.212,18,.49);
-     if(e.k==='shake')burst(e.t,e.x,.272,.31,58,1.25);
-     if(e.k==='step')burst(e.t,e.x+.058*sin(e.t*12),.004,.248,17,.69);
-     if(e.k==='charm')for(let i=-1;i<=1;i+=2)burst(e.t,i*.22,.14,.27,38,1.36)
+     if(e.k==='hit')burst(e.t,e.x,e.y,.212,18,.49);
+     if(e.k==='shake')burst(e.t,e.x,e.y,.18,43,.86);
+     if(e.k==='land')burst(e.t,e.x,.012,.05,75,1.19);
+     if(e.k==='step')burst(e.t,e.x+.058*sin(e.t*12),.004,.103,12,.54);
+     if(e.k==='charm')for(let i=-1;i<=1;i+=2)burst(e.t,i*.245,.63,.27,38,1.36)
    }
  }
  function weather(s,finish){
@@ -106,11 +107,11 @@ function lane(canvas,studio=false){
    const L=project(-.5),R=project(.5);
    for(let i=0;i<drops.length;i++){
      const [a,d,g,f]=drops[i];
-     const field=i%7,back=field<3,outside=field===6;
+     const field=i%8,back=field<2,outside=field===6;
      const z=back?-1.1-f:outside?.68+f:.26;
      const y=((a+t*(.94+.45*f))%1)*-3.18+2.14;
      const x=(d-.5)*2.78+wind*(1-y),len=(.082+.118*g)*(back?.76:1);
-     const alpha=(.31+.55*f)*(back?.82:outside?.36:1)*rain;
+     const alpha=(.31+.55*f)*(back?.61:outside?.31:1)*rain;
      if(!back&&!outside&&s.open>.88){
        const xa=x-(L[1]-y)*wind,xb=x-(R[1]-y)*wind;
        const u=(x-s.x)*c+(y-s.y)*b,h=-(x-s.x)*b+(y-s.y)*c;
@@ -150,37 +151,79 @@ function lane(canvas,studio=false){
    }
    lines.finish();spray.finish();trail.finish()
  }
+ // Wet cobbles, travelling towards the walkers from the near edge. The same
+ // time and centre control their dodges and the travelling reflections.
+ const ponds=Array.from({length:3},()=>{
+    const mat=new T.ShaderMaterial({uniforms:{clock:u.clock,alpha:{value:1}},depthWrite:false,transparent:true,
+     vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`varying vec2 v;uniform float clock,alpha;
+     float wave(vec2 p,float st){float age=fract(clock*1.6+st);
+      float a=length(p)-.42*age;return (1.-smoothstep(.009,.032,abs(a)))*(1.-age);}
+     void main(){
+       vec2 p=v;float a=atan(p.y,p.x);
+       float rip=sin(7.*a+.27*sin(clock))+sin(a*4.+1.)+.4*sin(16.*a);
+       float edge=length(v)*1.14+.035*rip+.011*sin(54.*v.y+clock*3.);
+       if(edge>1.)discard;
+       float glint=sin(p.y*39.+3.*sin(p.x*22.+clock)+clock*4.);
+       float seam=.45*sin(p.y*23.+p.x*12.+clock*3.)+.28*glint;
+       float lamp=smoothstep(.67,1.,sin(p.x*10.+.6*seam));
+       vec3 col=mix(vec3(.047,.16,.28),vec3(.2,.69,.87),clamp(.36+.29*p.y+.4*seam,0.,1.));
+       col+=lamp*vec3(.94,.44,.13)*(.73+.43*seam);
+       float surf=wave(p-vec2(.21,.25),.31)+wave(p+vec2(.44,.02),.78)+wave(p-vec2(.33,-.36),.13);
+       col+=vec3(.57,.96,1.)*(.98*surf+.72*smoothstep(.89,.96,edge));
+       gl_FragColor=vec4(col,alpha*(1.-smoothstep(.96,1.,edge)));
+     }`});
+    const o=add(new T.Mesh(new T.PlaneGeometry(1,1),mat));o.renderOrder=-15;return o
+ });
+ let midY=0,theta=0;
+ const grip=new T.Vector3();
  function paint(s,product=null){
    const t=s.t,home=s.state==='home',finish=home?M.smooth(s.age/.98):0;
    const idle=s.state==='idle'?1:1-M.smooth(s.time/.75);
    u.clock.value=t;u.shift.value=sin(t*.72)+s.x*.8;u.finish.value=finish;u.rain.value=s.rain;
    u.fwd.value=s.distance/28;
-   span=product?product.span:(1.233-.167*idle)*(1-finish)+.951*finish;
+   span=product?product.span:Math.max(1.326-.239*idle,2.13*w/h)*(1-finish)+.898*finish;
    H=span*h/w;
-   const y=product?product.mid:.397*(1-finish)+finish*(.275-H*.209);
-   const theta=product?.085:.153-.05*finish;
+   const y=midY=product?product.mid:.652*(1-finish)+finish*(.797-H*(.209-.018*M.clamp((h/w-1.54)*2)));
+   theta=product?.085:.128-.035*finish;
    const drift=product?0:.028*sin(t*1.42)*finish;
    camera.left=-span*.5;camera.right=span*.5;camera.top=H*.5;camera.bottom=-H*.5;
    camera.position.set(drift,y+4*sin(theta),4*cos(theta));camera.lookAt(0,y,0);
    camera.updateProjectionMatrix();
-   const umb=canopy.group,angle=product?product.angle:s.lean;
-   umb.position.set(product?0:s.x,s.y+finish*.957,-.068);
-   umb.rotation.set(product?product.pitch:.156+.039*sin(t*2.3),product?product.turn:.012*sin(t*1.6),angle);
+   const umb=canopy.group,angle=product?product.angle:s.lean*(1-finish);
+   umb.position.set(product?0:s.x,product?.807:s.y+.025*finish,product?-.068:.206);
+   umb.rotation.set(product?product.pitch:.026+.012*sin(t*2.3)-.128*finish,product?product.turn:.012*sin(t*1.6),angle);
    canopy.shape(s.open,t,s.rain,angle);
-   shade.visible=!product;shade.position.set(s.x+.13*s.wind,.012,-.45);shade.scale.set(1.64,.35,1);shade.material.uniforms.strength.value=.51;
+   shade.visible=!product;shade.position.set(s.x+.13*s.wind,.012,-.35);shade.scale.set(1.64,.35,1);shade.material.uniforms.strength.value=.51;
+   let j=0;
+   for(const p of s.pools){
+     const lead=p.t-s.time;
+     if(product||lead<-.59||lead>1.66)continue;
+     const o=ponds[j++];
+     const growth=1+.28*lead;
+     o.position.set(p.x*growth,-lead*.344-.006,-.08);
+     o.scale.set(2.36*p.size*growth,.128*growth,1);
+     o.material.uniforms.alpha.value=M.smooth((lead+.59)/.45)*M.smooth((1.66-lead)/.36)*.94;
+     o.visible=true
+   }
+   for(;j<ponds.length;j++)ponds[j].visible=false;
    for(let i=0;i<2;i++){
-     let pup=dogs[i],o=pup.group,d=s.dogs[i],sh=shadows[i];
+     const person=people[i],o=person.group,d=s.people[i],sh=shadows[i];
      o.visible=!product;sh.forEach(a=>a.visible=!product);
      if(product)continue;
-     const x=d.x*(1+.08*idle+.11*finish);
-     o.position.set(x,0,d.z);o.scale.setScalar(1.095+.14*idle+.085*finish);
-     o.rotation.y=.21*d.look;
-     pup.pose(d.walk+.24*i,d.pace,d.look,d.wet,d.shake,d.happy);
-     sh[0].position.set(x,-.013,.052);sh[0].scale.set(.49,.133,1);sh[0].material.uniforms.strength.value=.95;
-     sh[1].position.set(x,-.175,.04);sh[1].scale.set(.36,.58,1);sh[1].material.uniforms.strength.value=.29;
-     sh[2].position.set(x,-.021,.21);sh[2].scale.set(.279,.065,1);sh[2].material.uniforms.strength.value=.73
+     const x=d.x*(1-.058*finish);
+     o.position.set(x,.102*d.jump,d.z);
+     o.rotation.y=.067*d.side-.16*finish*d.sign;
+     if(i===1){
+       grip.set(0,-.582,0).applyQuaternion(umb.quaternion).add(umb.position).sub(o.position);
+       grip.applyAxisAngle(o.up,-o.rotation.y)
+     }
+     person.pose(d,t,i===1?grip:null);
+     sh[0].position.set(x,-.008,.058);sh[0].scale.set(.48,.12,1);sh[0].material.uniforms.strength.value=.94-.42*d.jump;
+     sh[1].position.set(x,-.143,.04);sh[1].scale.set(.33,.58,1);sh[1].material.uniforms.strength.value=.33;
+     sh[2].position.set(x,-.009,.11);sh[2].scale.set(.264,.07,1);sh[2].material.uniforms.strength.value=.77-.58*d.jump
    }
    if(product){lines.finish();spray.finish();trail.finish()}else weather(s,finish);renderer.render(scene,camera)
  }
- return {ready,resize,paint,effects,width:()=>span}
+ return {ready,resize,paint,effects,width:()=>span,tag:d=>50-100*((d.sign<0?.883:1.023)+.102*d.jump-midY)/H}
 }

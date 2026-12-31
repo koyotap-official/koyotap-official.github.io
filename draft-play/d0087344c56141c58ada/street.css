@@ -50,3 +50,8 @@ nav>*{flex:1;white-space:nowrap;border-radius:14px;background:#0c314bf0;border:1
  #pause{width:26px;height:26px}summary,#sound{width:33px;height:33px}#card{font-size:12px;display:inline-block;background:#07162fa6;border-radius:14px;padding:1px 7px}
  nav{width:98%;gap:2px}h1{font-size:12px}#hint{font-size:13px}
 }
+#quip{position:absolute;pointer-events:none;z-index:2;border-radius:2em;background:#fff6ed;color:#622431;box-shadow:0 3px 7px #07172c55;padding:.3em .74em;font-size:clamp(13px,4.1cqw,22px);animation:quip .13s ease-out;transform:translate(-50%,-100%) rotate(-4deg);white-space:nowrap}
+#quip.right{background:#ecfaff;color:#164765;transform:translate(-50%,-100%) rotate(4deg)}
+#quip:after{content:'';position:absolute;left:45%;bottom:-.28em;width:.78em;height:.6em;background:inherit;clip-path:polygon(0 0,100% 0,48% 100%)}
+@keyframes quip{from{scale:.85;opacity:.4}}
+@media(prefers-reduced-motion:reduce){#quip{animation:none}}

@@ -1,30 +1,46 @@
 'use strict';
-// Side-on rain trajectories. World units in metres. Gameplay uses fixed 1/120 s steps.
+// World coordinates use a one-metre reference canopy. Stylised proportions, not a coverage claim.
 const Walk=(()=>{
  const step=1/120,seconds=16,total=28,clamp=(a,b=0,c=1)=>Math.max(b,Math.min(a,c)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
- const seq=[[0,0,0,.172],[1,0,.08,.18],[2.4,.16,-.26,.225],[3.4,.14,-.32,.27],[4.7,-.17,.25,.228],[5.4,-.16,.35,.268],[6.7,-.03,-.08,.195],[7.65,.12,-.45,.265],[8.8,.05,.37,.28],[10,-.195,.44,.203],[10.85,-.075,-.08,.32],[11.9,.17,-.38,.257],[12.95,.135,.48,.245],[14.25,-.12,.41,.301],[15.35,.08,-.25,.214],[16,0,0,.166]];
- function path(t,course){
-   const r=course%2?-1:1;
-   t+=course%3===2?.26*Math.sin(t*Math.PI/4):course%3===1?.36*Math.sin(t*Math.PI/2):0;
-   const i=Math.max(1,seq.findIndex(a=>a[0]>=Math.min(16,t)));
-   const a=seq[i-1],b=seq[i],w=smooth((t-a[0])/(b[0]-a[0])),mix=k=>a[k]+(b[k]-a[k])*w;
-   const c=r*mix(1),space=mix(3),wind=mix(2)*r;
-   return [c,space,wind]
+ const {abs,min,max,PI,sin,cos}=Math;
+ // Arrival time, wet cobble centre, radius, lateral detour, half-distance, gust, jumper.
+ const pools=[
+   [2.65,-.17,.169,.144,.239,-.36,-1],
+   [5.02,.27,.174,-.164,.218,.52,1],
+   [7.64,-.012,.196,.056,.315,-.56,0],
+   [9.54,.221,.159,-.127,.269,.44,1],
+   [11.72,-.177,.163,.164,.243,-.61,-1],
+   [13.97,.046,.202,-.046,.316,.59,0]
+ ];
+ function coursePools(course){
+   const r=course%2?-1:1,k=course%3;
+   return pools.map(([t,x,size,turn,gap,wind,jump],i)=>({
+     t:t+.24*sin(i*2.34)*k*.65,x:r*x,size,turn:turn*r,gap,wind:r*wind,jump:jump*r
+   }))
+ }
+ function path(t,course=0,p=coursePools(course)){
+   let center=.025*sin(3*t)*sin(PI*t/16),span=.177,wind=.112*sin(t*2.7)*sin(PI*t/16);
+   for(const a of p){
+     const d=t-a.t,curve=smooth((d+1.31)/1.03)*(1-smooth((d-.16)/.97));
+     center+=a.turn*curve;span+=(a.gap-.177)*curve;
+     wind+=a.wind*smooth((d+1.52)/.93)*(1-smooth((d-.32)/1.01))
+   }
+   return [center,span,wind]
  }
  function create(course=0){
-   return {state:'idle',t:0,age:0,course,time:0,n:0,x:0,v:0,y:.807,lean:0,open:0,wind:.04,aim:0,rain:.64,
-    dogs:[-1,1].map(sign=>({sign,x:.172*sign,z:.087,look:0,walk:0,pace:0,wet:0,shake:0,exposure:0,miss:0,shakeT:0,happy:0})),
+   return {state:'idle',t:0,age:0,course,pools:coursePools(course),time:0,n:0,x:0,v:0,y:1.31,lean:0,open:1,wind:.04,aim:0,rain:.64,
+    people:[-1,1].map(sign=>({sign,x:.177*sign,z:0,look:0,walk:0,pace:0,wet:0,hit:0,exposure:0,miss:0,hitT:0,happy:0,jump:0,side:0})),
     safe:0,best:0,streak:0,distance:0,events:[],nextStep:0,wetAt:-2}
  }
- function event(s,k,x=0){s.events.push({k,x,t:s.t});if(s.events.length>20)s.events.shift()}
+ function event(s,k,x=0,y=0){s.events.push({k,x,y,t:s.t});if(s.events.length>20)s.events.shift()}
  function start(s){
    if(s.state!=='idle')return false;
    s.state='walk';s.age=0;s.startOpen=s.open;event(s,'open');return true
  }
- function move(s,x){if(s.state==='walk')s.aim=clamp(x,-.56,.56)}
- // Project the two scalloped tips to the plane of a puppy's head along the falling rain.
- function shelter(s,h=.331){
-   const a=s.lean,c=Math.cos(a),r=Math.sin(a);
+ function move(s,x){if(s.state==='walk')s.aim=clamp(x,-.408,.408)}
+ // Intersect the two rain rays at the rim with the height of each person's temples.
+ function shelter(s,h=.85){
+   const a=s.lean,c=cos(a),r=sin(a);
    const half=.5*s.open,drop=.19+.339*(1-s.open);
    const center=s.x+r*drop+s.wind*(s.y-c*drop-h);
    const radius=half*(c+r*s.wind);
@@ -34,37 +50,52 @@ const Walk=(()=>{
    const dt=step;s.t+=dt;s.age+=dt;
    const run=s.state==='walk',end=s.state==='home';
    if(run){s.time=++s.n*step;s.distance=s.time*total/seconds;s.open=s.startOpen+(1-s.startOpen)*smooth(.11+s.age/.32)}
-   if(!run){s.open=end?1:smooth(.27+s.age/.65);s.aim=end?0:.024*Math.sin(s.t*1.6)}
-   const time=s.time,[center,span,gust]=path(time,s.course);
-   s.wind=run?gust+.022*Math.sin(time*6):end?s.wind*.964:.098*Math.sin(s.t*1.4+.4);
-   s.rain=end?clamp(1-s.age/.8):run?.68+.32*clamp(Math.abs(gust)*2.6):.61;
-   s.v=clamp(s.v+dt*(268*(s.aim-s.x)-27*s.v),-2.1,2.1);s.x+=s.v*dt;
-   s.lean+=(clamp(-s.v*.112+s.wind*.44,-.26,.26)-s.lean)*dt*13;
-   s.y=.807+.008*Math.sin(4*s.t)+.014*Math.cos(time*14)*clamp(time)*(!end)+.038*Math.abs(s.lean);
-   const [left,right]=shelter(s);
+   if(!run){s.open=end?1:.972+.028*smooth(s.age/.47);s.aim=end?0:.024*sin(s.t*1.6)}
+   const time=s.time,[center,span,gust]=path(time,s.course,s.pools);
+   const moving=run?clamp(time*2)*clamp((16-time)*2):0;
+   s.wind=run?gust:end?s.wind*.964:.098*sin(s.t*1.4+.4);
+   s.rain=end?clamp(1-s.age/.8):run?.68+.32*clamp(abs(gust)*2.6):.61;
+   const mid=center+.013+.045*clamp((span-.2)*10);
+   const target=clamp(s.aim,mid-.281,mid+.254);
+   s.v=clamp(s.v+dt*(327*(target-s.x)-30*s.v),-2.3,2.3);s.x+=s.v*dt;
+   // The open umbrella rolls around the hand, leaving the handle within arm's reach.
+   s.lean=Math.asin(clamp((mid-s.x)*(s.x>mid?1.73:1.55),-.47,.44));
    let both=true;
-   for(const d of s.dogs){
-     const side=d.sign,old=d.x;
-     const retreat=end?smooth(s.age/.9):0;
-     d.x=(center+span*side)*(1-retreat)+side*.162*retreat;
-     d.z=.085+.047*Math.sin(time*3+side*1.7)*(run?clamp(time)*clamp((16-time)*2):0);
-     const stride=run?1-.65*clamp((span-.24)*13)*clamp(.5+2*side*center):0;
+   const obstacle=s.pools.find(a=>abs(a.t-time)<.77);
+   for(const d of s.people){
+     const side=d.sign,old=d.x,oldJump=d.jump;
+     const lag=side*.09*moving;
+     const [c,g]=path(time+lag,s.course,s.pools);
+     d.x=(c+g*side)+.009*sin(time*5+side)*moving;
+     d.side=clamp((d.x-old)*120*2,-1,1);
+     d.z=.035*sin(time*2.41+side*1.7)*moving;
+     const stride=run?(1-side*.088+.19*sin(time*3.05+side*2)+.15*abs(d.side)):0;
      d.pace+=(stride-d.pace)*dt*16;
-     d.walk+=dt*(.43+.57*d.pace);
-     d.look+=(clamp((d.x-old)/dt*1.87+Math.sin(s.t*2+side*2)*.225-(end?side*.32:0),-1,1)-d.look)*dt*8;
-     d.exposure=run&&s.age>.37?clamp((Math.max(left-d.x,d.x-right)+.129)/.22):0;
-     if(d.exposure>.055){
+     d.walk+=dt*d.pace;
+     const rel=obstacle?time-obstacle.t+lag*.62:2;
+     d.jump=run&&obstacle?.jump===side?max(0,1-(rel/.27)**2):0;
+     if(oldJump>0&&!d.jump)event(s,'land',d.x);
+     d.look+=(clamp(d.side*.79+sin(s.t*2+side*2)*.18-(end?side*.59:side*.26*(1-moving))+(obstacle&&abs(rel)<.32?-side*.44:0),-1,1)-d.look)*dt*8;
+   }
+   s.y=1.315+.008*sin(4*s.t)+.009*cos(time*12)*moving+.029*abs(s.lean)+s.people[1].jump*.095;
+   for(const d of s.people){
+     const h=(d.sign<0?.777:.917)+d.jump*.102;
+     const [left,right]=shelter(s,h);
+     const edge=max(left-d.x,d.x-right)+.122;
+     d.exposure=run&&s.age>.37?clamp(edge/.182):0;
+     if(d.exposure>.04){
        both=false;d.miss+=dt;
-       if(s.t-s.wetAt>.24){event(s,'hit',d.x);s.wetAt=s.t}
+       if(s.t-s.wetAt>.23){event(s,'hit',d.x,h);s.wetAt=s.t}
      }
-     d.wet=clamp(d.wet+dt*(d.exposure*2.1-.032));
-     d.shakeT-=dt;if(d.wet>.37&&d.shakeT<=0&&!end){d.shakeT=1.66;event(s,'shake',d.x)}
-     d.shake=Math.sin(Math.PI*clamp((1.66-d.shakeT)/.55));
-     d.happy=end?clamp(s.age*1.35)*(1-.44*d.wet):.43*clamp(1-d.wet*1.5)
+     d.wet=clamp(d.wet+dt*(d.exposure*1.7-.035));
+     d.hitT-=dt;
+     if(d.exposure>.1&&d.hitT<=0){d.hitT=1.03;event(s,'shake',d.x,h)}
+     d.hit=sin(PI*clamp((1.03-d.hitT)/.59));
+     d.happy=end?clamp(s.age*1.42)*(1-.17*d.wet):(.74+.12*sin(s.t*2.3+d.sign))*clamp(1-d.wet*1.45)
    }
    if(run){
-     if(time>s.nextStep){s.nextStep=time+.232;event(s,'step',s.dogs[Math.floor(time*4.24)%2].x)}
-     if(both){s.safe++;s.streak++;s.best=Math.max(s.streak,s.best)}else s.streak=0;
+     if(time>s.nextStep){s.nextStep=time+.262;let d=s.people[Math.floor(time*3.8)%2];if(!d.jump)event(s,'step',d.x)}
+     if(both){s.safe++;s.streak++;s.best=max(s.streak,s.best)}else s.streak=0;
      if(s.n===seconds*120){s.state='home';s.age=0;event(s,'charm')}
    }
  }
