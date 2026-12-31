@@ -2,31 +2,44 @@
 (function(root){
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), HW=53,HH=21.2;
 const text=[
- {title:'倒すな！ドミノそうじ',prep:'なでて毛束を起こそう',go:'そうじへ',hint:'倒さずに全部取ろう',cta:'ウェーブ 36枚入を公式で見る',ranks:['おそうじ見習い','床みがき名人','すみっこ達人','伝説のおそうじ職人'],unit:'秒'},
- {title:'Domino Sweep',prep:'Swipe to fluff the fibers',go:'Sweep',hint:'Clean without tipping a tile',cta:'Wave · 36 sheets (JP)',ranks:['First sweep','Neat & tidy','Corner expert','Sweeping legend'],unit:'s'},
- {title:'도미노 청소!',prep:'쓸어서 섬유를 세워요',go:'청소하기',hint:'쓰러뜨리지 말고 청소해요',cta:'웨이브 36매 보기 (일본어)',ranks:['청소 연습생','청소 고수','구석구석 달인','전설의 청소왕'],unit:'초'}
+ {title:'おそうじしたら、何が出る？',prep:'なでて毛束を起こそう',go:'そうじへ',hint:'指でなぞって、奥へ進もう',cta:'ウェーブ 36枚入を公式で見る'},
+ {title:'Sweep & Discover',prep:'Swipe to fluff the fibers',go:'Sweep',hint:'Swipe to sweep ahead',cta:'Wave · 36 sheets (JP)'},
+ {title:'청소하면 뭐가 나올까?',prep:'쓸어서 섬유를 세워요',go:'청소하기',hint:'쓸어서 앞으로 가세요',cta:'웨이브 36매 보기 (일본어)'}
 ];
-const Q=Math.PI/2,dt=1/120,critical=Math.atan(5/21),sleep=()=>{};
-const boards=[
- {start:[195,594],rows:[[135,440,-Q,9,0],[255,440,-Q,9,1]],
-  piles:[[186,495,0],[195,395,2],[188,302,1],[195,208,2],[205,144,2]]},
- {start:[110,596],rows:[[53,475,-Q,6,1],[167,475,-Q,6,3],[184,176,0,7,0],[184,290,0,7,2]],
-  piles:[[118,526,1],[101,385,0],[109,235,2],[209,232,1],[282,242,2],[336,226,0]]},
- {start:[195,599],rows:[[47,493,-Q,6,2],[153,493,-Q,6,0],[237,493,-Q,6,1],[343,493,-Q,6,4],[129,123,0,6,3],[129,229,0,6,2]],
-  piles:[[101,565,2],[291,565,0],[195,554,1],[93,295,0],[298,289,1],[248,176,2],[162,176,2]]}
-];
-function band(h){return Math.min(111,h*.172)}
-function pad(h){return Math.max(0,85-(h-band(h))*.118)}
-function block(x,y,dir,color,row,i){return {x,y,dir,color,row,i,tilt:0,omega:0,near:0,hit:false,struck:false,announce:false}}
-function room(s,n){
- const spec=boards[n], [x,y]=spec.start;
- const rows=spec.rows.map(([x,y,d,count,col],r)=>Array.from({length:count},(_,i)=>block(x+26*i*Math.cos(d),y+26*i*Math.sin(d),d,col,r,i)));
- const dust=spec.piles.map(([x,y,k],i)=>({x,y,seed:10*n+i+1,hair:k===1,crumb:k===2,at:-1}));
- Object.assign(s,{n,x,y,tx:x,ty:y,rows,blocks:rows.flat(),dust,a:0,goal:0,lean:0,down:false,mode:'play',ticks:0,moved:false,inside:false,touched:false,impact:null,broken:0,last:-150,combo:0,bump:-100,done:false});
-}
+const sleep=()=>{}, END=4410,base=551;
+const band=h=>Math.min(93,h*.144),pad=h=>0;
+const money=[10,250,100,500,2000,5000,10000,30000,50000,100000,200000,25000,500000,1000000,3000000,10000];
+const size=[45,69,35,62,52,132,104,120,72,139,85,55,147,194,254,43];
+const names=[
+ ['ホコリ','片方のくつ下','コイン','金のカギ','ルビー','ブタの貯金箱','金庫','宝箱','王冠','ロケット','人工衛星','隕石','月','土星','地球','星','パンくず','髪の毛'],
+ ['Lint','One lost sock','Coin','Golden key','Ruby','Piggy bank','Safe','Treasure','Crown','Rocket','Satellite','Meteor','Moon','Saturn','Earth','Star','Crumbs','Hair'],
+ ['먼지','한쪽 양말','동전','황금 열쇠','루비','돼지 저금통','금고','보물 상자','왕관','로켓','인공위성','운석','달','토성','지구','별','빵 부스러기','머리카락']];
+const main=[1,3,5,6,7,8,9,10,12,13,14];
 function init(){
- const s={prep:false,prepTick:0,loft:Array(12).fill(0),finger:null,lastX:null,brushed:-100,noise:-100,puff:false,t:0,started:false,marks:[],bank:0,perfect:0,retries:0,tries:0,turns:0,swipe:-50,pop:-20,cleared:0};
- room(s,0);return s
+ const s={prep:false,prepTick:0,loft:Array(12).fill(0),finger:null,lastX:null,brushed:-100,noise:-100,puff:false,t:0,started:false,marks:[],swipe:-50,pop:-20,down:false,mode:'play',done:false,x:195,y:base,a:0,lean:0,tx:195,ty:base,speed:0,pos:0,pace:0,glide:0,score:0,display:0,book:[],all:[],points:[],path:[],freeze:0,hits:0,stars:0,socks:0,last:-999,show:null,final:0,stuck:null,key:false,unlocked:false};
+ function add(k,x,z,w=size[k],bonus=0){
+  let d={k,x,z,w,seed:s.all.length+1,crumb:k===16,hair:k===17,at:-1,bonus,major:main.includes(k)};
+  s.all.push(d);return d
+ }
+ for(let [k,x,z,w] of [
+  [0,190,60,55],[16,207,114,40],[17,167,172,59],[0,253,209,64],[16,186,259,47],
+  [0,81,153,37],[16,53,212,38],[0,292,92,33],[17,326,295,54],[0,104,305,60],[0,235,355,34],
+  [1,96,436],[2,211,494],[2,251,544],[2,270,593],[0,61,554,57],[16,156,614,44],
+  [3,288,709],[2,217,750],[2,161,790],[2,126,835],[2,145,886],[17,69,748,53],[0,311,838,51],
+  [5,205,1020],[16,77,1122,48],[0,327,1217,42],
+  [4,80,1400],[4,298,1453],[6,223,1586],[2,165,1698],[2,115,1750],[7,85,1884],
+  [4,212,1976],[4,284,2045],[8,306,2154],[0,85,2173,78],[15,243,2250],[15,183,2320],
+  [9,157,2458],[15,221,2573],[15,287,2637],[15,257,2696],[11,68,2670],[10,290,2810],
+  [15,215,2889],[15,158,2954],[15,98,3005],[11,319,3050],[12,125,3180],
+  [15,186,3309],[15,253,3375],[11,60,3430],[13,245,3555],[15,170,3698],[15,114,3763],
+  [11,303,3786],[15,104,3830],[15,144,3884],[15,209,3935],[14,195,4110],
+  [1,195,END,104]
+ ])add(k,x,z,w);
+ // Coins, gems and the second sock are released by an actual earlier find.
+ for(let i=0;i<7;i++)add(2,195+96*Math.sin(i*.88),1117+40*i,37,5);
+ for(let i=0;i<3;i++)add(4,208+66*i,1800+i*36,45,6);
+ s.all.find(d=>d.z===END).bonus=14;
+ s.all.sort((a,b)=>a.z-b.z);return s
 }
 function stroke(s,x){
  const old=s.lastX??x;
@@ -48,148 +61,124 @@ function move(s,x,y,ratio=694/390){
    return
  }
 
+
  if(s.mode!=='play')return;
  const h=390*ratio;
- s.tx=clamp(x*390,23,367);s.ty=clamp((y*h-pad(h))*694/(h-pad(h)-band(h)),87,658)
+ const v=clamp(y*h/(h-band(h)),.04,1);
+ s.tx=clamp(x*390,54,336);s.ty=clamp(v*694-51,357,577);
+ s.pace=clamp(379-v*281,93,345);s.aim=clamp(s.pos+s.y-v*694,0,END)
 }
-function start(s){if(s.mode!=='play')return;s.down=true;if(s.prep){if(s.finger!==null)stroke(s,s.finger);return}s.started=true;s.moved=true}
-function up(s){s.down=false;s.lastX=null;s.finger=null}
-function openSheet(s){if(!s.started&&!s.moved&&s.mode==='play'){up(s);s.prep=true}}
-function prepare(s,se=sleep){if(!s.prep)return;up(s);s.prep=false;se('wipe',.9)}
-function turn(s,se=sleep){
- if(s.mode!=='play'||s.prep||s.a!==s.goal)return;
- s.goal=s.goal===0?Q:0;s.turns++;se('tilt',s.goal?1:1.13)
-}
-function retry(s,se=sleep){
- if(s.mode!=='fail')return;
- s.retries++;s.tries++;if(!s.n)s.started=false;s.marks.length=s.bank;room(s,s.n);se('tilt',.88)
-}
-function result(s){if(s.mode==='fail'){s.mode='done';s.done=true}}
-function key(s,k,dt){
- const n=(a,b)=>+k.has('Arrow'+a)-k.has('Arrow'+b);
- if(s.prep){stroke(s,clamp((s.lastX??.5)+dt*n('Right','Left')*1.4,0,1));return}
+function start(s){
  if(s.mode!=='play')return;
- s.tx=clamp(s.tx+dt*270*n('Right','Left'),23,367);s.ty=clamp(s.ty+dt*310*n('Down','Up'),80,658)
+ s.down=true;if(s.prep){if(s.finger!==null)stroke(s,s.finger);return}
+ s.started=true;s.press=s.t;s.glide=0
 }
-// Separating axes of the rotated shoe and each upright tile's footprint.
-function gap(x,y,co,si,b){
- const dx=b.x-x,dy=b.y-y,w=b.dir===0?5:17,h=b.dir===0?17:5;
- return Math.max(Math.abs(dx)-w-HW*co-HH*si,Math.abs(dy)-h-HW*si-HH*co,
-   Math.abs(dx*co+dy*si)-HW-w*co-h*si,Math.abs(dy*co-dx*si)-HH-w*si-h*co)
+function up(s){
+ if(s.down&&!s.prep&&s.mode==='play'&&s.t-s.press<25)s.glide=Math.max(s.pos,s.aim||0);
+ s.down=false;s.lastX=null;s.finger=null
 }
-// Tiles rock about their bottom edge. Gravity acts through the centre of mass.
-// Coupling only occurs when one tile's upper corner contacts the next face.
-function rocks(s,se){
- for(const b of s.blocks){
-   if(!b.omega&&!b.tilt)continue;
-   const side=Math.sign(b.tilt||b.omega),a=Math.abs(b.tilt);
-   let rate=b.omega*side;
-   rate+=(3200*(21*Math.sin(a)-5*Math.cos(a))/((42*42+100)/3)-rate*1.32)*dt;
-   const next=a+rate*dt;
-   if(next<0){b.omega=0;b.tilt=0;b.hit=false;continue}
-   b.omega=next>=Q?0:rate*side;b.tilt=side*Math.min(Q,next);
- }
- for(let j=0;j<5;j++)for(const row of s.rows)for(const b of row){
-   if(Math.abs(b.tilt)<.34)continue;
-   const side=Math.sign(b.tilt),n=row[b.i+side];if(!n)continue;
-   const a=b.tilt*side,z=n.tilt*side;
-   if(z<0||a<z-.26)continue;
-   const d=42*Math.sin(a-z)-26*Math.cos(z)+10;
-   if(d<=0)continue;
-   const l=42*Math.cos(a-z),m=Math.max(1,l-26*Math.sin(z)),den=l*l+m*m;
-   const push=side*(l*b.omega-m*n.omega);
-   b.tilt-=side*l*d/den;n.tilt=side*Math.min(Q,z+m*d/den);
-   if(push>0){
-     const impulse=side*1.18*push/den;
-     b.omega-=l*impulse;n.omega+=m*impulse;
-     if(!n.struck&&Math.abs(n.omega)>.8){n.struck=true;se('domino',.9+(n.i%5)*.052)}
-   }
- }
- let fallen=0;
- for(const b of s.blocks){
-   if(Math.abs(b.tilt)>critical)fallen++;
-   if(Math.abs(b.tilt)>.8&&!b.announce){s.broken++;b.announce=true}
- }
- if(fallen&&s.mode==='play'){
-   s.mode='fall';s.ticks=0;up(s);s.tx=s.x;s.ty=s.y
- }
+function openSheet(s){if(!s.started&&s.mode==='play'){up(s);s.prep=true}}
+function prepare(s,se=sleep){if(!s.prep)return;up(s);s.prep=false;se('wipe',.9)}
+function key(s,k,dt){
+ let dir=+k.has('ArrowRight')-k.has('ArrowLeft');
+ if(s.prep){stroke(s,clamp((s.lastX??.5)+dt*dir*1.8,0,1));return}
+ s.tx=clamp(s.tx+dt*380*dir,54,336);s.pace=k.has('ArrowUp')?340:k.has('ArrowDown')?70:184;
 }
-function advance(s,se){
- const dist=Math.hypot(s.tx-s.x,s.ty-s.y),f=Math.min(.28,4.7/Math.max(.01,dist));
- let dx=(s.tx-s.x)*f,dy=(s.ty-s.y)*f,da=clamp(s.goal-s.a,-.054,.054);
- const a=s.a+da,si=Math.sin(a),co=Math.cos(a),ex=HW*co+HH*si,ey=HW*si+HH*co;
- const x=clamp(s.x+dx,ex+1,389-ex),y=clamp(s.y+dy,60+ey,692-ey);
- let collide=false;
- for(const b of s.blocks){
-   const g=gap(x,y,co,si,b);b.near=clamp(1-g/22,0,1);if(g>.05)continue;
-   const closing=Math.max(0,gap(s.x,s.y,Math.cos(s.a),Math.sin(s.a),b)-g);
-   if(closing<.001)continue;
-   collide=true;
-   let along=b.dir===0?dx:-dy;
-   const side=Math.sign(Math.abs(along)>.1?along:b.dir===0?b.x-s.x:s.y-b.y)||1;
-   if(b.tilt===0&&!b.omega){
-    b.omega=side*(1+closing*1.52);b.struck=true;
-    s.impact={x:b.x,y:b.y,turn:!!da,sideways:s.a>.78,at:s.t};
-    se('domino',.85);s.bump=s.t;
-   }else b.omega+=side*Math.min(.43,closing*.13);
-   b.hit=true
+function active(s,d){return !d.bonus||(d.bonus===6?s.unlocked:s.book.includes(d.bonus))}
+function label(s,d,L){
+ const special=d.z===END?s.socks===2?['地球の裏にもう片方！','Found its match!','지구 반대편에 한 짝이!']:['宇宙にくつ下！？','A sock in space?!','우주에 양말이?!']:
+ d.k===1?['片方、どこいった？','Where’s the other sock?','한 짝은 어디 갔지?']:
+ d.k===3?['何のカギ？','What does it open?','무슨 열쇠지?']:
+ d.k===5?['貯金箱から大金が！','Piggy bank jackpot!','저금통에서 금화가!']:
+ d.k===6?s.unlocked?['あのカギで金庫が開いた！','The key opened the safe!','열쇠로 금고를 열었어!']:['金庫だ！ カギはどこ？','A safe! Missed the key?','금고다! 열쇠는 어디에?']:
+ d.k===9?['ロケット、発射！','Blast off!','로켓 발사!']:
+ d.k===14?['地球の裏に…？','Behind the Earth…','지구 반대편에…?']:null;
+ return special?special[L]:names[L][d.k]
+}
+function collect(s,d,se,u,v,lift){
+ const k=d.k;
+ d.at=s.t;d.side=u;d.edge=v;d.from=s.y-v;
+ d.pts=d.crumb?30:d.hair?20:d.z===END?(s.socks?5000000:250):k===6&&s.key?100000:money[k];
+ if(k===3)s.key=true;
+ if(k===6&&s.key)s.unlocked=true;
+ if(k===1)s.socks++;
+ s.score+=d.pts;s.hits++;s.last=s.t;
+ if(!k||k>=16){
+  const row=d.crumb?clamp(Math.round(v/11),-1,1):clamp(Math.round(v/11-.5)+.5,-1.5,1.5);
+  s.marks.push({x:clamp(u/114,-.454,.454),y:row*.225,hair:d.hair,crumb:d.crumb,seed:d.seed,at:s.t});
+  se('pickup',d.crumb?1.25:d.hair?1.07:.92);
+ }else{
+  if(!s.book.includes(k)&&d.z!==END)s.book.push(k);
+  if(d.major){
+    s.show=d;
+    const delay=k===14?95:k===5||k===9?53:k===6||k===12||k===13?35:15;
+    s.freeze=delay;
+    se(k===5||k===6||k===7?'vault':k===9||k===14?'rush':'clear',k===13?.88:1);
+    if(d.z===END){s.mode='ending';s.final=s.t;up(s)}
+  }else se(k===11?'tilt':'coin',.98+(d.seed%5)*.08)
  }
- if(collide){
-   s.touched=true;
-   if(da)s.goal=s.goal===Q?0:Q;
-   if(!s.down){s.tx=s.x;s.ty=s.y}
-   return
+ // Make near-simultaneous gains readable without merging individual pickups.
+ if(!d.major){
+  d.lane=0;
+  const prev=s.points.filter(q=>!q.major&&s.t-q.at<61&&Math.abs(d.x-q.x)<98);
+  for(let lane of [0,1,2,3]){
+   if(!prev.some(q=>q.lane===lane)){d.lane=lane;break}
+  }
  }
- s.lean+=(clamp((195-x)*.0011-dx*.016,-.28,.28)-s.lean)*.17;
- const speed=Math.hypot(s.x-x,s.y-y);
- s.x=x;s.y=y;s.a=a;
- if(speed>.25&&s.t-s.swipe>=28){se('wipe',.97+speed*.017);s.swipe=s.t}
- for(const d of s.dust){
-   if(d.at>=0)continue;
-   const u=(d.x-x)*co+(d.y-y)*si,v=(d.y-y)*co-(d.x-x)*si;
-   const lift=s.loft[clamp(Math.floor((u/106+.5)*12),0,11)];
-   let my;
-   if(d.crumb){
-    // A grain enters an opening only when it actually crosses one of the three recessed seams.
-    const seam=clamp(Math.round(v/10),-1,1);
-    if(Math.abs(u)>48||Math.abs(v-seam*10)>4.2+lift*.9)continue;
-    my=seam*.23
-   }else{
-    // Model the accessible span of the four fiber rows. These values are in game pixels.
-    const row=clamp(Math.round(v/10-.5)+.5,-1.5,1.5);
-    if(Math.abs(u)>37+17*lift||Math.abs(v-row*10)>5.1+lift*3.6)continue;
-    my=row*.225
-   }
-   d.at=s.t;d.side=u;d.edge=v;
-   s.marks.push({x:clamp(u/106,-.454,.454),y:my,hair:d.hair,crumb:d.crumb,seed:d.seed,at:s.t});
-   s.combo=s.t-s.last<72?s.combo+1:1;s.last=s.t;
-   if(s.t-s.pop>6){se('pickup',d.crumb?1.39:.91+Math.min(8,s.combo)*.047);s.pop=s.t}
- }
-
+ s.points.push(d);s.points=s.points.filter(q=>s.t-q.at<145);
 }
 function step(s,se=sleep){
  if(s.done)return;
- if(s.prep){s.prepTick++;if(s.puff&&s.prepTick-s.noise>=24){se('wipe',1.2);s.noise=s.prepTick;s.puff=false}return}
- s.t++;s.ticks++;
- if(s.mode==='play')advance(s,se);
- if(s.mode==='play'||s.mode==='fall'||s.mode==='fail')rocks(s,se);
- if(s.mode==='fall'&&s.ticks>129)s.mode='fail';
- if(s.mode==='play'&&s.moved&&s.dust.every(d=>d.at>=0)&&!s.blocks.some(b=>Math.abs(b.omega)>.1)){
-   s.mode='win';s.ticks=0;up(s);s.cleared=s.n+1;if(!s.tries)s.perfect++;
-   s.bank=s.marks.length;se('clear',1+s.n*.08)
+ if(s.prep){s.prepTick++;if(s.puff&&s.prepTick-s.noise>=24){se('wipe',1.16);s.noise=s.prepTick;s.puff=false}return}
+ s.t++;
+ if(!s.started)return;
+ s.display=Math.min(s.score,Math.ceil(s.display+(s.score-s.display)*.104));
+ if(s.mode==='ending'){
+  if(s.t-s.final===40)se('clear',1.23);
+  if(s.t-s.final>=181){s.done=true;s.mode='done';s.display=s.score}
+  return
  }
- if(s.mode==='win'&&s.ticks>=127){
-   s.tries=0;
-   if(s.n===2){s.done=true;s.mode='done'}else room(s,s.n+1)
+ let prev=s.pos;
+ const dx=clamp((s.tx-s.x)*.22,-6.65,6.65);
+ s.x+=dx;s.a+=(-dx*.017-s.a)*.15;s.lean+=((195-s.x)*.00145-dx*.014-s.lean)*.17;
+ const tap=!s.down&&s.glide>s.pos+.1;
+ let target=s.down?s.pace:tap?390:0;
+ if(s.freeze){s.freeze--;target*=.065}
+ s.speed+=(target-s.speed)*(target<s.speed?.36:.15);
+ if(s.speed<.2&&target===0)s.speed=0;
+ s.pos+=Math.min(tap?s.glide-s.pos:20,s.speed/120);
+ if(tap&&s.pos>=s.glide-.15)s.speed=0;
+ // Let the player move sideways to claim the main reveals, even if riding along an edge.
+ s.stuck=null;
+ for(const d of s.all){
+  if(d.at>=0||(![5,9,14].includes(d.k)&&d.z!==END))continue;
+  if(s.pos>=d.z){s.pos=d.z;s.stuck=d;s.speed=0}break
+ }
+ s.y=clamp(s.y+clamp((s.ty-s.y)*.067,-1.2,Math.max(.12,(s.pos-prev)*.82)),357,577);
+ if(Math.abs(dx)+s.pos-prev>.55&&s.t-s.swipe>31){se('wipe',.92+Math.min(.18,Math.abs(dx)*.02));s.swipe=s.t}
+ let last=s.path.at(-1);if(!last||Math.hypot(last.x-s.x,last.z-s.pos)>4)s.path.push({x:s.x,z:s.pos});
+ if(s.path.length>2500)s.path.splice(0,600);
+ for(const d of s.all){
+  if(d.at>=0||d.z<s.pos-115||!active(s,d))continue;
+  if(d.z>s.pos+108)break;
+  const u=d.x-s.x,v=d.z-s.pos,lift=s.loft[clamp(Math.floor((u/114+.5)*12),0,11)];
+  if(!d.k||d.k>=16){
+   if(d.crumb){
+    const opening=clamp(Math.round(v/11),-1,1);
+    if(Math.abs(u)>52||Math.abs(v-opening*11)>4.65)continue
+   }else if(Math.abs(u)>48+lift*11||Math.abs(v)>24+8*lift)continue
+  }else if(Math.hypot(Math.max(0,Math.abs(u)-57),Math.max(0,Math.abs(v)-21))>d.w*.411)continue;
+  collect(s,d,se,u,v,lift)
  }
 }
+const format=n=>n.toLocaleString('en-US');
 function stats(s,L=0){
- const n=s.marks.length,p=s.marks.filter(m=>m.crumb).length,h=s.marks.filter(m=>m.hair).length;
- const rank=[['すき間見習い','すき間名人','ドミノの達人','伝説の無傷クリア'],['Sweeper','Gap finder','Domino master','Perfect sweep'],['청소 초보','틈새 전문가','도미노 달인','무실수 달인']][L][s.perfect===3?3:s.cleared===3?2:s.cleared?1:0];
- return {n,p,h,rank,score:100*n+300*s.perfect,taken:s.dust.filter(d=>d.at>=0).length}
+ const a=main.filter(k=>s.book.includes(k)).length;
+ const rank=(s.socks===2?['地球の裏で、そろった！','Reunited across space!','지구 반대편에서 만났다!']:['くつ下、片方行方不明','Still missing one sock','양말 한 짝은 어디에?'])[L];
+ return {rank,n:s.hits,score:s.score,a,total:main.length}
 }
-function summary(s,L=0){let {rank,score,n}=stats(s,L);return rank+'　'+s.cleared+'/3　'+n+'/18　'+score+['点',' pts','점'][L]}
-function status(s,L){let z=stats(s,L);return s.done?summary(s,L):s.prep?text[L].prep:(s.n+1)+'/3　'+z.taken+'/'+s.dust.length+'　'+(s.mode==='fall'||s.mode==='fail'?['倒れた','Fell','넘어짐'][L]+s.broken:text[L].hint)}
-const api={init,start,move,up,prepare,openSheet,turn,retry,result,step,key,stats,summary,status,band,pad,text,gap,sounds:{wipe:.72,pickup:.66,tilt:.7,domino:.65,clear:.65},cue:'pickup'};
+function summary(s,L=0){let z=stats(s,L);return z.rank+'　'+format(z.score)+['点',' pts','점'][L]+'　'+z.a+'/'+z.total}
+function status(s,L){return s.done?summary(s,L):s.prep?text[L].prep:!s.started?text[L].hint:format(s.score)+['点',' pts','점'][L]+'　'+(s.stuck?names[L][s.stuck.k]:s.show?label(s,s.show,L):'')}
+const api={init,start,move,up,prepare,openSheet,step,key,stats,summary,status,band,pad,text,names,label,active,format,main,END,sounds:{wipe:.46,pickup:.75,tilt:.63,coin:.53,clear:.73,vault:.81,rush:.64},cue:'pickup'};
 if(typeof module!=='undefined')module.exports=api;else root.Sim=api;
 })(globalThis);
