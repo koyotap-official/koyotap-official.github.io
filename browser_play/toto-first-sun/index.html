@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#11152c">
+<title>初日の出、切ってみた。 | TOTO</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="paper.png" as="image"><link rel="preload" href="fuji.png" as="image">
+<link rel="stylesheet" href="screen.css">
+<link rel="canonical" href="https://koyotap.com/browser_play/toto-first-sun/">
+<meta name="description" content="折った和紙を丸く切ると、富士山から自分だけの初日の出が昇ります。年賀動画にして友達へ贈ろう。">
+<meta property="og:title" content="Cut Your Own Sunrise | TOTO">
+<meta property="og:description" content="Cut a paper sun and watch it rise over Mount Fuji. Send the video to a friend!">
+<meta property="og:url" content="https://koyotap.com/browser_play/toto-first-sun/">
+<meta property="og:image" content="https://koyotap.com/browser_play/toto-first-sun/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/browser-game-measurement.css?v=20261201-1">
+<script>const requested=new URLSearchParams(location.search).get('lang');if(['ja','en','ko'].includes(requested))document.documentElement.lang=requested;</script>
+<script defer src="../../assets/browser-game-channels.js?v=20261216-1"></script>
+<script defer src="../../assets/browser-game-measurement.js?v=20261201-1" data-game="toto-first-sun" data-input="explicit" data-toto-rewarded="v1"></script>
+<script defer src="/assets/game-input.js?v=20261227-1"></script>
+</head>
+<body>
+<main id="game" data-game="toto-first-sun" data-phase="ready">
+ <header id="preferences">
+   <select id="lang" aria-label="Language"></select>
+   <button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M2 9H6L12 4V20L6 15H2Z"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="on" d="M15 8 Q19 12 15 16 M18 5 Q25 12 18 19"/><path class="off" d="M16 9l6 6m0-6-6 6"/></g>
+   </svg></button>
+ </header>
+ <section id="view">
+  <canvas id="dawn"></canvas>
+  <div id="craft">
+   <div id="area"></div>
+   <canvas id="desk" tabindex="0" role="application"></canvas>
+   <div id="start" hidden></div>
+  </div>
+  <nav>
+   <b id="logo">TOTO</b>
+   <button id="normal" hidden>←</button>
+  </nav>
+  <header>
+   <div id="heading"><h1 id="title"></h1><span id="seal" aria-hidden="true">迎<br>春</span></div>
+   <div id="brush"></div>
+   <p id="hint" aria-live="polite"></p>
+  </header>
+  <footer><button id="clear"></button></footer>
+  <section id="results" hidden data-kt-result>
+   <div id="marks"><span id="round"></span><strong id="score"></strong></div>
+   <div id="actions">
+    <button type="button" id="retry" data-kt-retry></button><button id="replay"></button><button id="send" class="primary"></button>
+   </div>
+   <button id="challenge" type="button" data-kt-challenge hidden><small class="badge"><span aria-hidden="true">▶ </span><span id="ad"></span></small><span class="prize"><strong id="gold"></strong><small id="terms"></small></span></button>
+   <div id="notice" role="status" hidden></div>
+  </section>
+ </section>
+</main>
+<dialog id="export" aria-labelledby="shareLabel">
+ <div class="head"><button id="xBack" type="button" hidden>←</button><strong id="shareLabel"></strong><button id="close" aria-label="Close">×</button></div>
+ <div id="sample"><canvas id="postcard" width="720" height="960"></canvas><video controls playsinline preload="metadata" hidden></video></div>
+ <div id="feedback"><p id="status" role="status"></p><progress id="progress" aria-labelledby="status" value="0" max="1" hidden></progress></div>
+ <div id="formats">
+  <div id="videoActions" class="duo"><button id="shareVideo" class="primary" disabled></button><button id="movie" disabled></button></div>
+  <div class="duo"><button id="shareImage" disabled></button><button id="picture" disabled></button></div>
+  <button id="postX" type="button" class="xButton" aria-controls="xActions"></button>
+ </div>
+ <div id="xActions" hidden>
+  <button id="xShare" type="button" class="primary" aria-describedby="xChoose" hidden></button>
+  <p id="xChoose" hidden></p>
+  <p id="xHint"></p>
+  <div class="duo">
+   <button id="xSave" type="button" disabled></button>
+   <a class="xButton" id="xOpen" target="_blank" rel="noopener noreferrer" aria-describedby="xHint"><span></span><span aria-hidden="true">↗</span></a>
+  </div>
+ </div>
+</dialog>
+<script type="module" src="main.mjs"></script>
+</body></html>
