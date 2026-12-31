@@ -178,14 +178,16 @@ function rainWalker(T,kind){
    attr.needsUpdate=true
  }
  function pose(d,t,grip){
-   const jump=d.jump||0,side=d.side||0,hit=d.hit||0,pace=min(d.pace,1.18)*(1-jump);
+   const brace=d.brake||0,veer=d.veer||0,peek=d.glance||0,jump=d.jump||0,side=d.side||0,hit=d.hit||0,pace=min(d.pace,1.18)*(1-jump);
    const phase=d.walk*PI*(tall?1.79:2.06)+(tall?2.12:.35);
-   const bob=pace*(.008*cos(2*phase)-.004)+.0026*sin(3.3*t+kind)-.021*hit;
-   const tilt=-.086*side+.044*inside*hit+.034*sin(phase)*pace;
+   const bob=pace*(.008*cos(2*phase)-.004)+.0026*sin(3.3*t+kind)-.022*hit-.047*brace;
+   const tilt=-.136*side-.072*inside*veer+.085*inside*jump+.044*inside*hit+.034*sin(phase)*pace;
    body.position.set(.012*pace*cos(phase),hip+bob,-.002);
-   body.rotation.set(.074*pace+.16*hit+.08*jump,-.13*sin(phase)*pace+.073*d.look,tilt);
+   body.rotation.set( .074*pace+.16*hit-.03*jump+.19*brace+.082*peek,-.13*sin(phase)*pace+.18*d.look,tilt);
    body.updateMatrix();inverse.copy(body.matrix).invert();
    face.group.position.set(0,head-hip,0).applyMatrix4(body.matrix);
+   face.group.rotation.x=.24*peek+.18*brace-.14*jump;
+   face.group.rotation.z=-side*.11;
    face.pose(t,d.look,d.wet,hit,d.happy,bob);
    wetCoat.color.setScalar(1-.32*d.wet);
    wetCoat.shininess=27+25*d.wet;wetCoat.specular.setScalar(.009+.055*d.wet);
@@ -193,16 +195,16 @@ function rainWalker(T,kind){
      const swing=s*sin(phase),lift=max(0,s*cos(phase)),outer=s!==inside;
      a.set(s*spread,0,0).applyMatrix4(body.matrix);
      b.set(s*spread+side*.028*swing*pace+s*jump*.009,
-        .050+pace*.046*lift*lift+jump*(outer?.084:.025),
-        pace*swing*(tall?.098:.086)+jump*(outer?-.096:.065));
-     bend.set(.12*s,0,1);chain(thigh,calf,(hip-.05)*.505,.18,1.14);
+        .050+pace*.046*lift*lift+jump*(outer?.092:.012),
+        pace*swing*(tall?.098:.086)+jump*(outer?-.13:.102));
+     bend.set(.12*s+.17*side,0,1);chain(thigh,calf,(hip-.05)*.505,.18,1.14);
      tuck(thigh,flat);shoe.position.copy(b);shoe.rotation.set(.20*pace*lift*lift*(1-swing)+jump*.26,s*.078+.14*side,0);gaiter(shoe,calf,bootForm);
      a.set(s*width,top,.002).applyMatrix4(body.matrix);
      const hold=!outer&&grip;
      if(hold)b.copy(grip);
      else{
-       const guard=outer?hit:0,f=2.44*guard-.37*swing*pace+.24*jump;
-       b.set(a.x+s*((outer?.043:.034)-.004*guard+.063*jump*(outer?1:.26)),
+       const guard=outer?hit:0,f=2.53*guard-.37*swing*pace+(outer?-.73:.72)*jump-.68*brace+.18*veer;
+       b.set(a.x+s*((outer?.043:.034)-.004*guard+(.126*jump+.055*veer)*(outer?1:.18)*(1-guard)),
          a.y-arm*(1.91-.46*guard)*cos(f),a.z+arm*(1.91-.46*guard)*sin(f)+.02);
      }
      bend.set(s*(hold?-.2:outer?.52:.16),-1,hold?-.05:-.81);

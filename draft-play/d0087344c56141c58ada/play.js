@@ -52,7 +52,8 @@
    for(const e of s.events){
      if(e.k==='open')cue('open',.72);
      if(e.k==='step'&&e.t-lastSfx>.18&&s.t-e.t<.23){lastSfx=e.t;cue('step',.34,.96+.08*Math.sin(e.t*13))}
-     if(e.k==='land')cue('step',.59,.77);
+     if(e.k==='land')cue('step',.67,.75);
+     if(e.k==='save'&&s.dry)cue('charm',.38,1.32);
      if(e.k==='shake')cue('shake',.49,e.x<0?1:1.1);
      if(e.k==='charm')cue('charm',.76)
    }
@@ -72,7 +73,7 @@
       $('card').textContent=title;
       const message=t('28mの帰り道、ふたりを雨から '+n+'m 守れた！「'+title+'」','Kept both of us dry for '+n+' m out of 28!','28m 중 '+n+'m 동안 두 사람을 지켰어요!');
       $('share').href='https://x.com/intent/tweet?text='+encodeURIComponent(message+' #KoyoTap')
-   }else txt('cue','おうちまで','Home in','집까지')
+   }else txt('cue','ふたりを守れた距離','Both kept dry','둘을 지킨 거리')
  }
  function localize(){
    document.documentElement.lang=lang;$('lang').value=lang;
@@ -87,30 +88,36 @@
  }
  function ui(){
    const idle=s.state==='idle',home=s.state==='home';
-   const dist=String(Math.max(0,Math.ceil(M.total-s.distance)));
+   const run=s.state==='walk',stuck=run&&!s.dry;
+   const n=M.metres(s),dist=n.toFixed(1);
    if($('dist').textContent!==dist)$('dist').textContent=dist;
-   const speaker=s.people.find(d=>d.hit>.18);
-   const hop=s.people.find(d=>d.jump>.39);
-   const who=speaker||hop,quip=$('quip');
-   if(who&&!home){
+   const cap=t('ふたりを守れた距離','Both kept dry','둘을 지킨 거리');
+   if($('cue').textContent!==cap)$('cue').textContent=cap;
+   const left=Math.max(0,Math.ceil(M.total-s.distance));
+   const miles=t('あと '+left+' m',left+' m to go',left+' m 남음');
+   if($('left').textContent!==miles)$('left').textContent=miles;
+   const status=stuck?t('加算ストップ','Score paused','점수 멈춤'):s.rescued>0?t('セーフ！','Saved!','성공!'):t('ふたりとも無事','Both dry','둘 다 안전');
+   if($('guard').textContent!==status)$('guard').textContent=status;
+   box.classList.toggle('damp',stuck);box.classList.toggle('rescue',run&&s.rescued>0);
+   box.classList.toggle('march',run);
+   const speaker=s.people.find(d=>d.guard>0),quip=$('quip');
+   const who=run&&speaker;
+   if(who){
       const i=who.sign;
-      const speech=speaker?(who.miss>1.38?t('半分ちょうだい！','Share it!','나도 씌워 줘!'):i<0?t('つめたっ！','So cold!','차가워!'):t('わっ、顔に！','My face!','앗, 얼굴에!')):t('よいしょっ！','Hop!','폴짝!');
-      if(quip.textContent!==speech){quip.textContent=speech;quip.classList.toggle('right',i>0)}
-      quip.style.left=(M.clamp(50+who.x/art.width()*100,24,76))+'%';
-      quip.style.top=(art.tag(who)-1.65)+'%';quip.hidden=false
+      const speech=who.guard>1.18?t('半分ちょうだい！','Share it!','나도 씌워 줘!'):i<0?t('つめたっ！','So cold!','차가워!'):t('わっ、顔に！','My face!','앗, 얼굴에!');
+      if(quip.textContent!==speech)quip.textContent=speech;
+      quip.classList.toggle('right',i>0);
+      quip.style.left=M.clamp(50+who.x/art.width()*100,24,76)+'%';
+      quip.style.top=(art.tag(who)-1.45)+'%';quip.hidden=false
    }else quip.hidden=true;
    const hint=idle?t('傘を動かして、ふたりを守ろう','Slide to shelter both of us','우산을 움직여 둘을 지켜요'):
-      home?t('ただいま！','Home!','도착!'):
-      s.time<1.8?t('左右にスライド','Slide left and right','좌우로 밀어요'):
-      s.pools.some(a=>!a.jump&&a.t-s.time>.22&&a.t-s.time<1.05)?t('ふたりが離れる！','They’re splitting up!','둘이 멀어져요!'):
-      s.wind>.25?t('← 左に寄せて','← Rain from the left','← 왼쪽에서 비가 와요'):
-      s.wind<-.25?t('右に寄せて →','Rain from the right →','오른쪽에서 비가 와요 →'):
-      s.time>13?t('あと少し！','Almost home!','조금만 더!'):'';
+     home?t('ただいま！','Home!','도착!'):'';
    if($('hint').textContent!==hint)$('hint').textContent=hint;
    for(let i=0;i<2;i++){
      let d=s.people[i],tag=wet[i];
-     tag.style.opacity=d!==speaker&&d!==hop&&d.exposure>.04?'1':'0';
-     tag.style.left=(48+d.sign*5+d.x/art.width()*100)+'%';tag.style.top=(art.tag(d)-1.2+.72*Math.sin(s.t*10+i))+'%'
+     tag.style.opacity=d.guard>0&&run?'1':'0';
+     tag.style.left=M.clamp(48+(d.x/art.width()+d.sign*.117)*100,2,92)+'%';
+     tag.style.top=(art.tag(d)+2.1+.72*Math.sin(s.t*10+i))+'%'
    }
  }
  function restart(course){

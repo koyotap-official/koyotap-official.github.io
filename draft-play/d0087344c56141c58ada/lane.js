@@ -83,15 +83,15 @@ function lane(canvas,studio=false){
  function burst(t,x,y,z,num,power){
    for(let i=0;i<num;i++){
      let a=hash(i+t)*PI*2,b=hash(i*2+t),v=(.16+b*.57)*power;
-     arcs.push({t,x,y,z,vx:v*cos(a),vz:v*sin(a)*.38,vy:(.46+.92*hash(t+i*3))*power,r:.003+.011*b})
+     arcs.push({t,x,y,z,vx:v*cos(a),vz:v*sin(a)*.38,vy:(.46+.92*hash(t+i*3))*power,r:(.005+.015*b)*(y>.5?1.22:1)})
    }
    if(arcs.length>330)arcs.splice(0,arcs.length-330)
  }
  function effects(s){
+   ponds.effects(s);
    for(const e of s.events){
-     if(e.k==='hit')burst(e.t,e.x,e.y,.212,18,.49);
-     if(e.k==='shake')burst(e.t,e.x,e.y,.18,43,.86);
-     if(e.k==='land')burst(e.t,e.x,.012,.05,75,1.19);
+     if(e.k==='hit')burst(e.t,e.x,e.y,.212,24,.64);
+     if(e.k==='shake')burst(e.t,e.x,e.y,.18,53,.96);
      if(e.k==='step')burst(e.t,e.x+.058*sin(e.t*12),.004,.103,12,.54);
      if(e.k==='charm')for(let i=-1;i<=1;i+=2)burst(e.t,i*.245,.63,.27,38,1.36)
    }
@@ -107,11 +107,11 @@ function lane(canvas,studio=false){
    const L=project(-.5),R=project(.5);
    for(let i=0;i<drops.length;i++){
      const [a,d,g,f]=drops[i];
-     const field=i%8,back=field<2,outside=field===6;
+     const field=i%9,back=field<3,outside=field===6;
      const z=back?-1.1-f:outside?.68+f:.26;
      const y=((a+t*(.94+.45*f))%1)*-3.18+2.14;
-     const x=(d-.5)*2.78+wind*(1-y),len=(.082+.118*g)*(back?.76:1);
-     const alpha=(.31+.55*f)*(back?.61:outside?.31:1)*rain;
+     const x=(d-.5)*2.78+wind*(1-y),len=(.085+.112*g+.132*Math.abs(wind))*(back?.76:1);
+     const alpha=(.31+.55*f)*(back?.52:outside?.16:1.19)*rain;
      if(!back&&!outside&&s.open>.88){
        const xa=x-(L[1]-y)*wind,xb=x-(R[1]-y)*wind;
        const u=(x-s.x)*c+(y-s.y)*b,h=-(x-s.x)*b+(y-s.y)*c;
@@ -131,7 +131,25 @@ function lane(canvas,studio=false){
      if(s.open<.92)continue;
      for(let i=0;i<7;i++){
        const j=(i/7+t*1.9)%1;
-       spray.push(e[0]+wind*.137*j*j,e[1]-j*j*.56,.02,rain*(1-j),scale*(.006+.01*(1-j)))
+       spray.push(e[0]+wind*.56*j*j,e[1]-j*j*.56,.02,rain*(1-j),scale*(.009+.014*(1-j)))
+     }
+   }
+   // A bright spray right at the uncovered temple, then beads rolling down
+   // that coat. Side-specific feedback follows the very same shelter rays as scoring.
+   if(s.state==='walk')for(const d of s.people){
+     if(d.guard<=0)continue;
+     const y=(d.sign<0?.777:.917)+d.lift-.047*d.brake,[l,r]=M.shelter(s,y);
+     const side=l-d.x>d.x-r?-1:1;
+     const strength=.67+.33*d.exposure;
+     for(let i=0;i<23;i++){
+       const [a,b,g,f]=drops[i],q=(a+t*(1.7+g))%1;
+       const x=d.x+side*(.093-.05*d.exposure)+.069*(b-.5);
+       if(i<13){
+         const knee=q*q;
+         spray.push(x+side*.04*q,y+.037-.44*knee,.219,(1-knee)*strength,(.013+.016*f)*scale)
+       }else{
+         spray.push(x+side*q*(.06+g*.092),y+.035+q*(1-q)*.38,.191,(1-q)*strength,scale*(.016+.018*f))
+       }
      }
    }
    for(let i=0;i<arcs.length;){
@@ -139,7 +157,7 @@ function lane(canvas,studio=false){
      if(m<0||y<0){arcs.splice(i,1);continue}
      spray.push(d.x+d.vx*m,y,d.z+m*d.vz,M.clamp((y+.02)*15)*.96,d.r*scale);i++
    }
-   for(let i=0;i<49;i++){
+   for(let i=0;i<25;i++){
      const [a,b,g]=drops[i],v=t*(1.2+g*.87)+b,life=v%1;
      const x=(hash(i*52+Math.floor(v))-.5)*1.4,y=-.48+.79*a-.12*life;
      const size=(.014+.07*b)*life,alpha=.58*(1-life)*rain;
@@ -151,30 +169,7 @@ function lane(canvas,studio=false){
    }
    lines.finish();spray.finish();trail.finish()
  }
- // Wet cobbles, travelling towards the walkers from the near edge. The same
- // time and centre control their dodges and the travelling reflections.
- const ponds=Array.from({length:3},()=>{
-    const mat=new T.ShaderMaterial({uniforms:{clock:u.clock,alpha:{value:1}},depthWrite:false,transparent:true,
-     vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-     fragmentShader:`varying vec2 v;uniform float clock,alpha;
-     float wave(vec2 p,float st){float age=fract(clock*1.6+st);
-      float a=length(p)-.42*age;return (1.-smoothstep(.009,.032,abs(a)))*(1.-age);}
-     void main(){
-       vec2 p=v;float a=atan(p.y,p.x);
-       float rip=sin(7.*a+.27*sin(clock))+sin(a*4.+1.)+.4*sin(16.*a);
-       float edge=length(v)*1.14+.035*rip+.011*sin(54.*v.y+clock*3.);
-       if(edge>1.)discard;
-       float glint=sin(p.y*39.+3.*sin(p.x*22.+clock)+clock*4.);
-       float seam=.45*sin(p.y*23.+p.x*12.+clock*3.)+.28*glint;
-       float lamp=smoothstep(.67,1.,sin(p.x*10.+.6*seam));
-       vec3 col=mix(vec3(.047,.16,.28),vec3(.2,.69,.87),clamp(.36+.29*p.y+.4*seam,0.,1.));
-       col+=lamp*vec3(.94,.44,.13)*(.73+.43*seam);
-       float surf=wave(p-vec2(.21,.25),.31)+wave(p+vec2(.44,.02),.78)+wave(p-vec2(.33,-.36),.13);
-       col+=vec3(.57,.96,1.)*(.98*surf+.72*smoothstep(.89,.96,edge));
-       gl_FragColor=vec4(col,alpha*(1.-smoothstep(.96,1.,edge)));
-     }`});
-    const o=add(new T.Mesh(new T.PlaneGeometry(1,1),mat));o.renderOrder=-15;return o
- });
+ const ponds=rainPools(T,scene),storm=rainStorm(T,scene);
  let midY=0,theta=0;
  const grip=new T.Vector3();
  function paint(s,product=null){
@@ -182,9 +177,9 @@ function lane(canvas,studio=false){
    const idle=s.state==='idle'?1:1-M.smooth(s.time/.75);
    u.clock.value=t;u.shift.value=sin(t*.72)+s.x*.8;u.finish.value=finish;u.rain.value=s.rain;
    u.fwd.value=s.distance/28;
-   span=product?product.span:Math.max(1.326-.239*idle,2.13*w/h)*(1-finish)+.898*finish;
+   span=product?product.span:Math.max(1.37-.283*idle,2.25*w/h)*(1-finish)+.898*finish;
    H=span*h/w;
-   const y=midY=product?product.mid:.652*(1-finish)+finish*(.797-H*(.209-.018*M.clamp((h/w-1.54)*2)));
+   const y=midY=product?product.mid:.697*(1-finish)+finish*(.797-H*(.209-.018*M.clamp((h/w-1.54)*2)));
    theta=product?.085:.128-.035*finish;
    const drift=product?0:.028*sin(t*1.42)*finish;
    camera.left=-span*.5;camera.right=span*.5;camera.top=H*.5;camera.bottom=-H*.5;
@@ -192,28 +187,17 @@ function lane(canvas,studio=false){
    camera.updateProjectionMatrix();
    const umb=canopy.group,angle=product?product.angle:s.lean*(1-finish);
    umb.position.set(product?0:s.x,product?.807:s.y+.025*finish,product?-.068:.206);
-   umb.rotation.set(product?product.pitch:.026+.012*sin(t*2.3)-.128*finish,product?product.turn:.012*sin(t*1.6),angle);
+   umb.rotation.set(product?product.pitch:.026+.012*sin(t*2.3)-.128*finish+.038*s.breeze*sin(9*t),product?product.turn:.012*sin(t*1.6),angle);
    canopy.shape(s.open,t,s.rain,angle);
    shade.visible=!product;shade.position.set(s.x+.13*s.wind,.012,-.35);shade.scale.set(1.64,.35,1);shade.material.uniforms.strength.value=.51;
-   let j=0;
-   for(const p of s.pools){
-     const lead=p.t-s.time;
-     if(product||lead<-.59||lead>1.66)continue;
-     const o=ponds[j++];
-     const growth=1+.28*lead;
-     o.position.set(p.x*growth,-lead*.344-.006,-.08);
-     o.scale.set(2.36*p.size*growth,.128*growth,1);
-     o.material.uniforms.alpha.value=M.smooth((lead+.59)/.45)*M.smooth((1.66-lead)/.36)*.94;
-     o.visible=true
-   }
-   for(;j<ponds.length;j++)ponds[j].visible=false;
+   ponds.paint(s,product,span,H);storm.paint(s,product,span,H);
    for(let i=0;i<2;i++){
      const person=people[i],o=person.group,d=s.people[i],sh=shadows[i];
      o.visible=!product;sh.forEach(a=>a.visible=!product);
      if(product)continue;
      const x=d.x*(1-.058*finish);
-     o.position.set(x,.102*d.jump,d.z);
-     o.rotation.y=.067*d.side-.16*finish*d.sign;
+     o.position.set(x,d.lift,d.z);
+     o.rotation.y=.125*d.side+.115*d.veer*d.sign-.16*finish*d.sign;
      if(i===1){
        grip.set(0,-.582,0).applyQuaternion(umb.quaternion).add(umb.position).sub(o.position);
        grip.applyAxisAngle(o.up,-o.rotation.y)
@@ -225,5 +209,5 @@ function lane(canvas,studio=false){
    }
    if(product){lines.finish();spray.finish();trail.finish()}else weather(s,finish);renderer.render(scene,camera)
  }
- return {ready,resize,paint,effects,width:()=>span,tag:d=>50-100*((d.sign<0?.883:1.023)+.102*d.jump-midY)/H}
+ return {ready,resize,paint,effects,width:()=>span,tag:d=>50-100*((d.sign<0?.883:1.023)+d.lift-.047*d.brake-midY)/H}
 }
