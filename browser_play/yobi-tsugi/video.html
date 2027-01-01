@@ -13,7 +13,7 @@ a, button { color:inherit; font:inherit }
 .links { display:flex; gap:18px; justify-content:center; flex-wrap:wrap }
 </style>
 <nav class="links"><a href="?lang=ja">日本語</a><a href="?lang=en">English</a><a href="?lang=ko">한국어</a></nav><h1>Kintsugi Studio</h1>
-<video aria-label="Kintsugi Studio gameplay" controls playsinline preload="metadata" poster="poster.jpg"></video>
+<video aria-label="Kintsugi Studio gameplay" controls playsinline preload="metadata"></video>
 <nav class="links"><a id="play" href="./?lang=en">Play</a></nav>
-<script>const q=new URLSearchParams(location.search).get("lang"),l=["ja","ko"].includes(q)?q:"en";document.documentElement.lang=l;const heading={"ja":"金継ぎ工房","en":"Kintsugi Studio","ko":"금으로 잇는 그릇"}[l];document.title=heading;document.querySelector("h1").textContent=heading;const movie=document.querySelector("video"),suffix=l==="en"?"":"-"+l;movie.poster="poster.jpg?v=1b5a1c55987b";movie.src="gameplay"+suffix+".mp4?v=1b5a1c55987b";movie.setAttribute("aria-label",heading);const play=document.querySelector("#play");play.href="./?lang="+l;play.textContent={en:"Play",ja:"遊んでみる",ko:"게임 시작"}[l];</script></body>
+<script>const q=new URLSearchParams(location.search).get("lang"),l=["ja","ko"].includes(q)?q:"en";document.documentElement.lang=l;const heading={"ja":"金継ぎ工房","en":"Kintsugi Studio","ko":"금으로 잇는 그릇"}[l];document.title=heading;document.querySelector("h1").textContent=heading;const movie=document.querySelector("video"),suffix=l==="en"?"":"-"+l;if(l==="ja")movie.poster="poster.jpg?v=1b5a1c55987b";movie.src="gameplay"+suffix+".mp4?v=1b5a1c55987b";movie.setAttribute("aria-label",heading);const play=document.querySelector("#play");play.href="./?lang="+l;play.textContent={en:"Play",ja:"遊んでみる",ko:"게임 시작"}[l];</script></body>
 </html>
