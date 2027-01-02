@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><link rel="canonical" href="https://koyotap.com/browser_play/mikan-pile/">
+<link rel="stylesheet" href="/assets/browser-game-measurement.css?v=20261216-inbox">
+<script defer src="/assets/browser-game-channels.js?v=20261216-inbox"></script>
+<script defer src="/assets/browser-game-measurement.js?v=20261216-inbox" data-game="mikan-pile" data-input="explicit"></script>
+<script defer src="/assets/game-input.js?v=20261222-1"></script><title>寝顔にみかん</title>
+<script>
+let language=new URLSearchParams(location.search).get('lang')
+try{language||=localStorage.getItem('mikan-pile:language')}catch{}
+language=(language||navigator.language||'ja').slice(0,2).toLowerCase()
+document.documentElement.lang='ja en ko'.split(' ').includes(language)?language:'ja'
+</script><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{overflow:hidden;scrollbar-width:none;font:900 18px/1.17 "Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#592805;-webkit-text-size-adjust:100%}
+body{margin:0;background-color:#211c1c;background-image:radial-gradient(ellipse at center,#f3bd6e16,transparent 78%),repeating-radial-gradient(circle at 50% 110%,transparent 0 6px,#ffc98509 6px 7px);background-size:auto,48px 24px;display:grid;place-items:center;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;overscroll-behavior:none;container-type:size}
+main#game.loading{opacity:0;pointer-events:none}
+main#game{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) max(env(safe-area-inset-bottom),var(--kt-ad-space,0px)) env(safe-area-inset-left);display:grid;place-items:center;container-type:size}#playArea{position:relative;aspect-ratio:9/16;width:min(100cqw,56.25cqh);box-shadow:0 0 45px #77280e45;container-type:inline-size;overflow:hidden;isolation:isolate;user-select:none;-webkit-user-select:none;touch-action:none;background-color:var(--ink)}
+#game :is(button,a,select,input){font:inherit;color:inherit;cursor:pointer}
+:where(#game) :is(button,a){border:0;background:none;text-decoration:none;touch-action:manipulation}
+button:active,a:active{transform:translateY(2px) scale(.97)}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #348fff;outline-offset:-3px}
+#touch{position:absolute;inset:0}
+#stage{position:absolute;top:19.6875%;height:62.5%;width:100%;pointer-events:none;transform-origin:50% 0}
+#stage canvas{width:100%;height:100%;display:block}
+#title{position:absolute;inset:5.1% 13.4% auto;height:17.4%;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.07;text-align:center;text-wrap:balance;color:#fff4dc;font-size:max(21px,8.6cqw);text-shadow:0 .72cqw #bf6641,0 1.3cqw #0e123a,0 0 1.3cqw #180509}
+#speech{position:absolute;top:23.7%;min-width:22%;max-width:72%;text-align:center;background:#fffdf2;color:#3b2442;font-size:max(14px,4.55cqw);border:.65cqw solid #342039;border-radius:8cqw;left:26%;transform:translateX(-50%) rotate(-5deg);line-height:1.2;padding:1.4cqw 3.4cqw;box-shadow:0 .68cqw #5720283c;white-space:nowrap;transition:left .14s}
+#speech:after{content:"";position:absolute;bottom:-1.7cqw;left:62%;width:3cqw;height:3cqw;background:inherit;transform:rotate(45deg);border:inherit;border-width:0 .65cqw .65cqw 0}
+#speech.hot{color:#b7042d;background:#fff090;transform:translateX(-50%) rotate(5deg)}
+#message{position:absolute;inset:87.4% 5% 2.7%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;border-radius:12cqw;background:linear-gradient(#fffef1,#ffe9b4);box-shadow:0 1cqw #b57829,0 1.8cqw 1.9cqw #0004;color:#101f50;font-size:max(15px,5.85cqw);padding:1cqw 1.8cqw;line-height:1.08}
+#message.hot{background:#ffe16d;color:#b32513}
+#touch{z-index:2;inset:21% 0 0;cursor:grab;outline:none}
+#touch:active{cursor:grabbing}
+@keyframes shake{from{translate:-.6cqw}to{translate:.6cqw}}
+@keyframes drift{0%,100%{translate:1cqw}60%{translate:-2cqw}}
+nav{position:absolute;inset:0 0 auto;height:max(48px,14cqw);z-index:5;display:flex;pointer-events:none}
+nav>*{position:relative;display:block;min-width:48px;min-height:48px;width:13.5cqw;pointer-events:auto}
+#language select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:18px}
+#language:focus-within{outline:3px solid white}
+#lang{color:#592805}
+#audio.off:after{content:"";display:block;position:absolute;left:16%;top:45%;height:3px;width:68%;background:#db1515;transform:rotate(-45deg);box-shadow:0 1px white}
+#sounds{position:absolute;z-index:6;top:max(49px,14.5cqw);left:2%;width:75%;max-width:370px;padding:2% 4%;background:#fff8e8;border-radius:5cqw;border:3px solid #753715;box-shadow:0 1cqw 5cqw #44250055}
+#sounds label{min-height:48px;display:grid;gap:2%;grid-template-columns:36% 62%;align-items:center;font-size:max(13px,4cqw)}
+input{accent-color:#db4718;width:100%;height:42px}
+#guide{font-weight:1000;text-wrap:balance}
+#ad button{display:flex;align-items:center;justify-content:center;min-height:44px;background:#fffbef;box-shadow:0 .9cqw #a5562e,0 1.65cqw 1cqw #883a182b;border:.64cqw solid #a95526;border-radius:4cqw;font-size:max(14px,4.25cqw);padding:0 1cqw;line-height:1.07;text-align:center;text-wrap:balance}
+#notice{position:absolute;top:72%;left:5%;width:90%;border-radius:7px;background:#462106ed;color:white;padding:2%;text-align:center;z-index:5;font-size:max(14px,4cqw)}
+#ad{position:absolute;inset:0;background:#24091ae8;z-index:10;display:grid;place-items:center;text-align:center}
+#watch{white-space:pre-line;line-height:1.4;text-wrap:balance}
+#ad>div{background:#fff3dd;border-radius:6cqw;width:84%;padding:8cqw 4cqw;font-size:max(16px,5cqw)}
+progress{accent-color:#cc3d22;width:90%;margin-bottom:5cqw}
+#ad button{width:60%;margin:auto}
+@keyframes pop{from{scale:.6}75%{scale:1.12}to{scale:1}}
+@keyframes up{from{transform:translateY(10%);opacity:.3}to{opacity:1;transform:none}}
+#game{--ink:#24334a;--accent:#be4c12;--sun:#ffac28;--glow:#647fb833;background:radial-gradient(ellipse at center,var(--glow),transparent 72%)}
+#room{position:absolute;inset:0;overflow:hidden;background:var(--rooms) var(--room-pos) bottom / var(--room-size) 200.86% no-repeat}
+#room:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#200d1159,transparent 32%,transparent 74%,#3418056e)}
+nav{justify-content:flex-start;gap:3cqw;align-items:center;height:14.5cqw;padding:1.8cqw 3.3cqw 0}
+nav>#audio,nav>#language{background-image:var(--rooms);background-repeat:no-repeat;background-color:#fff4ce;border-radius:50%;width:11.2cqw;height:11.2cqw;min-width:0;min-height:0;background-size:318cqw auto;background-position:-4.94cqw -4.94cqw;box-shadow:0 .52cqw .25cqw #54200c77,0 0 0 .34cqw #fff2c9}
+nav>#language{background-position:-86.52cqw -4.86cqw}
+#title{inset:8.8% 3% auto;height:13%;font-size:max(16px,7.45cqw);line-height:1.08;letter-spacing:.02em;text-shadow:0 .75cqw #4d1b0d,0 1.2cqw #39180a,0 0 1.3cqw #1b0e0a,0 -.3cqw .65cqw #301007}
+#title.logo{height:26.6cqw;inset:15.45cqw 0 auto;background:var(--rooms) var(--room-pos) 4.25% / var(--room-size) 1461% no-repeat;
+ mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 84%,transparent 100%)}
+#title.logo>*{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+#title:not(.logo) b{color:#ffdf54}
+.big #line1{font-size:max(14px,5.5cqw);margin-bottom:1.3cqw}
+.big #line2{font-size:max(16px,7.2cqw)}
+#stage{filter:drop-shadow(.32cqw .84cqw .59cqw #4d20102e);mask-image:linear-gradient(180deg,#000 97%,transparent 100%)}
+#flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:white;opacity:0}
+#speech{z-index:1;top:22.65%;font-size:max(13px,4.7cqw);padding:1.46cqw 3.4cqw;color:#492115;border-color:#5f311c;border-width:.5cqw;background:#fff3dc}
+#speech b{display:block}
+#speech.hot{color:#a41d15;background:#fff0a8}
+#touch{inset:19.68% 0 0}
+#message{inset:87.4% 4% 3.7%;background:linear-gradient(#fff8ec,#ffe9bf);border:.53cqw solid #fff6da;box-shadow:inset 0 -.48cqw 1.3cqw #d9893145,0 .82cqw #8a401d,0 1.4cqw 2.1cqw #4a13045e;color:#471d0d;font-size:max(14px,5.4cqw);border-radius:4.35cqw;padding:1.2cqw 2cqw}
+#guide{line-height:1.15}
+#message.hot {background:linear-gradient(#fff8de,#ffd478);color:#8d260b;border-color:#ffdf99}
+#message.go{background:linear-gradient(#fffb7a,#ffce24);color:#692503;border-color:#fff48b}
+#gas{position:absolute;left:8%;right:8%;top:81.5%;height:5.1%;display:flex;justify-content:center;align-items:center;gap:2.8cqw;border-radius:6cqw;background:#351913d6;padding:0 3.5cqw;font-size:max(12px,4.5cqw);color:#fff9df;box-shadow:0 .4cqw .9cqw #46231155;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bar{flex:1;overflow:hidden;border-radius:4cqw;height:2.6cqw;background:#2f100b;box-shadow:0 .3cqw #ffe9833d}
+#bar i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(0deg,#f89400,#fff550)}
+#gas.hot #bar i{background:linear-gradient(0deg,#f9413a,#ffdb29)}
+#gas:has(#bar[hidden]){left:50%;width:max-content;max-width:95%;right:auto;translate:-50% 0}
+#sounds{top:14.2cqw}
+html:not([lang="ja"]) #message{font-size:max(14px,5cqw)}
+html:not([lang="ja"]) #speech{font-size:max(12px,4.25cqw)}
+@media(orientation:landscape) and (max-height:535px){
+ #playArea{width:min(56.25cqh,44cqw);overflow:visible}
+ #speech,#speech b{font-size:12px}
+ #message,#guide{font-size:13px} #sounds{width:100%}
+ #title{font-size:15px}#gas{top:80%;height:6.5%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#playArea #line1{max-width:100%;text-wrap:balance}
+html[lang="en"] #title:not(.logo){font-size:max(16px,7cqw)}
+html[lang="ko"] #guide,html[lang="ko"] #line1,html[lang="ko"] #outcome{word-break:keep-all}
+#gas b{font-weight:900}
+
+/* A 3:4 photograph meets the same paper below the fold. Only controls sit outside the image. */
+#snapshot{position:absolute;z-index:2;inset:8.4375% 0 auto;width:100%;margin:0;pointer-events:none;animation:develop .36s cubic-bezier(.12,.78,.24,1) both}
+#print{width:100%;display:block}
+#score{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#game[data-phase=result] #stage{visibility:hidden}
+#game[data-phase=result] #room:after{background:linear-gradient(#40100872,#40100855 8.5%,transparent 50%)}
+#result{position:absolute;inset:83.25% 0 0;z-index:3;display:grid;grid-template:minmax(0,1.07fr) minmax(0,1fr) / 1fr 1fr;padding:.6cqw 4cqw 1.35cqw;gap:1.4cqw 2.5cqw;align-items:stretch;background:#fff3d9 var(--paper) 0 92% / 310cqw auto no-repeat;animation:up .26s ease-out both}
+#game #result>*{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0 .7cqw;line-height:1.12;font-size:max(14px,5.3cqw);font-weight:900;text-align:center;text-wrap:balance;letter-spacing:0;border-radius:8cqw}
+#game #result :is(#retry,#share){color:white;font-size:max(16px,6cqw);text-shadow:0 .3cqw .3cqw #4713186b;box-shadow:inset 0 .65cqw 1cqw #ffffff24,0 .68cqw .1cqw #200602aa,0 1.35cqw 1.7cqw #692c121c}
+#game #result #retry{background:linear-gradient(#fc4822,#ca1b07);border:.46cqw solid #ad1e13}
+#game #result #share{background:linear-gradient(#382b2a,#191316);border:.46cqw solid #21110e}
+#game #result #save{font-size:max(13px,4.6cqw);color:#482512;gap:1.5cqw}
+#game #result #save:before{content:'↓';font-size:1.15em;line-height:1;position:relative;top:-.1em;padding:0 .06em;border-bottom:2px solid currentColor}
+#game #result #reward{flex-direction:column;color:#63260b;font-size:max(12px,3.9cqw);gap:.52cqw;line-height:1.1}
+#game #adLabel{font-size:max(12px,3.4cqw);color:#774829;font-weight:700;white-space:nowrap}
+#game #bonus{font-size:max(12px,3.7cqw);line-height:1.08}
+#game #result :is(#retry,#share):focus-visible{outline-color:#fff9c2;outline-offset:-1.3cqw}
+#game #result :is(#save,#reward):hover{background:#ffc46f42}
+#game #result :is(#retry,#share):hover{filter:brightness(1.11)}
+#notice{top:66%}
+@keyframes develop{0%{opacity:.35;transform:scale(1.035)}67%{transform:scale(.992)}100%{opacity:1;transform:none}}
+@media(orientation:landscape) and (max-height:535px){
+ /* Put the whole print on the left. Keep the menu and controls in the right column. */
+ #game[data-phase=result] #playArea{width:min(75cqh,47.5cqw);aspect-ratio:3/4;translate:-52% 0}
+ #game[data-phase=result] #snapshot{inset:0 0 auto}
+ #game[data-phase=result] nav{left:104%;right:auto;top:1%;width:100%;padding-inline:0}
+ #game[data-phase=result] #sounds{left:104%;top:15%;width:100%}
+ #game[data-phase=result] #ad{inset:0 -104% 0 0}
+ #game[data-phase=result] #ad>div{max-width:80%}
+ #game #result{inset:17% auto auto 104%;width:100%;height:auto;background-position:0 96%;display:flex;flex-direction:column;padding:3cqw;gap:2.4cqw;border-radius:5cqw}
+ #game #result>*{min-height:44px;font-size:14px}
+ #game #result #reward{min-height:54px;font-size:13px}
+ #game[data-phase=result] #notice{left:104%;width:100%;top:auto;bottom:3%}
+ #game #result :is(#retry,#share){min-height:max(44px,17.5cqw)}
+ #game #result #save,#game #result #reward{min-height:max(40px,16cqw)}
+}
+@media(prefers-reduced-motion:reduce){#snapshot,#result{animation:none}}</style></head>
+<body>
+<main id="game" data-game="mikan-pile" data-phase="play" class="loading"><div id="playArea">
+ <div id="room"></div>
+ <h1 id="title"><span id="line1"></span><b id="line2"></b></h1>
+
+ <figure id="snapshot" hidden>
+  <canvas width="720" height="960" id="print" aria-hidden="true"></canvas>
+  <figcaption id="score" aria-live="polite"><b id="outcome"></b><span id="percent"></span></figcaption>
+ </figure>
+ <div id="stage"></div>
+ <div id="speech"><b id="word"></b></div>
+ <div id="gas" hidden><b id="glabel"></b><div id="bar"><i></i></div></div>
+ <div id="flash"></div>
+ <div id="message" hidden><strong id="guide"></strong></div>
+ <div id="touch" tabindex="0" role="application"></div>
+ <nav>
+  <button id="audio" aria-expanded="false" aria-controls="sounds"></button>
+  <label id="language"><select id="lang">
+   <option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option></select></label>
+
+ </nav>
+ <aside id="sounds" hidden>
+  <label><span id="musicLabel"></span><input id="music" type="range" min="0" max="100"></label>
+  <label><span id="sfxLabel"></span><input id="sfx" type="range" min="0" max="100"></label>
+ </aside>
+ <section id="result" data-kt-result hidden>
+  <button id="retry" data-kt-retry></button><a id="share" target="_blank" rel="noopener noreferrer"></a>
+  <a id="save" download="mikan-pile.png"></a><button id="reward" data-kt-reward><span id="adLabel"></span><span id="bonus"></span></button>
+ </section>
+ <div id="notice" role="status" hidden></div>
+ <div id="ad" role="dialog" aria-modal="true" hidden><div><b id="mock"></b><p id="watch"></p><progress max="2.4" id="progress"></progress><button id="closeAd"></button></div></div>
+</div></main>
+<div id="error" hidden></div>
+<script type="module">
+import * as pile from './src/mikan-pile.js'
+import {makeWorld,clamp} from './src/kit.js'
+import {audio,asset,put,get} from './src/audio.js'
+import {words} from './src/words.js'
+import {postcard,resultStory} from './src/postcard.js'
+import {rewardControl} from './src/reward.js'
+
+const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(n=>[n.id,n]))
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const local=['localhost','127.0.0.1'].includes(location.hostname)||location.protocol==='file:'
+const opts=new URLSearchParams(location.search)
+const slug='mikan-pile',index=1,g=pile,scenes=[]
+let lang=document.documentElement.lang,w=words[lang],s
+const sound=audio(ui)
+async function image(file){
+ const im=new Image(),src=asset(file)
+ im.src=src.startsWith('data:')?URL.createObjectURL(new Blob([Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'})):src
+ await im.decode()
+ return im
+}
+const [rooms,sheet]=await Promise.all([image('rooms.png'),image('results.png')])
+ui.game.style.setProperty('--paper','url("'+sheet.src+'")')
+ui.game.style.setProperty('--rooms','url("'+rooms.src+'")')
+
+let world
+try{
+ world=makeWorld(true,opts.has('hq'))
+ ui.stage.append(world.canvas)
+ if(!opts.has('lite')&&!opts.has('hq'))world.renderer.setSize(648,720,false)
+}catch(e){ui.error.hidden=false;ui.error.textContent='WebGL 2 — '+e.message;throw e}
+let last=0,held=null,adTime=0,adFinish=null,picture=null,timer=0,tag=''
+const text=(k,str)=>{if(ui[k].textContent!==str)ui[k].textContent=str}
+function notify(msg){
+ clearTimeout(timer);ui.notice.hidden=!msg;text('notice',msg||'')
+ if(msg)timer=setTimeout(()=>{ui.notice.hidden=true},3400)
+}
+function label(k,str){if(ui[k].getAttribute('aria-label')!==str)ui[k].setAttribute('aria-label',str)}
+function language(){
+ w=words[lang];ui.lang.value=lang;document.documentElement.lang=lang
+ const v=g.ui(s,lang)
+ document.title=v.title
+ for(const [k,val] of Object.entries({musicLabel:w.music,sfxLabel:w.se,save:w.save,share:w.share,bonus:v.bonus,adLabel:'▶ '+w.onePlay,closeAd:w.close,mock:w.demo,watch:v.bonus+'\n'+w.adDone}))text(k,val)
+ label('lang',w.language);label('audio',w.sound);label('touch',v.guide)
+ label('reward',w.ad+' · '+v.bonus+' · '+w.adDone)
+ ui.reward.title=w.adDone
+ const parts=s.big?[v.title,v.bonus]:[v.title,'']
+ text('line1',parts[0]);text('line2',parts[1]);label('title',parts.join(' ').trim());ui.title.classList.toggle('logo',!s.big&&lang==='ja')
+ ui.save.download=slug+(s.big?'-bonus':'')+'.png'
+}
+const preview=false
+function start(big=false,byUser=true){
+ notify('');held=null;s=g.fresh(big);last=0;picture=null;tag=''
+ if(world.canvas.width===720&&!opts.has('hq')){
+  const width=opts.has('lite')?450:scaled?396:648
+  world.renderer.setSize(width,width*10/9,false)
+ }
+ ui.playArea.classList.toggle('big',big);ui.game.dataset.phase='play';ui.result.hidden=true;ui.sounds.hidden=true
+ ui.audio.setAttribute('aria-expanded','false')
+ ui.touch.hidden=false
+ ui.save.removeAttribute('href');ui.share.removeAttribute('href')
+ ui.flash.getAnimations().forEach(a=>a.cancel())
+ language();show()
+ if(byUser){ui.touch.focus({preventScroll:true});sound.unlock()}
+}
+function boot(){
+ const root=world.group(world.scene)
+ scenes[index]={root,draw:g.createScene({...world,scene:root})}
+ ui.game.style.setProperty('--room-pos','46.25%')
+ ui.game.style.setProperty('--room-size','320.58%')
+ start(false,false)
+}
+function uiTick(){
+ const v=g.ui(s,lang),end=s.phase==='result',playing=s.phase==='play'
+ ui.title.hidden=end;ui.snapshot.hidden=!end
+ ui.message.hidden=!playing
+ text('guide',v.guide);label('touch',v.guide)
+ ui.message.classList.toggle('hot',!!v.alert)
+ ui.message.classList.toggle("go",v.go===true)
+ ui.gas.hidden=!playing||(!v.tag&&!Number.isFinite(v.meter))
+ text('glabel',v.tag||'')
+ ui.bar.hidden=!Number.isFinite(v.meter)
+ ui.bar.firstElementChild.style.transform='scaleX('+clamp(v.meter||0)+')'
+ ui.gas.classList.toggle('hot',!!v.alert)
+ ui.speech.style.left=(clamp(v.speaker||180,107,253)/3.6)+'%'
+ ui.speech.hidden=end||!v.speech
+ ui.speech.classList.toggle('hot',!!v.alert||!!(s.ending&&!s.win))
+ if(ui.word.textContent!==v.speech){
+  text('word',v.speech||'')
+  if(!reduced.matches)ui.word.animate([{opacity:.25,transform:'scale(.8)'},{opacity:1,transform:'scale(1)'}],{duration:135})
+ }
+}
+function show(){
+ const before=ui.game.dataset.phase
+ ui.game.dataset.phase=s.phase
+ uiTick();scenes[index].draw(s,reduced.matches)
+ if(s.phase==='result'&&world.canvas.width<720)world.renderer.setSize(720,800,false)
+ world.renderer.render(world.scene,world.camera)
+ if(s.phase==='result'&&tag!==lang){
+  if(!preview&&before!=='result'){
+   if(!reduced.matches)ui.flash.animate([{opacity:.44},{opacity:0}],{duration:330})
+   sound.play('click-soft',1,.82)
+  }
+  reveal();tag=lang
+ }
+}
+function reveal(){
+ ui.result.hidden=false;ui.touch.hidden=true;held=null
+ const v=g.ui(s,lang)
+ const tale=resultStory(index,s,v,lang)
+ text('outcome',(s.big?v.bonus:v.title)+' · '+v.speech+' ')
+ text('percent',tale.readout+' '+tale.subtitle)
+ text('retry',s.big?w.back:w.again)
+ picture=postcard({rooms,sheet,source:world.canvas,i:index,tale})
+ ui.print.getContext('2d').drawImage(picture,0,0)
+ ui.save.href=picture.toDataURL('image/png')
+ ui.save.download=slug+(s.big?'-bonus':'')+'-'+s.ending+'.png'
+ const lines=tale.lines
+ if(location.origin==='https://koyotap.com'&&location.pathname==='/browser_play/'+slug+'/'){
+  const day=new Date(Date.now()+32400000).toISOString().slice(0,10).replaceAll('-','')
+  const link=window.KoyoTapChannels?.link?.('fuyuki',slug,lang,day,'share')||location.origin+location.pathname+'?lang='+lang+'&utm_source=x&utm_medium=organic_social&utm_campaign=fuyuki_browser_games&utm_content='+slug+'_'+lang+'_'+day+'_share'
+  lines.push(w.play+' → '+link)
+ }
+ lines.push(w.hashtags[0])
+ ui.share.href='https://x.com/intent/tweet?text='+encodeURIComponent(lines.join('\n'))
+ if(!preview&&document.activeElement!==ui.lang&&!document.querySelector('dialog[open]'))ui.retry.focus({preventScroll:true})
+}
+ui.share.onclick=()=>{
+ if(!picture)return
+ try{
+  const blob=new Promise((resolve,reject)=>picture.toBlob(b=>b?resolve(b):reject(),'image/png'))
+  navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>notify(w.copied),()=>notify(w.attach))
+ }catch{notify(w.attach)}
+}
+function mock(){
+ if(opts.get('ad')==='empty')return 'unavailable'
+ adTime=0;ui.progress.value=0;ui.ad.hidden=false;ui.closeAd.focus()
+ return new Promise(resolve=>{adFinish=resolve})
+}
+const reward=rewardControl({
+ eligible:()=>s.phase==='result',
+ request:e=>local&&!window.KoyoTapRewarded?mock():window.KoyoTapRewarded?.(e),
+ pause(){ui.sounds.hidden=true;ui.result.inert=true;ui.game.querySelector('nav').inert=true;notify('');sound.pause(true)},
+ resume(state){
+  ui.result.inert=false;ui.game.querySelector('nav').inert=false
+  ui.ad.hidden=true;adFinish=null;sound.pause(ui.game.inert)
+  if(state==='unavailable'||state==='later')notify(w.unavailable)
+  if(state)ui.reward.focus({preventScroll:true})
+ },
+ grant(){start(true);sound.play('coin-soft')}
+})
+ui.closeAd.onclick=()=>adFinish?.('skipped')
+ui.reward.onclick=e=>reward.start(e)
+ui.retry.onclick=()=>{if(!reward.pending){start();sound.play('click-soft')}}
+ui.lang.onchange=()=>{
+ lang=ui.lang.value;put('language',lang)
+ const url=new URL(location.href);url.searchParams.set('lang',lang)
+ try{history.replaceState(null,'',url)}catch{}
+ language();tag='';last=0;show()
+}
+
+const area=ui.touch
+function pos(e){
+ const r=ui.playArea.getBoundingClientRect()
+ return [(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*640/r.height]
+}
+
+const blocked=()=>ui.game.inert||reward.pending||document.hidden||!ui.sounds.hidden||!!document.querySelector('dialog[open]')
+function events(){
+ const events=s.events.splice(0)
+ for(const event of new Set(events)){
+  sound.play(event,event==='click-soft'?.65:.85)
+  if(!reduced.matches&&event==='punch'&&!ui.stage.getAnimations().length)
+   ui.stage.animate([{translate:'0 0'},{translate:'-.7% .35%'},{translate:'.6% -.18%'},{translate:'0 0'}],{duration:146})
+ }
+}
+function follow(point){
+ const [x,y]=pos(point)
+ g.move(s,x,y,point.pointerId)
+}
+function feed(e){
+ if(held!==e.pointerId||blocked())return
+ advance(performance.now())
+ const list=e.getCoalescedEvents?.()||[]
+ for(const p of list)follow(p)
+ const tail=list.at(-1)
+ if(!tail||tail.clientX!==e.clientX||tail.clientY!==e.clientY)follow(e)
+ if(!local&&e.isTrusted&&s.held?.id===held&&s.held.drag&&!begun.has(index)){
+  begun.add(index);document.dispatchEvent(new Event('koyotap:game-start'))
+ }
+ events();uiTick()
+}
+const begun=new Set()
+area.onpointerdown=e=>{
+ if(!ui.sounds.hidden){ui.sounds.hidden=true;ui.audio.setAttribute('aria-expanded','false');return}
+ if(blocked()||held!==null||e.button!==0||s.phase!=='play')return
+ e.preventDefault()
+ advance(performance.now())
+ if(s.phase!=='play')return
+ area.focus({preventScroll:true});held=e.pointerId;area.setPointerCapture(held)
+ sound.unlock();g.take(s,...pos(e),held);events();uiTick()
+}
+area.onpointermove=feed
+area.onpointerup=e=>{
+ if(held!==e.pointerId)return
+ feed(e);g.release(s,held);held=null;events();uiTick()
+}
+area.onlostpointercapture=area.onpointercancel=e=>{
+ if(e.pointerId===held){g.release(s,held,true);held=null;uiTick()}
+}
+addEventListener('keydown',e=>{
+ if(reward.pending){if(e.key==='Escape')ui.closeAd.click();return}
+ if(e.repeat||blocked()||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select'))return
+ if(e.key.toLowerCase()==='r'&&s.phase==='result')ui.retry.click()
+})
+function dropPointer(){if(held!==null)g.release(s,held,true);held=null;last=0}
+function pause(){dropPointer();sound.sync()}
+ui.audio.addEventListener('click',dropPointer)
+addEventListener('blur',pause)
+document.addEventListener('visibilitychange',pause)
+addEventListener('pagehide',()=>{reward.cancel();sound.pause(true)})
+addEventListener('pageshow',()=>{if(!reward.pending)sound.pause(ui.game.inert)})
+new MutationObserver(()=>sound.pause(ui.game.inert||reward.pending)).observe(ui.game,{attributes:true,attributeFilter:['inert']})
+let slow=0,scaled=opts.has('lite')||opts.has('hq')
+function advance(ms){
+ if(!last||!s.started&&held===null){last=ms;return}
+ if(ms<=last)return
+ // Use the gesture clock even on a slow display. Integrate physics in short steps.
+ let dt=Math.min((ms-last)/1000,5)
+ last=ms
+ while(dt>1e-7&&s.phase!=='result'){
+  const step=Math.min(dt,1/60)
+  g.tick(s,step);dt-=step
+ }
+ events()
+}
+function loop(){
+ const ms=performance.now()
+ requestAnimationFrame(loop)
+ const elapsed=last?(ms-last)*.001:0
+ if(document.hidden){last=0;return}
+ if(reward.pending){
+  if(adFinish){adTime+=Math.min(elapsed,.6);ui.progress.value=adTime;if(adTime>=ui.progress.max)adFinish('earned')}
+  last=ms;return
+ }
+ if(blocked()||tag===lang&&s.phase==='result'){last=ms;return}
+ if(held===null&&!s.started&&s.phase==='play'&&elapsed>0&&elapsed<(reduced.matches?.125:.05))return
+ if(!scaled&&elapsed>.097&&++slow>=4){
+  world.renderer.setSize(396,440,false);scaled=true
+ }
+ if(!s.started&&held===null){last=ms;g.tick(s,Math.min(.1,elapsed))}
+ else advance(ms)
+ show()
+}
+boot()
+ui.game.classList.remove('loading')
+requestAnimationFrame(loop)
+</script>
+</body></html>
